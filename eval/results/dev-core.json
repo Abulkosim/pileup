@@ -19,7 +19,7 @@
   "decayMax": 1,
   "maxAdjudications": 2
  },
- "elapsedMs": 77,
+ "elapsedMs": 67,
  "cost": {
   "freshCalls": 0,
   "cachedCalls": 185,
@@ -9455,7 +9455,8 @@
      "score": -0.03,
      "vetoes": [
       "errors differ (payment_status_blocked vs stock_sync_failed)",
-      "symptom families disjoint (order_status_wrong vs stock_mismatch)"
+      "symptom families disjoint (order_status_wrong vs stock_mismatch)",
+      "systems differ (prestashop vs shopify)"
      ],
      "evidence": []
     },

@@ -1,6 +1,6 @@
 # hard-tiered-sonnet
 
-Method: tiered. JOIN 5, ASK 1.5. LLM cost this run: $1.0042 fresh, $1.0042 including cached (269 fresh calls, 0 cached; failed calls cost $0.0000).
+Method: tiered. JOIN 5, ASK 1.5. LLM cost this run: $0.8508 fresh, $1.0090 including cached (25 fresh calls, 244 cached; failed calls cost $0.0000).
 
 | metric | value |
 |---|---|
@@ -62,54 +62,54 @@ Slow piles (first to last ticket >= 24h): B-cubed recall 100.0 over 97 tickets. 
 
 ## Reconcile passes (claude-sonnet-5-5)
 
-14 passes, 210806 input and 11140 output tokens in total; CLI cost $0.8531 (CLI list prices, not Forge).
+14 passes, 210625 input and 10965 output tokens in total; CLI cost $0.8579 (CLI list prices, not Forge).
 
 | pass | at (UTC) | window tickets | clusters shown | in tokens | out tokens | CLI $ | proposed | applied | rejected |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 12-02T00:00 | 12 | 12 | 4325 | 374 | 0.0138 | 1 | 1 | 0 |
-| 2 | 12-03T00:00 | 24 | 20 | 6160 | 824 | 0.0256 | 2 | 2 | 0 |
-| 3 | 12-04T00:00 | 38 | 27 | 8181 | 428 | 0.0298 | 0 | 0 | 0 |
-| 4 | 12-05T00:00 | 59 | 35 | 11499 | 841 | 0.0472 | 2 | 2 | 0 |
-| 5 | 12-06T00:00 | 80 | 39 | 14548 | 1078 | 0.0617 | 3 | 3 | 0 |
-| 6 | 12-07T00:00 | 94 | 48 | 16576 | 897 | 0.0680 | 2 | 2 | 0 |
-| 7 | 12-08T00:00 | 108 | 57 | 18694 | 1077 | 0.0783 | 3 | 3 | 0 |
-| 8 | 12-09T00:00 | 110 | 56 | 19525 | 1134 | 0.0822 | 2 | 2 | 0 |
-| 9 | 12-10T00:00 | 112 | 57 | 20107 | 1168 | 0.0849 | 3 | 3 | 0 |
-| 10 | 12-11T00:00 | 110 | 53 | 20016 | 737 | 0.0802 | 0 | 0 | 0 |
-| 11 | 12-12T00:00 | 101 | 55 | 18920 | 811 | 0.0765 | 1 | 1 | 0 |
-| 12 | 12-13T00:00 | 92 | 58 | 17826 | 510 | 0.0692 | 0 | 0 | 0 |
-| 13 | 12-14T00:00 | 90 | 62 | 17409 | 382 | 0.0662 | 0 | 0 | 0 |
-| 14 | 12-14T16:14 | 89 | 65 | 17020 | 879 | 0.0696 | 3 | 3 | 0 |
+| 2 | 12-03T00:00 | 24 | 20 | 6151 | 760 | 0.0322 | 2 | 2 | 0 |
+| 3 | 12-04T00:00 | 38 | 27 | 8172 | 419 | 0.0296 | 0 | 0 | 0 |
+| 4 | 12-05T00:00 | 59 | 35 | 11478 | 875 | 0.0474 | 2 | 2 | 0 |
+| 5 | 12-06T00:00 | 80 | 39 | 14520 | 1111 | 0.0619 | 3 | 3 | 0 |
+| 6 | 12-07T00:00 | 94 | 48 | 16548 | 919 | 0.0681 | 2 | 2 | 0 |
+| 7 | 12-08T00:00 | 108 | 57 | 18666 | 1068 | 0.0781 | 3 | 3 | 0 |
+| 8 | 12-09T00:00 | 110 | 56 | 19497 | 947 | 0.0802 | 2 | 2 | 0 |
+| 9 | 12-10T00:00 | 112 | 57 | 20091 | 1294 | 0.0861 | 3 | 3 | 0 |
+| 10 | 12-11T00:00 | 110 | 53 | 20000 | 605 | 0.0788 | 0 | 0 | 0 |
+| 11 | 12-12T00:00 | 101 | 55 | 18916 | 773 | 0.0761 | 1 | 1 | 0 |
+| 12 | 12-13T00:00 | 92 | 58 | 17829 | 558 | 0.0696 | 0 | 0 | 0 |
+| 13 | 12-14T00:00 | 90 | 62 | 17412 | 480 | 0.0672 | 0 | 0 | 0 |
+| 14 | 12-14T16:14 | 89 | 65 | 17020 | 782 | 0.0686 | 3 | 3 | 0 |
 
-Projection at Forge prices, a pass every 24h over a full 7-day window: input ≈ 2330 + 159.2 × tickets, output ≈ 440 + 4.45 × tickets.
+Projection at Forge prices, a pass every 24h over a full 7-day window: input ≈ 2326 + 159.1 × tickets, output ≈ 440 + 4.29 × tickets.
 
 | requests/day | tickets in window | passes/day | in tokens/pass | out tokens/pass | $/pass | $/day |
 |---|---|---|---|---|---|---|
-| 7 | 49 | 1.00 | 10132 | 658 | 0.027 | 0.027 |
-| 50 | 350 | 1.00 | 58064 | 1998 | 0.136 | 0.136 |
-| 200 | 1400 | 1.00 | 225268 | 6670 | 0.517 | 0.517 |
+| 7 | 49 | 1.00 | 10123 | 651 | 0.027 | 0.027 |
+| 50 | 350 | 1.00 | 58019 | 1941 | 0.135 | 0.135 |
+| 200 | 1400 | 1.00 | 225099 | 6443 | 0.515 | 0.515 |
 
 ## Every proposal
 
-- pass 1 **applied** merge C6 + C11: Same Kettle Arc order import stall: web orders stop at the retired counter-pickup order, so later paid orders miss the pick list and reserve no stock. (evidence T-006[G-linen], T-011[G-linen])
-- pass 2 **applied** merge C9 + C18: Same stale Mondial Relay pickup point list: two sites can still select lockers that have already been removed. (evidence T-009[G-reed], T-020[G-reed])
-- pass 2 **applied** move T-013[G-linen] -> C6: Same order import blockage: after a pickup at a retired counter, paid shop orders stop reaching the WMS. (evidence T-013[G-linen], T-006[G-linen], T-011[G-linen])
-- pass 4 **applied** move T-042[G-brass] -> C1: 34 kg press to Germany rejected instantly, like the other overweight GLS parcels (32 kg and up), not the slow label timeout; the small parcels are reported separately in T-049. (evidence T-042[G-brass], T-001[G-brass], T-015[G-brass], T-031[G-brass], T-049[G-mica])
-- pass 4 **applied** move T-053[G-mica] -> C31: Follow-up from the same requester: DE-Q402 has the same problem as their first email about DE-Q401, where GLS Germany labels hang and never print. (evidence T-053[G-mica], T-039[G-mica])
-- pass 5 **applied** move T-068[G-mica], T-075[G-mica], T-080[G-mica] -> C31: These are follow-ups on German GLS orders still waiting for labels (DE order numbers, German cage), not the shop order import failure. (evidence T-068[G-mica], T-045[G-mica], T-075[G-mica], T-057[G-mica], T-064[G-mica], T-080[G-mica], T-059[G-mica])
-- pass 5 **applied** move T-065[G-brass] -> C1: GLS Germany instantly rejects a 31.7 kg parcel, which matches the heavy-parcel refusals, not the slow timeouts on small parcels. (evidence T-065[G-brass], T-066[G-mica], T-001[G-brass], T-031[G-brass], T-042[G-brass])
-- pass 5 **applied** split T-061[G-umber]: The sender customs number now prints; this label is blocked by a missing tariff code on one item, a product data fix for this customer only. (evidence T-061[G-umber], T-040[G-sable], T-063[G-sable]) WARN T-061 was joined on hard evidence: shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US, follow-up from same requester or org; score 5.68
-- pass 6 **applied** merge C9 + C47: Same fault: checkout still offers Mondial Relay lockers or pickup points that the carrier has already removed. (evidence T-009[G-reed], T-020[G-reed], T-088[G-reed])
-- pass 6 **applied** merge C44 + C45: Same Colissimo US DDP problem: an item inside a kit has no customs tariff code, even though the sender customs number prints (not the missing sender number issue). (evidence T-061[G-umber], T-084[G-umber])
-- pass 7 **applied** move T-101[G-flint] -> C4: Same GLS Italy tracking fault: the final depot relabels the parcel with a new ID, so our tracking stays in transit after delivery. (evidence T-101[G-flint], T-017[G-flint], T-029[G-flint], T-004[G-flint])
-- pass 7 **applied** move T-103[G-reed] -> C9: Same problem: checkout still offers a Mondial Relay locker that the carrier has removed. (evidence T-103[G-reed], T-009[G-reed], T-020[G-reed], T-088[G-reed])
-- pass 7 **applied** move T-099[G-umber] -> C44: Same Colissimo US DDP fault: an item inside a kit loses its customs tariff code, while the sender details are complete. (evidence T-099[G-umber], T-061[G-umber], T-084[G-umber])
-- pass 8 **applied** move T-111[G-brass] -> C1: Overweight parcel to Germany (31 kg plus 1.1 kg packaging) refused instantly by GLS while the small one shipped: this is the heavy-parcel limit, not the small-parcel label timeouts. (evidence T-111[G-brass], T-082[G-brass], T-031[G-brass], T-041[G-mica])
-- pass 8 **applied** merge C62 + C68: Same fault: when a box is added after the first one is closed, the parent order stays in packing even though all boxes have shipped, so it misses the departure sheet and dispatch email. (evidence T-107[G-clay], T-117[G-clay])
-- pass 9 **applied** merge C62 + C79: Same fault: adding a carton after the first one is closed leaves the parent order open (still to pack, no dispatch email, stock still reserved) although the boxes have left. (evidence T-107[G-clay], T-117[G-clay], T-134[G-clay])
-- pass 9 **applied** merge C64 + C80: Same Traverse Ocre print relay with a full disk: the test page cannot be saved while documents still open on screen. (evidence T-110[G-slate], T-119[G-slate], T-131[G-slate], T-135[G-slate])
-- pass 9 **applied** move T-123[G-slate] -> C64: Follow-up from the same customer at Traverse Ocre, still waiting on the same page as the day before, when they reported the print relay test page stuck pending. (evidence T-123[G-slate], T-110[G-slate])
-- pass 11 **applied** move T-151[G-clay] -> C62: Same fault with reopened multi-box orders: a box was added after the first was closed, the parent order stays in packing and the buyer gets no dispatch email. (evidence T-151[G-clay], T-117[G-clay], T-107[G-clay], T-145[G-clay])
-- pass 14 **applied** move T-187[G-clay] -> C62: Same fault with reopened multi-box orders: both cartons delivered, but the parent order stays in packing and stock stays reserved. (evidence T-187[G-clay], T-134[G-clay], T-145[G-clay], T-117[G-clay])
-- pass 14 **applied** move T-185[G-tin] -> C95: Same nightly wave gap: an order available at 23:59 was picked up by neither the evening wave nor the midnight one. (evidence T-185[G-tin], T-159[G-tin], T-169[G-tin])
-- pass 14 **applied** merge C111 + C121: Same portal fault: attachments in support replies with a '+' in the file name can't be opened because the portal turns it into a space. (evidence T-179[G-zinc], T-189[G-zinc]) WARN errors differ (attachment_link_broken vs attachment_file_missing)
+- pass 1 **applied** merge C6 + C11: Same Kettle Arc order import stall: web orders stop at the retired counter-pickup order, so later paid orders miss the pick list and reserve no stock. (evidence T-006[G-linen], T-011[G-linen]) WARN symptom families disjoint (stock_mismatch vs order_not_imported); nothing in the requests’ fields ties them together; only the model says so
+- pass 2 **applied** move T-013[G-linen] -> C6: Same order import blockage: paid web orders stop reaching the WMS right after a pickup order for a retired shop counter. (evidence T-013[G-linen], T-006[G-linen], T-011[G-linen]) WARN nothing in the requests’ fields ties them together; only the model says so
+- pass 2 **applied** merge C9 + C18: Same Mondial Relay pickup point list problem: checkout still offers lockers that have been removed, at two different customers. (evidence T-009[G-reed], T-020[G-reed]) WARN T-020 look like a one-off (address_issue); nothing in the requests’ fields ties them together; only the model says so
+- pass 4 **applied** move T-042[G-brass] -> C1: This is the 34 kg press refused instantly, an overweight GLS Germany parcel like the others over about 32 kg, not the 4 December timeouts on small parcels (reported separately in T-049). (evidence T-042[G-brass], T-001[G-brass], T-015[G-brass], T-031[G-brass], T-049[G-mica]) WARN nothing in the fields separates T-042 from C31; only the model says so
+- pass 4 **applied** move T-053[G-mica] -> C31: Follow-up from the same customer: DE-Q402 has the same problem as their first email about DE-Q401, where GLS Germany labels hang and never print. (evidence T-053[G-mica], T-039[G-mica])
+- pass 5 **applied** move T-065[G-brass] -> C1: A 31.7 kg parcel to Germany is rejected instantly: this is the GLS heavy-parcel refusal, not the slow label timeout on small parcels. (evidence T-065[G-brass], T-001[G-brass], T-015[G-brass], T-042[G-brass], T-066[G-mica]) WARN nothing in the fields separates T-065 from C31; only the model says so
+- pass 5 **applied** move T-068[G-mica], T-075[G-mica], T-080[G-mica] -> C31: Follow-ups about German orders still waiting since the GLS Germany label timeouts, not the shop order import blocked by the retired pickup counter. (evidence T-068[G-mica], T-045[G-mica], T-075[G-mica], T-064[G-mica], T-080[G-mica], T-059[G-mica]) WARN nothing in the fields separates T-068 from C6; only the model says so; nothing in the fields separates T-075 from C6; only the model says so; nothing in the fields separates T-080 from C6; only the model says so
+- pass 5 **applied** split T-061[G-umber]: The sender customs number now prints; this label is held by one item with no tariff code, not the missing sender customs number. (evidence T-061[G-umber], T-040[G-sable], T-063[G-sable], T-025[G-sable]) WARN T-061 was joined on hard evidence (same order or same requester); nothing in the fields separates T-061 from C22; only the model says so
+- pass 6 **applied** merge C9 + C47: Same Mondial Relay fault: checkout still offers pickup lockers that have been removed, so orders can't be dropped off and need rerouting. (evidence T-009[G-reed], T-020[G-reed], T-088[G-reed]) WARN T-009, T-020 look like a one-off (address_issue); nothing in the requests’ fields ties them together; only the model says so
+- pass 6 **applied** new_cluster T-061[G-umber], T-084[G-umber]: Colissimo US DDP: an item inside a kit has no customs tariff code, although the sender customs number prints. This differs from the blank sender customs number incident. (evidence T-061[G-umber], T-084[G-umber]) WARN T-061 looks like a one-off (individual cause); T-061 was moved by pass 5 (split); this changes it again
+- pass 7 **applied** move T-101[G-flint] -> C4: Same GLS Italy tracking fault: the final depot relabels the parcel with a second code, so delivery never shows and the parcel stays in transfer. (evidence T-101[G-flint], T-017[G-flint], T-029[G-flint], T-004[G-flint])
+- pass 7 **applied** move T-103[G-reed] -> C9: Same Mondial Relay problem: a locker the carrier has removed is still offered at checkout. (evidence T-103[G-reed], T-088[G-reed], T-020[G-reed], T-009[G-reed]) WARN the target is a one-off (address_issue); nothing in the requests’ fields ties them together; only the model says so
+- pass 7 **applied** move T-099[G-umber] -> C53: Same Colissimo US DDP kit fault: sender details are complete, but an item inside the kit loses its customs tariff code. (evidence T-099[G-umber], T-061[G-umber], T-084[G-umber]) WARN T-099 looks like a one-off (individual cause)
+- pass 8 **applied** move T-111[G-brass] -> C1: Heavy parcel (31 kg plus 1.1 kg packaging) refused instantly by GLS Germany at weight confirmation: this is the overweight refusal, not the small-parcel label timeout. (evidence T-111[G-brass], T-095[G-brass], T-082[G-brass], T-031[G-brass]) WARN nothing in the fields separates T-111 from C31; only the model says so
+- pass 8 **applied** new_cluster T-107[G-clay], T-117[G-clay]: Same fault: a box added after the first one was closed leaves the parent order stuck in packing although all parcels are scanned, so it misses the departure sheet and no dispatch email goes out. (evidence T-107[G-clay], T-117[G-clay]) WARN symptom families disjoint (order_status_wrong vs notification_missing); nothing in the requests’ fields ties them together; only the model says so; symptom families disjoint (notification_missing vs order_status_wrong)
+- pass 9 **applied** move T-135[G-slate] -> C65: Same Traverse Ocre print relay with no disk space: the test cannot be saved although slips still open on screen. (evidence T-135[G-slate], T-110[G-slate], T-119[G-slate], T-131[G-slate])
+- pass 9 **applied** move T-123[G-slate] -> C65: Follow-up from the same customer at Traverse Ocre, still waiting on the same page as yesterday, when they reported the print relay test page stuck pending. (evidence T-123[G-slate], T-110[G-slate])
+- pass 9 **applied** move T-134[G-clay] -> C74: Same fault when a carton is added after the first one is closed: the parent order is not updated as shipped, so the stock stays reserved although the driver has both cartons. (evidence T-134[G-clay], T-107[G-clay], T-117[G-clay]) WARN symptom families disjoint (stock_mismatch vs order_status_wrong); nothing in the requests’ fields ties them together; only the model says so
+- pass 11 **applied** move T-151[G-clay] -> C74: Same fault with reopened multi-parcel orders: a box added after the first was closed leaves the order stuck in packing and the buyer gets no dispatch email. (evidence T-151[G-clay], T-117[G-clay], T-107[G-clay], T-145[G-clay]) WARN symptom families disjoint (notification_missing vs order_status_wrong)
+- pass 14 **applied** move T-187[G-clay] -> C74: Same fault with reopened multi-box orders: a closed box was reopened to add another, and the order stays in packing with stock still reserved after delivery. (evidence T-187[G-clay], T-134[G-clay], T-145[G-clay], T-151[G-clay]) WARN nothing in the requests’ fields ties them together; only the model says so
+- pass 14 **applied** move T-185[G-tin] -> C97: Same end-of-day wave gap: an order available at 23:59 was picked up by neither the previous wave nor the midnight one. (evidence T-185[G-tin], T-159[G-tin], T-169[G-tin]) WARN nothing in the requests’ fields ties them together; only the model says so
+- pass 14 **applied** merge C113 + C123: Same portal attachment fault: a "+" in the filename of a support reply attachment turns into a space, so the portal can't find the file although the emailed copy opens. (evidence T-179[G-zinc], T-189[G-zinc]) WARN errors differ (attachment_link_broken vs attachment_file_missing); nothing in the requests’ fields ties them together; only the model says so

@@ -1,6 +1,6 @@
 # holdout-tiered-sonnet
 
-Method: tiered. JOIN 5, ASK 1.5. LLM cost this run: $0.3511 fresh, $0.4164 including cached (8 fresh calls, 109 cached; failed calls cost $0.0000).
+Method: tiered. JOIN 5, ASK 1.5. LLM cost this run: $0.0000 fresh, $0.4164 including cached (0 fresh calls, 117 cached; failed calls cost $0.0000).
 
 | metric | value |
 |---|---|
@@ -77,6 +77,6 @@ Projection at Forge prices, a pass every 24h over a full 7-day window: input ≈
 ## Every proposal
 
 - pass 2 **applied** merge C2 + C18: Same Colissimo US problem: labels are refused when we pay the duties (duties-paid option), at two sites. (evidence T-002[G-colissimo-us-ddp], T-023[G-colissimo-us-ddp])
-- pass 2 **applied** merge C4 + C16: Same DPD parcel-count limit: labels fail on consignments over ten parcels (11 and 12 cartons), while smaller ones go through. (evidence T-004[G-dpd-pieces], T-018[G-dpd-pieces])
-- pass 4 **applied** move T-058[G-gls-it-tracking] -> C14: Same GLS Italy tracking failure: GLS shows the Verona parcel delivered, but our returns screen still says waiting for dispatch. (evidence T-058[G-gls-it-tracking], T-020[G-gls-it-tracking], T-046[G-gls-it-tracking], T-054[G-gls-it-tracking])
+- pass 2 **applied** merge C4 + C16: Same DPD parcel-count limit: labels fail on consignments over ten parcels (11 and 12 cartons), while smaller ones go through. (evidence T-004[G-dpd-pieces], T-018[G-dpd-pieces]) WARN nothing in the requests’ fields ties them together; only the model says so
+- pass 4 **applied** move T-058[G-gls-it-tracking] -> C14: Same GLS Italy tracking failure: GLS shows the Verona parcel delivered, but our returns screen still says waiting for dispatch. (evidence T-058[G-gls-it-tracking], T-020[G-gls-it-tracking], T-046[G-gls-it-tracking], T-054[G-gls-it-tracking]) WARN symptom families disjoint (order_status_wrong vs tracking_not_updating); nothing in the requests’ fields ties them together; only the model says so
 - pass 5 **applied** move T-038[G-gls-de-503] -> C13: Likely follow-up to Rookfoil's GLS Germany label failures: "same as the earlier email, still blocked", with order RF-5219 in the same run as affected RF-5210, RF-5214 and RF-5223. (evidence T-038[G-gls-de-503], T-014[G-gls-de-503], T-028[G-gls-de-503], T-052[G-gls-de-503])

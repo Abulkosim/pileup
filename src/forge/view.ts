@@ -22,7 +22,13 @@ export interface Snapshot {
   clusterOf: Map<string, string>;
   clusters: Map<string, repo.ClusterRow>;
   members: Map<string, string[]>; // cluster id -> visible issue keys in engine order
+  /** Update rows of visible requests, for display. */
   updates: repo.UpdateSummary[];
+  /**
+   * Every update row of the piles, whoever can see them: the receipt ledger that decides who was told. Never shown;
+   * it only keeps a requester told on a hidden or departed request from being written to again.
+   */
+  receipts: repo.UpdateSummary[];
   /** cluster id -> issue keys verified in that incident. */
   verified: Map<string, Set<string>>;
 }
@@ -89,6 +95,7 @@ export async function loadSnapshot(projectKey: string, nowMs: number, visible: V
     clusters: new Map(clusterRows.map((c) => [c.cluster_id, c])),
     members,
     updates: updates.filter((u) => tickets.has(u.issue_key)),
+    receipts: updates,
     verified,
   };
 }
@@ -132,7 +139,8 @@ export function pileDetail(s: Snapshot, clusterId: string): PileDetail {
   const cleared = folded && c?.cleared_ms !== null && c?.cleared_ms !== undefined;
   const ups = s.updates.filter((u) => u.cluster_id === clusterId);
   const posted = ups.filter((u) => u.state === 'posted');
-  const toldReq = new Set(posted.map((u) => u.requester_email));
+  // Told: posted, or possibly posted (unknown), on any request of that requester in this pile, visible or not.
+  const toldReq = new Set(s.receipts.filter((u) => u.cluster_id === clusterId && (u.state === 'posted' || u.state === 'unknown')).map((u) => u.requester_email));
   const langs = requesterLangs(s, keys);
   const verifiedSet = s.verified.get(clusterId) ?? new Set<string>();
   const verified = keys.filter((k) => verifiedSet.has(k)).length;
@@ -244,7 +252,8 @@ export function queueView(s: Snapshot, nowMs: number, timeZone?: string): QueueV
  * oldest one-offs and arrivals, with a note saying so.
  */
 export function boundView(v: QueueView, max = VIEW_MAX_CHARS): QueueView {
-  const size = () => JSON.stringify(v).length;
+  // Encoded bytes, not UTF-16 characters: the 5 MB limit is on the response.
+  const size = () => new TextEncoder().encode(JSON.stringify(v)).length;
   if (size() <= max) return v;
   for (const p of v.piles) for (const m of p.members) m.description = '';
   let trimmed = 0;
@@ -254,6 +263,8 @@ export function boundView(v: QueueView, max = VIEW_MAX_CHARS): QueueView {
     v.oneOffs = v.oneOffs.slice(0, Math.max(0, v.oneOffs.length - n));
     if (!v.oneOffs.length) v.arrivals = v.arrivals.slice(Math.ceil(v.arrivals.length / 10));
   }
+  // Last resort: each pile shows its newest members only (counts stay whole in `blast`).
+  for (let keep = 200; size() > max && keep >= 10; keep = Math.floor(keep / 2)) for (const p of v.piles) p.members = p.members.slice(0, keep);
   v.source = { ...v.source, note: `${v.source.note} The queue is too large to show whole: descriptions open per request${trimmed ? `, and the ${trimmed} oldest one-offs are not listed` : ''}.` };
   return v;
 }

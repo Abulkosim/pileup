@@ -72,8 +72,12 @@ export type PileupDefs = {
   getQueueView: (p: { timeZone?: string }) => QueueView;
   /** Fold a forming pile into one incident. Optionally name an existing incident issue to link requests to. */
   fold: (p: { pileId: string; incidentKey?: string }) => ActionResult<{ decisionId: string }>;
-  /** Take one request out of its pile. It becomes a one-off and reconcile may not put it back without an agent. */
-  pullOut: (p: { pileId: string; requestId: string }) => ActionResult<{ decisionId: string }>;
+  /**
+   * Take one request out of its pile. It becomes a one-off and reconcile may not put it back without an agent. Its
+   * unsent updates for the pile are cancelled; `updateInFlight` is true when one was already being posted and may
+   * still arrive.
+   */
+  pullOut: (p: { pileId: string; requestId: string }) => ActionResult<{ decisionId: string; updateInFlight?: boolean }>;
   /** Undo a fold or a pull-out. Sent updates cannot be undone. */
   undo: (p: { decisionId: string }) => ActionResult;
   /** Undo the current fold of a pile, whoever folded it and whenever (same rules as undo). */
@@ -92,6 +96,7 @@ export type PileupDefs = {
   getRequest: (p: { requestId: string }) => ActionResult<{ request: RequestDetailView }>;
   /** The request panel: the pile of one request (or the request as a one-off), as the caller may see it. */
   getRequestPile: (p: { issueKey: string }) => ActionResult<{ pile: PileView | null; oneOff: OneOffView | null }>;
+  /** Pending proposals the caller may see in full. `reason` is written by Pileup from the operation, not by the model. */
   listProposals: (p: Record<string, never>) => PendingProposalView[];
   acceptProposal: (p: { proposalId: string }) => ActionResult<{ status: string }>;
   declineProposal: (p: { proposalId: string }) => ActionResult;

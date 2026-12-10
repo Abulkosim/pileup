@@ -9,6 +9,10 @@ export interface FakeIssue {
   description: string;
   reporter: string; // accountId
   creator?: string;
+  /** Issue security level id. */
+  security?: string;
+  /** Set when the issue was moved: the key it answers under now. */
+  movedTo?: string;
   createdMs: number;
   isRequest: boolean;
   issueTypeId: string;
@@ -24,6 +28,7 @@ export interface Customer {
 
 export interface OutboxEvent {
   eventType: string;
+  changelog?: { items: { field: string; fromString: string | null; toString: string | null }[] };
   issue: { id?: string; key: string; fields: { project: { key: string; projectTypeKey: string }; reporter: { accountId: string } } };
   comment?: { jsdPublic: boolean; author: { accountId: string; accountType: string }; created: string };
   selfGenerated: boolean;
@@ -84,6 +89,39 @@ export class FakeJiraSite {
     const m = this.denied.get(user) ?? this.denied.set(user, new Map()).get(user)!;
     (m.get(perm) ?? m.set(perm, new Set()).get(perm)!).add(key);
   }
+  /**
+   * JSM's behavior for an app-authored platform comment without `sd.public.comment`: shown as internal (as reported in
+   * JSDCLOUD-1505). An explicit { internal: false } makes it public.
+   */
+  appCommentsInternalByDefault = true;
+  /** Edits an issue and emits the updated event with its changelog. */
+  editIssue(key: string, f: { summary?: string; description?: string; reporter?: string; security?: string | null }) {
+    const is = this.issues.get(key)!;
+    const items: { field: string; fromString: string | null; toString: string | null }[] = [];
+    if (f.summary !== undefined) items.push({ field: 'summary', fromString: is.summary, toString: (is.summary = f.summary) });
+    if (f.description !== undefined) items.push({ field: 'description', fromString: is.description, toString: (is.description = f.description) });
+    if (f.reporter !== undefined) items.push({ field: 'reporter', fromString: is.reporter, toString: (is.reporter = f.reporter) });
+    if (f.security !== undefined) {
+      items.push({ field: 'security', fromString: is.security ?? null, toString: f.security });
+      is.security = f.security ?? undefined;
+    }
+    this.outbox.push({ eventType: 'avi:jira:updated:issue', issue: { id: is.id, ...this.payload(is) } as OutboxEvent['issue'], changelog: { items }, selfGenerated: false } as OutboxEvent);
+  }
+  /** Moves an issue to another project: it answers under its new key (the old key redirects), with an event. */
+  moveIssue(key: string, newKey: string) {
+    const is = this.issues.get(key)!;
+    const moved = { ...is, key: newKey, projectKey: newKey.split('-')[0]! };
+    this.issues.set(newKey, moved);
+    is.movedTo = newKey;
+    this.outbox.push({ eventType: 'avi:jira:updated:issue', issue: { id: is.id, ...this.payload(moved) } as OutboxEvent['issue'], changelog: { items: [{ field: 'Key', fromString: key, toString: newKey }, { field: 'project', fromString: is.projectKey, toString: moved.projectKey }] }, selfGenerated: false } as OutboxEvent);
+  }
+  /** The issue a key reaches: itself, or where it was moved. */
+  private resolve(key: string): FakeIssue | undefined {
+    let is = this.issues.get(key);
+    for (let i = 0; is?.movedTo && i < 5; i++) is = this.issues.get(is.movedTo);
+    return is;
+  }
+
   /** Deletes an issue and emits the event Jira would. */
   deleteIssue(key: string) {
     const is = this.issues.get(key)!;
@@ -107,7 +145,7 @@ export class FakeJiraSite {
   }
 
   writes() {
-    return this.calls.filter((c) => c.method !== 'GET' && !(c.method === 'POST' && (c.path.startsWith('/rest/api/3/search/jql') || c.path.startsWith('/rest/api/3/permissions/check'))));
+    return this.calls.filter((c) => c.method !== 'GET' && !(c.method === 'POST' && (c.path.startsWith('/rest/api/3/search/jql') || c.path.startsWith('/rest/api/3/permissions/check') || c.path.startsWith('/rest/api/3/issue/bulkfetch'))));
   }
 
   handle(method: string, fullPath: string, body: any, as: 'app' | 'user'): Res {
@@ -195,7 +233,7 @@ export class FakeJiraSite {
       return res(201, { issueId: issue.id, issueKey: key, createdDate: this.date(issue.createdMs) });
     }
     if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/request\/([A-Z0-9_]+-\d+)$/))) {
-      const is = this.issues.get(r[1]!);
+      const is = this.resolve(r[1]!);
       if (!is || !is.isRequest || (as === 'user' && !this.canSee(this.currentUser, is.key))) return res(404, { errorMessage: 'Request does not exist' });
       const c = [...this.customers.values()].find((x) => x.accountId === is.reporter);
       return res(200, {
@@ -209,6 +247,10 @@ export class FakeJiraSite {
           { fieldId: 'description', label: 'Description', value: is.description },
         ],
       });
+    }
+    if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/request\/([A-Z0-9_]+-\d+)\/comment\/(\w+)$/))) {
+      const c = this.resolve(r[1]!)?.comments.find((x) => x.id === r![2]);
+      return c ? res(200, { id: c.id, body: c.body, public: c.public }) : res(404);
     }
     if ((r = m(/^\/rest\/servicedeskapi\/request\/([A-Z0-9_]+-\d+)\/comment$/))) {
       const is = this.issues.get(r[1]!);
@@ -241,6 +283,13 @@ export class FakeJiraSite {
       const want = (q.get('permissions') ?? '').split(',').filter(Boolean);
       return res(200, { permissions: Object.fromEntries(want.map((k) => [k, { key: k, havePermission: has[k] === true }])) });
     }
+    if (method === 'POST' && path === '/rest/api/3/issue/bulkfetch') {
+      const issues = (body.issueIdsOrKeys as string[])
+        .map((x) => [...this.issues.values()].find((i) => !i.movedTo && (i.key === x || i.id === x)))
+        .filter((i): i is FakeIssue => !!i)
+        .map((is) => ({ id: is.id, key: is.key, fields: { reporter: { accountId: is.reporter }, security: is.security ? { id: is.security } : null, project: { key: is.projectKey }, issuetype: { id: is.issueTypeId, ...(this.issueTypeNames[is.issueTypeId] ?? { name: 'Task', subtask: false }) } } }));
+      return res(200, { issues, issueErrors: [] });
+    }
     if (method === 'GET' && path === '/rest/api/3/myself') return res(200, { accountId: as === 'app' ? this.appAccount : this.currentUser });
     if (method === 'POST' && path === '/rest/api/3/permissions/check') {
       if (as !== 'user') return res(403);
@@ -263,7 +312,8 @@ export class FakeJiraSite {
       if (!is) return res(404);
       if (method === 'POST') {
         const props = new Map<string, unknown>((body.properties ?? []).map((p: { key: string; value: unknown }) => [p.key, p.value]));
-        const internal = (props.get('sd.public.comment') as { internal?: boolean } | undefined)?.internal === true;
+        const flag = (props.get('sd.public.comment') as { internal?: boolean } | undefined)?.internal;
+        const internal = flag === true || (flag === undefined && as === 'app' && this.appCommentsInternalByDefault);
         const text = (body.body?.content ?? []).map((p: { content?: { text?: string }[] }) => (p.content ?? []).map((x) => x.text ?? '').join('')).join('\n\n');
         const c = { id: String(5000 + this.ids++), body: text, public: !internal, author: as === 'app' ? this.appAccount : this.currentUser, authorType: as === 'app' ? 'app' : 'atlassian', created: this.tick(), properties: props };
         is.comments.push(c);
@@ -294,12 +344,12 @@ export class FakeJiraSite {
       if (method === 'GET') return is.properties.has(r[2]!) ? res(200, { key: r[2], value: is.properties.get(r[2]!) }) : res(404, { errorMessages: ['The property was not found'] });
     }
     if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/([A-Z0-9_]+-\d+)$/))) {
-      const is = this.issues.get(r[1]!);
+      const is = this.resolve(r[1]!);
       if (!is || (as === 'user' && (this.browseDenied.has(this.currentUser) || !this.canSee(this.currentUser, is.key)))) return res(404);
       const issuelinks = this.links
         .filter((l) => l.inward === is.key || l.outward === is.key)
         .map((l) => (l.inward === is.key ? { type: { name: l.type }, outwardIssue: { key: l.outward } } : { type: { name: l.type }, inwardIssue: { key: l.inward } }));
-      return res(200, { id: is.id, key: is.key, fields: { issuelinks, project: { key: is.projectKey }, issuetype: { id: is.issueTypeId, ...(this.issueTypeNames[is.issueTypeId] ?? { name: 'Task', subtask: false }) } } });
+      return res(200, { id: is.id, key: is.key, fields: { issuelinks, reporter: { accountId: is.reporter }, security: is.security ? { id: is.security } : null, project: { key: is.projectKey }, issuetype: { id: is.issueTypeId, ...(this.issueTypeNames[is.issueTypeId] ?? { name: 'Task', subtask: false }) } } });
     }
     if (method === 'GET' && path === '/rest/api/3/issueLinkType') return res(200, { issueLinkTypes: this.linkTypes });
     if (method === 'POST' && path === '/rest/api/3/issueLink') {
@@ -332,7 +382,13 @@ export class FakeJiraSite {
       return res(200, {
         issues: page.map((i) => ({
           key: i.key,
-          fields: { summary: i.summary, reporter: { accountId: i.reporter }, creator: { accountId: i.creator ?? i.reporter } },
+          fields: {
+            summary: i.summary,
+            reporter: { accountId: i.reporter },
+            creator: { accountId: i.creator ?? i.reporter, accountType: (i.creator ?? i.reporter) === this.appAccount ? 'app' : 'atlassian' },
+            project: { key: i.projectKey },
+            issuetype: { id: i.issueTypeId, ...(this.issueTypeNames[i.issueTypeId] ?? { name: 'Task', subtask: false }) },
+          },
           properties: Object.fromEntries((body.properties ?? []).filter((k: string) => i.properties.has(k)).map((k: string) => [k, i.properties.get(k)])),
         })),
         ...(next ? { nextPageToken: next } : { isLast: true }),

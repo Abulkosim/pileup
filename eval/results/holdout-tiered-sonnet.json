@@ -19,11 +19,11 @@
   "decayMax": 1,
   "maxAdjudications": 2
  },
- "elapsedMs": 50431,
+ "elapsedMs": 94,
  "cost": {
-  "freshCalls": 8,
-  "cachedCalls": 109,
-  "freshCostUsd": 0.3510991,
+  "freshCalls": 0,
+  "cachedCalls": 117,
+  "freshCostUsd": 0,
   "totalCostUsd": 0.4163992500000001,
   "inputTokens": 467532,
   "outputTokens": 90265,
@@ -7627,7 +7627,9 @@
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
      }
     ]
    },
@@ -7678,7 +7680,10 @@
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "symptom families disjoint (order_status_wrong vs tracking_not_updating)",
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
      }
     ]
    },

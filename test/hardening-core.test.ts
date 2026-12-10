@@ -209,9 +209,9 @@ describe('#20 order references', () => {
     expect(sharedRefs(b, [a], 168)).toEqual([]);
     expect(sharedRefs(c, [a], 168)).toEqual([a.ticket.id]);
   });
-  it('a system-prefixed reference still matches across customers', () => {
-    const a = tk(0, { order_refs: ['GLS-88412345'] }, { org: 'Shop A' });
-    const b = tk(1, { order_refs: ['GLS-88412345'] }, { org: 'Shop B' });
+  it('a global tracking number still matches across customers', () => {
+    const a = tk(0, { order_refs: ['1Z999AA10123456784'] }, { org: 'Shop A' });
+    const b = tk(1, { order_refs: ['1Z999AA10123456784'] }, { org: 'Shop B' });
     expect(sharedRefs(b, [a], 168)).toEqual([a.ticket.id]);
   });
   it('keeps only references the ticket text supports', () => {

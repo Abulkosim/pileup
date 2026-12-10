@@ -22,11 +22,15 @@ export function cacheKey(req: LlmRequest): string {
   return createHash('sha256').update(JSON.stringify([req.model, req.system, req.user, req.tool])).digest('hex');
 }
 
-export function cachedLlm(inner: Llm, dir: string, ledger: CostLedger): Llm {
+/**
+ * `salt` re-draws the named tools only (a fresh sample of, say, the reconcile call) while the rest stays cached.
+ */
+export function cachedLlm(inner: Llm, dir: string, ledger: CostLedger, salt?: { value: string; tools: string[] }): Llm {
   mkdirSync(dir, { recursive: true });
   return {
     async callTool<T>(req: LlmRequest): Promise<{ args: T; usage: LlmUsage }> {
-      const file = join(dir, `${cacheKey(req)}.json`);
+      const salted = salt && salt.tools.includes(req.tool.name) ? `-${salt.value}` : '';
+      const file = join(dir, `${cacheKey(req)}${salted}.json`);
       let hit: { args: T; usage: LlmUsage } | undefined;
       if (existsSync(file)) {
         hit = JSON.parse(readFileSync(file, 'utf8')) as { args: T; usage: LlmUsage };

@@ -1,0 +1,275 @@
+// Fake Jira Cloud site with one JSM service project, serving the REST endpoints Pileup and the seeder call,
+// with the response shapes of the public API docs (research/forge-build.md section 1.10). It records product
+// events in an outbox the test delivers to the trigger, as Forge would, minutes later.
+export interface FakeIssue {
+  key: string;
+  id: string;
+  projectKey: string;
+  summary: string;
+  description: string;
+  reporter: string; // accountId
+  createdMs: number;
+  isRequest: boolean;
+  issueTypeId: string;
+  properties: Map<string, unknown>;
+  comments: { id: string; body: string; public: boolean; author: string }[];
+}
+
+export interface Customer {
+  accountId: string;
+  emailAddress: string;
+  displayName: string;
+}
+
+export interface OutboxEvent {
+  eventType: string;
+  issue: { key: string; fields: { project: { key: string; projectTypeKey: string }; reporter: { accountId: string } } };
+  comment?: { jsdPublic: boolean; author: { accountId: string; accountType: string }; created: string };
+  selfGenerated: boolean;
+}
+
+type Res = { status: number; json: unknown };
+const res = (status: number, json: unknown = null): Res => ({ status, json });
+
+export class FakeJiraSite {
+  readonly appAccount = 'app-pileup';
+  issues = new Map<string, FakeIssue>();
+  customers = new Map<string, Customer>();
+  deskCustomers = new Set<string>();
+  orgs: { id: string; name: string; members: Set<string> }[] = [];
+  deskOrgs = new Set<string>();
+  links: { type: string; inward: string; outward: string }[] = [];
+  outbox: OutboxEvent[] = [];
+  calls: { method: string; path: string; as: 'app' | 'user' }[] = [];
+  private seq = 0;
+  private ids = 0;
+  /** Users who may browse the project (asUser mypermissions). Default: everyone. */
+  browseDenied = new Set<string>();
+  /** Inject failures: return `status` for the next call that matches (once each). */
+  failures: { method: string; re: RegExp; status: number; afterEffect?: boolean }[] = [];
+
+  /** The user an asUser() call acts as. */
+  currentUser = 'agent-1';
+
+  constructor(
+    readonly projectKey = 'DEMO',
+    readonly deskId = '7',
+  ) {}
+
+  /** A plain Jira issue in a non-JSM project, for filtering tests. */
+  addSoftwareIssue(key: string) {
+    this.issues.set(key, { key, id: String(++this.ids), projectKey: key.split('-')[0]!, summary: 'x', description: '', reporter: 'u', createdMs: Date.now(), isRequest: false, issueTypeId: '1', properties: new Map(), comments: [] });
+  }
+
+  writes() {
+    return this.calls.filter((c) => c.method !== 'GET' && !(c.method === 'POST' && c.path.startsWith('/rest/api/3/search/jql')));
+  }
+
+  handle(method: string, fullPath: string, body: any, as: 'app' | 'user'): Res {
+    this.calls.push({ method, path: fullPath, as });
+    const f = this.failures.findIndex((x) => x.method === method && x.re.test(fullPath));
+    if (f >= 0) {
+      const fail = this.failures[f]!;
+      this.failures.splice(f, 1);
+      if (!fail.afterEffect) return res(fail.status, { errorMessages: ['injected failure'] });
+      // The call takes effect but the caller sees an error (a lost response).
+      this.route(method, fullPath, body, as);
+      return res(fail.status, { errorMessages: ['injected failure after effect'] });
+    }
+    return this.route(method, fullPath, body, as);
+  }
+
+  private route(method: string, fullPath: string, body: any, as: 'app' | 'user'): Res {
+    const [path, qs] = fullPath.split('?') as [string, string | undefined];
+    const q = new URLSearchParams(qs ?? '');
+    const m = (re: RegExp) => re.exec(path);
+    let r: RegExpExecArray | null;
+
+    // ---- JSM service desk API
+    if (method === 'GET' && path === '/rest/servicedeskapi/servicedesk') return res(200, { values: [{ id: this.deskId, projectKey: this.projectKey, projectName: 'Demo desk' }], isLastPage: true });
+    if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/(\w+)\/requesttype$/))) return res(200, { values: [{ id: '11', name: 'Report a problem' }], isLastPage: true });
+    if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/\w+\/requesttype\/\w+\/field$/)))
+      return res(200, { requestTypeFields: [{ fieldId: 'summary', required: true }, { fieldId: 'description', required: false }] });
+    if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/\w+\/customer$/))) {
+      const query = (q.get('query') ?? '').toLowerCase();
+      const values = [...this.customers.values()].filter((c) => this.deskCustomers.has(c.accountId) && c.emailAddress.toLowerCase().includes(query));
+      return res(200, { values, isLastPage: true });
+    }
+    if (method === 'POST' && path === '/rest/servicedeskapi/customer') {
+      const email = String(body.email).toLowerCase();
+      if (this.customers.has(email)) return res(400, { errorMessage: 'An account already exists for this email' });
+      const c = { accountId: `cust-${this.customers.size + 1}`, emailAddress: email, displayName: body.displayName };
+      this.customers.set(email, c);
+      return res(201, c);
+    }
+    if (method === 'POST' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/\w+\/customer$/))) {
+      for (const id of body.accountIds) this.deskCustomers.add(id);
+      return res(204);
+    }
+    if (method === 'GET' && path === '/rest/servicedeskapi/organization') return res(200, { values: this.orgs.map((o) => ({ id: o.id, name: o.name })), isLastPage: true });
+    if (method === 'POST' && path === '/rest/servicedeskapi/organization') {
+      const o = { id: String(100 + this.orgs.length), name: body.name, members: new Set<string>() };
+      this.orgs.push(o);
+      return res(201, { id: o.id, name: o.name });
+    }
+    if (method === 'POST' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/\w+\/organization$/))) {
+      this.deskOrgs.add(String(body.organizationId));
+      return res(204);
+    }
+    if (method === 'POST' && (r = m(/^\/rest\/servicedeskapi\/organization\/(\w+)\/user$/))) {
+      const o = this.orgs.find((x) => x.id === r![1]);
+      if (!o) return res(404);
+      for (const id of body.accountIds) o.members.add(id);
+      return res(204);
+    }
+    if (method === 'POST' && path === '/rest/servicedeskapi/request') {
+      if (String(body.serviceDeskId) !== this.deskId) return res(400);
+      const reporter = [...this.customers.values()].find((c) => c.accountId === body.raiseOnBehalfOf);
+      if (!reporter || !this.deskCustomers.has(reporter.accountId)) return res(400, { errorMessage: 'raiseOnBehalfOf is not a customer of this service desk' });
+      const key = `${this.projectKey}-${++this.seq}`;
+      const issue: FakeIssue = {
+        key,
+        id: String(++this.ids),
+        projectKey: this.projectKey,
+        summary: body.requestFieldValues.summary,
+        description: body.requestFieldValues.description ?? '',
+        reporter: reporter.accountId,
+        createdMs: Date.now(),
+        isRequest: true,
+        issueTypeId: '10',
+        properties: new Map(),
+        comments: [],
+      };
+      this.issues.set(key, issue);
+      this.outbox.push({ eventType: 'avi:jira:created:issue', issue: this.payload(issue), selfGenerated: as === 'app' });
+      return res(201, { issueId: issue.id, issueKey: key, createdDate: this.date(issue.createdMs) });
+    }
+    if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/request\/([A-Z0-9_]+-\d+)$/))) {
+      const is = this.issues.get(r[1]!);
+      if (!is || !is.isRequest) return res(404, { errorMessage: 'Request does not exist' });
+      const c = [...this.customers.values()].find((x) => x.accountId === is.reporter);
+      return res(200, {
+        issueId: is.id,
+        issueKey: is.key,
+        serviceDeskId: this.deskId,
+        createdDate: this.date(is.createdMs),
+        reporter: { accountId: is.reporter, emailAddress: c?.emailAddress, displayName: c?.displayName },
+        requestFieldValues: [
+          { fieldId: 'summary', label: 'Summary', value: is.summary },
+          { fieldId: 'description', label: 'Description', value: is.description },
+        ],
+      });
+    }
+    if ((r = m(/^\/rest\/servicedeskapi\/request\/([A-Z0-9_]+-\d+)\/comment$/))) {
+      const is = this.issues.get(r[1]!);
+      if (!is || !is.isRequest) return res(404);
+      if (method === 'GET') {
+        const start = Number(q.get('start') ?? 0);
+        const limit = Number(q.get('limit') ?? 50);
+        const all = is.comments.filter((c) => (q.get('public') === 'false' ? !c.public : true) && (q.get('internal') === 'false' ? c.public : true));
+        const values = all.slice(start, start + limit).map((c) => ({ id: c.id, body: c.body, public: c.public, author: { accountId: c.author } }));
+        return res(200, { values, start, size: values.length, isLastPage: start + limit >= all.length });
+      }
+      if (method === 'POST') {
+        const c = { id: String(5000 + this.ids++), body: String(body.body), public: body.public !== false, author: as === 'app' ? this.appAccount : 'admin' };
+        is.comments.push(c);
+        this.outbox.push({
+          eventType: 'avi:jira:commented:issue',
+          issue: this.payload(is),
+          comment: { jsdPublic: c.public, author: { accountId: c.author, accountType: as === 'app' ? 'app' : 'atlassian' }, created: new Date().toISOString() },
+          selfGenerated: as === 'app',
+        });
+        return res(201, { id: c.id, body: c.body, public: c.public, author: { accountId: c.author } });
+      }
+    }
+
+    // ---- Jira platform API
+    if (method === 'GET' && path === '/rest/api/3/mypermissions') {
+      const have = as === 'user' && !this.browseDenied.has(this.currentUser) && q.get('projectKey') === this.projectKey;
+      return res(200, { permissions: { BROWSE_PROJECTS: { id: '10', key: 'BROWSE_PROJECTS', havePermission: have } } });
+    }
+    if ((r = m(/^\/rest\/api\/3\/issue\/([A-Z0-9_]+-\d+)\/properties\/([\w.]+)$/))) {
+      const is = this.issues.get(r[1]!);
+      if (!is) return res(404);
+      if (method === 'PUT') {
+        const existed = is.properties.has(r[2]!);
+        is.properties.set(r[2]!, body);
+        return res(existed ? 200 : 201);
+      }
+      if (method === 'GET') return is.properties.has(r[2]!) ? res(200, { key: r[2], value: is.properties.get(r[2]!) }) : res(404, { errorMessages: ['The property was not found'] });
+    }
+    if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/([A-Z0-9_]+-\d+)$/))) {
+      const is = this.issues.get(r[1]!);
+      if (!is) return res(404);
+      const issuelinks = this.links
+        .filter((l) => l.inward === is.key || l.outward === is.key)
+        .map((l) => (l.inward === is.key ? { type: { name: l.type }, outwardIssue: { key: l.outward } } : { type: { name: l.type }, inwardIssue: { key: l.inward } }));
+      return res(200, { key: is.key, fields: { issuelinks } });
+    }
+    if (method === 'GET' && path === '/rest/api/3/issueLinkType')
+      return res(200, {
+        issueLinkTypes: [
+          { id: '1', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' },
+          { id: '2', name: 'Relates', inward: 'relates to', outward: 'relates to' },
+          { id: '3', name: 'Problem/Incident', inward: 'is caused by', outward: 'causes' },
+        ],
+      });
+    if (method === 'POST' && path === '/rest/api/3/issueLink') {
+      if (!this.issues.has(body.inwardIssue.key) || !this.issues.has(body.outwardIssue.key)) return res(404);
+      this.links.push({ type: body.type.name, inward: body.inwardIssue.key, outward: body.outwardIssue.key });
+      return res(201);
+    }
+    if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/createmeta\/(\w+)\/issuetypes$/)))
+      return res(200, { issueTypes: [{ id: '10', name: 'Service request', subtask: false }, { id: '12', name: 'Incident', subtask: false }, { id: '13', name: 'Sub-task', subtask: true }], total: 3 });
+    if (method === 'POST' && path === '/rest/api/3/issue') {
+      const key = `${body.fields.project.key}-${++this.seq}`;
+      const props = new Map<string, unknown>((body.properties ?? []).map((p: { key: string; value: unknown }) => [p.key, p.value]));
+      this.issues.set(key, { key, id: String(++this.ids), projectKey: body.fields.project.key, summary: body.fields.summary, description: '', reporter: this.appAccount, createdMs: Date.now(), isRequest: false, issueTypeId: body.fields.issuetype.id, properties: props, comments: [] });
+      return res(201, { id: String(this.ids), key });
+    }
+    if (method === 'POST' && path === '/rest/api/3/search/jql') {
+      const proj = /project = "?(\w+)"?/.exec(body.jql)?.[1];
+      const desc = /ORDER BY created DESC/i.test(body.jql);
+      const all = [...this.issues.values()].filter((i) => !proj || i.projectKey === proj).sort((a, b) => (desc ? -1 : 1) * (Number(a.id) - Number(b.id)));
+      const start = Number(body.nextPageToken ?? 0);
+      const page = all.slice(start, start + (body.maxResults ?? 50));
+      const next = start + page.length < all.length ? String(start + page.length) : undefined;
+      return res(200, {
+        issues: page.map((i) => ({
+          key: i.key,
+          fields: { summary: i.summary, reporter: { accountId: i.reporter } },
+          properties: Object.fromEntries((body.properties ?? []).filter((k: string) => i.properties.has(k)).map((k: string) => [k, i.properties.get(k)])),
+        })),
+        ...(next ? { nextPageToken: next } : { isLast: true }),
+      });
+    }
+    return res(404, { errorMessages: [`fake site has no ${method} ${path}`] });
+  }
+
+  private payload(is: FakeIssue): OutboxEvent['issue'] {
+    return { key: is.key, fields: { project: { key: is.projectKey, projectTypeKey: 'service_desk' }, reporter: { accountId: is.reporter } } };
+  }
+
+  private date(ms: number) {
+    // JSM's iso8601 form: "+0000" offset, no colon.
+    return { iso8601: new Date(ms).toISOString().replace(/\.\d{3}Z$/, '+0000'), epochMillis: ms };
+  }
+}
+
+export let site = new FakeJiraSite();
+export function resetSite(s = new FakeJiraSite()): FakeJiraSite {
+  site = s;
+  return s;
+}
+
+/** The fake `api.asApp().requestJira(route, init)` (and asUser with `as = 'user'`), with a fetch-like Response. */
+export async function requestJira(r: { value: string }, init: { method?: string; body?: string } = {}, as: 'app' | 'user' = 'app') {
+  const out = site.handle(init.method ?? 'GET', r.value, init.body ? JSON.parse(init.body) : undefined, as);
+  const text = out.json === null || out.json === undefined ? '' : JSON.stringify(out.json);
+  return { ok: out.status >= 200 && out.status < 300, status: out.status, text: async () => text, json: async () => out.json };
+}
+
+/** The seeder's HTTP port, as the site admin. */
+export const requestJiraAsUser = (r: { value: string }, init?: { method?: string; body?: string }) => requestJira(r, init, 'user');
+
+export const userHttp = async (method: string, path: string, body?: unknown) => site.handle(method, path, body, 'user');

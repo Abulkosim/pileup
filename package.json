@@ -9,10 +9,17 @@
     "eval": "tsx eval/run.ts"
   },
   "dependencies": {
-    "@forge/llm": "^1.1.1"
+    "@forge/api": "8.6.0",
+    "@forge/events": "3.0.12",
+    "@forge/llm": "^1.1.1",
+    "@forge/resolver": "2.0.2",
+    "@forge/sql": "4.0.12"
   },
   "devDependencies": {
+    "@forge/bundler": "7.4.0",
+    "@forge/lint": "6.4.2",
     "@types/node": "^26.6.12",
+    "node-sql-parser": "5.4.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

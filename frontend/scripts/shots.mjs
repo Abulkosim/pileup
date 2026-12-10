@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+/**
+ * Serve dist/ (plus the git-ignored local font) and screenshot every preview state
+ * with headless Chromium into frontend/shots/.
+ *
+ * Run after `npx vite build`:  node scripts/shots.mjs [filter]
+ */
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const FRONT = resolve(HERE, '..');
+const DIST = join(FRONT, 'dist');
+const FONTS = join(FRONT, '.local-fonts');
+const OUT = join(FRONT, 'shots');
+const CHROME =
+	process.env.CHROME ??
+	'/home/dev/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml' };
+
+const server = createServer((req, res) => {
+	const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+	const file = path.startsWith('/.local-fonts/') ? join(FONTS, path.slice('/.local-fonts/'.length)) : join(DIST, path === '/' ? 'preview.html' : path);
+	if (!file.startsWith(DIST) && !file.startsWith(FONTS)) return res.writeHead(403).end();
+	if (!existsSync(file) || !statSync(file).isFile()) return res.writeHead(404).end();
+	res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+	createReadStream(file).pipe(res);
+});
+
+const SIZES = [
+	[1440, 900],
+	[1024, 768],
+];
+const CASES = [
+	['main', ''],
+	['dark', 'theme=dark'],
+	['empty', 'state=empty'],
+	['loading', 'state=loading'],
+	['error', 'state=error'],
+	['long', 'state=long'],
+	['empty-dark', 'state=empty&theme=dark'],
+	['pile-forming', 'pile=G-dpd-parcel-count'],
+	['pile-update-sent', 'pile=G-gls-it-events'],
+	['pile-verifying', 'pile=G-gls-de-labels'],
+	['pile-cleared', 'pile=G-shopify-orders&theme=dark'],
+	['error-dark', 'state=error&theme=dark'],
+];
+
+const filter = process.argv[2];
+mkdirSync(OUT, { recursive: true });
+const run = promisify(execFile);
+server.listen(0, '127.0.0.1', async () => {
+	const { port } = server.address();
+	const made = [];
+	try {
+		for (const [name, query] of CASES) {
+			if (filter && !name.includes(filter)) continue;
+			for (const [w, h] of SIZES) {
+				const file = join(OUT, `${name}-${w}x${h}.png`);
+				const url = `http://127.0.0.1:${port}/preview.html${query ? `?${query}` : ''}`;
+				await run(
+					CHROME,
+					[
+						'--headless',
+						'--no-sandbox',
+						'--hide-scrollbars',
+						'--force-device-scale-factor=1',
+						`--window-size=${w},${h}`,
+						'--virtual-time-budget=3000',
+						`--screenshot=${file}`,
+						url,
+					],
+					{ timeout: 60000 },
+				);
+				made.push(file);
+			}
+		}
+	} finally {
+		server.close();
+	}
+	for (const f of made) console.log(f);
+});

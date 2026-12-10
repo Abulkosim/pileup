@@ -1,0 +1,53 @@
+import { createRoot } from 'react-dom/client';
+
+import AppProvider from '@atlaskit/app-provider';
+import { setGlobalTheme } from '@atlaskit/tokens/set-global-theme';
+
+import { App, type Prepared } from './App';
+import type { QueueView } from './data/types';
+import { emptyQueue, errorQueue, longQueue } from './data/variants';
+import './base.css';
+
+/**
+ * Local preview entry. Not used in Jira.
+ * - ?theme=dark|light
+ * - ?state=empty|loading|error|long (default: the main view)
+ * - ?pile=<pile id> to open another pile first
+ * Atlassian Sans is loaded from frontend/.local-fonts/ (git-ignored, never bundled).
+ */
+const params = new URLSearchParams(window.location.search);
+const colorMode = params.get('theme') === 'dark' ? 'dark' : 'light';
+const state = params.get('state');
+const pile = params.get('pile');
+
+function prepare(q: QueueView): Prepared {
+	if (state === 'empty') return { queue: emptyQueue(q) };
+	if (state === 'error') return { queue: errorQueue(q), unread: q.unreadDemo };
+	if (state === 'long') return { queue: longQueue(q) };
+	if (pile && q.piles.some((p) => p.id === pile)) return { queue: { ...q, selectedPileId: pile } };
+	return { queue: q };
+}
+
+async function loadLocalFont() {
+	try {
+		const face = new FontFace('Atlassian Sans', 'url(/.local-fonts/AtlassianSans-latin.woff2) format("woff2")', {
+			weight: '100 900',
+			style: 'normal',
+		});
+		document.fonts.add(await face.load());
+	} catch {
+		// No local font: tokens fall back to the system UI font. Fine for a preview.
+	}
+}
+
+async function boot() {
+	const theme = { light: 'light', dark: 'dark', colorMode, typography: 'typography', spacing: 'spacing', shape: 'shape' } as const;
+	await Promise.all([setGlobalTheme(theme), loadLocalFont()]);
+	createRoot(document.getElementById('root')!).render(
+		<AppProvider defaultColorMode={colorMode} defaultTheme={theme}>
+			<App loading={state === 'loading'} prepare={prepare} />
+		</AppProvider>,
+	);
+}
+
+void boot();

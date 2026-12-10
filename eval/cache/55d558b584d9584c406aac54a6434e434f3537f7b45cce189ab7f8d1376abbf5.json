@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same org and site (Fenoufle, Quai Brumel), same printing failure with jobs stuck queued since about 07:40, matching T-097. Carrier is incidental for print failures."},"usage":{"input_tokens":2646,"output_tokens":374,"cost_usd":0.0004519}}

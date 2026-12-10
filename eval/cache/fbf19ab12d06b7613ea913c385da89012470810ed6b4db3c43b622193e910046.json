@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same carrier (DPD), TMS system, label generation failure, and same-day window as T-053; the lunchtime note that small orders still process is consistent with a shared DPD label outage."},"usage":{"input_tokens":2177,"output_tokens":135,"cost_usd":0.00028458}}

@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"unsure","reason":"Same site as T-041 and a follow-up, but it names no carrier, status or tracking symptom, only a reference and \"still waiting\". Needs the earlier ticket or the parcel details."},"usage":{"input_tokens":2373,"output_tokens":524,"cost_usd":0.0005536200000000001}}

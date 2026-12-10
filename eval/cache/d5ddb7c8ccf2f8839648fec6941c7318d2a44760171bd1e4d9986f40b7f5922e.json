@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same carrier, US destination, TMS label failure, and DDP duties-paid context as the cluster, from the days after it started. The exact error text is not given, but nothing points to a different cause."},"usage":{"input_tokens":2447,"output_tokens":634,"cost_usd":0.00058808}}

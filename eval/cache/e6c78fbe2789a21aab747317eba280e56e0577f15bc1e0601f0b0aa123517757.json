@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same carrier (GLS), same country (Germany), same day and window, and \"order blocked\" fits the cluster's label failure. The working printer test rules out a local printer cause."},"usage":{"input_tokens":3035,"output_tokens":389,"cost_usd":0.0005372}}

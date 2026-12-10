@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same DPD TMS label failure on multi-parcel shipments within the same Dec 4-5 window; the single-parcel sample working fits the cluster's pattern."},"usage":{"input_tokens":2791,"output_tokens":408,"cost_usd":0.0004979}}

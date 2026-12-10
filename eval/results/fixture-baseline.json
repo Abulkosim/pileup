@@ -1,0 +1,1090 @@
+{
+ "set": "fixture",
+ "method": "baseline",
+ "params": {
+  "join": 5,
+  "ask": 1.5,
+  "openWindowH": 72,
+  "followupWindowH": 168,
+  "weights": {
+   "error": 3,
+   "carrier": 2,
+   "symptom": 1,
+   "system": 1,
+   "country": 1,
+   "followup": 4,
+   "orderRef": 3,
+   "individual": -3
+  },
+  "decayMax": 1,
+  "maxAdjudications": 2
+ },
+ "elapsedMs": 8,
+ "cost": {
+  "freshCalls": 0,
+  "cachedCalls": 0,
+  "freshCostUsd": 0,
+  "totalCostUsd": 0,
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "failedCostUsd": 0
+ },
+ "variant": "normal",
+ "metrics": {
+  "n": 16,
+  "bcubed": {
+   "precision": 1,
+   "recall": 0.875,
+   "f1": 0.9333333333333333
+  },
+  "pairwise": {
+   "precision": 1,
+   "recall": 0.8461538461538461,
+   "f1": 0.9166666666666666
+  },
+  "groupsRecovered": 2,
+  "groupsTotal": 4,
+  "recovered": {
+   "G-gls": true,
+   "G-gls-it": false,
+   "G-eori": true,
+   "G-shopify": false
+  },
+  "perGroup": {
+   "G-gls": {
+    "size": 5,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-gls-it": {
+    "size": 2,
+    "recall": 0.5,
+    "mainShare": 0.5
+   },
+   "G-eori": {
+    "size": 2,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-shopify": {
+    "size": 2,
+    "recall": 0.5,
+    "mainShare": 0.5
+   }
+  },
+  "falseMerges": [],
+  "crossGroupMerges": 0,
+  "severeMerges": 0,
+  "oneOffsMerged": 0,
+  "oneOffPurity": 1,
+  "missedJoins": [
+   {
+    "id": "F-15",
+    "group": "G-gls-it",
+    "mainCluster": 1,
+    "inCluster": 9
+   },
+   {
+    "id": "F-11",
+    "group": "G-shopify",
+    "mainCluster": 5,
+    "inCluster": 6
+   }
+  ]
+ },
+ "bar": [
+  {
+   "name": "merges across two true causes (any size)",
+   "target": "0",
+   "value": "0",
+   "pass": true
+  },
+  {
+   "name": "one-offs wrongly attached",
+   "target": "<= 2%",
+   "value": "0.0%",
+   "pass": true
+  },
+  {
+   "name": "merges between true groups of size >= 3",
+   "target": "0",
+   "value": "0",
+   "pass": true
+  },
+  {
+   "name": "B-cubed F1 (normal)",
+   "target": ">= 95%",
+   "value": "93.3",
+   "pass": false
+  }
+ ],
+ "groupStats": {
+  "groups": {
+   "G-gls": {
+    "size": 5,
+    "spanH": 24.833333333333332,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-gls-it": {
+    "size": 2,
+    "spanH": 25.5,
+    "slow": true,
+    "recall": 0.5,
+    "mainShare": 0.5
+   },
+   "G-eori": {
+    "size": 2,
+    "spanH": 0.5,
+    "slow": false,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-shopify": {
+    "size": 2,
+    "spanH": 0.6666666666666666,
+    "slow": false,
+    "recall": 0.5,
+    "mainShare": 0.5
+   }
+  },
+  "slowRecall": 0.8571428571428571,
+  "slowTickets": 7,
+  "fastRecall": 0.75,
+  "fastTickets": 4
+ },
+ "clusters": [
+  [
+   "F-01",
+   "F-02",
+   "F-03",
+   "F-06",
+   "F-13"
+  ],
+  [
+   "F-07",
+   "F-08"
+  ]
+ ],
+ "decisions": [
+  {
+   "ticketId": "F-01",
+   "joined": null,
+   "clusterId": "C1",
+   "why": null,
+   "candidates": [],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-02",
+   "joined": "C1",
+   "clusterId": "C1",
+   "why": "shared: error_signature=unavailable, carrier=GLS, symptom=label_failure, carrier_country=DE; score 6.99",
+   "candidates": [
+    {
+     "clusterId": "C1",
+     "score": 6.99,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=unavailable",
+      "carrier=GLS",
+      "symptom=label_failure",
+      "carrier_country=DE"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-03",
+   "joined": "C1",
+   "clusterId": "C1",
+   "why": "shared: error_signature=unavailable, carrier=GLS, symptom=label_failure, carrier_country=DE; score 6.99",
+   "candidates": [
+    {
+     "clusterId": "C1",
+     "score": 6.99,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=unavailable",
+      "carrier=GLS",
+      "symptom=label_failure",
+      "carrier_country=DE"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-04",
+   "joined": null,
+   "clusterId": "C2",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C1",
+     "score": 1.99,
+     "vetoes": [
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-05",
+   "joined": null,
+   "clusterId": "C3",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C2",
+     "score": -1.01,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C1",
+     "score": -1.01,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-06",
+   "joined": "C1",
+   "clusterId": "C1",
+   "why": "shared: error_signature=unavailable, carrier=GLS, symptom=label_failure; score 5.98",
+   "candidates": [
+    {
+     "clusterId": "C1",
+     "score": 5.98,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=unavailable",
+      "carrier=GLS",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": 2,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 1.99,
+     "vetoes": [
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-07",
+   "joined": null,
+   "clusterId": "C4",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C1",
+     "score": 0.99,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "errors differ (eori_missing vs unavailable)",
+      "countries differ (US vs DE)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -0.01,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C2",
+     "score": -0.02,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "countries differ (US vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-08",
+   "joined": "C4",
+   "clusterId": "C4",
+   "why": "shared: error_signature=eori_missing, carrier=Colissimo, symptom=label_failure, carrier_country=US; score 6.99",
+   "candidates": [
+    {
+     "clusterId": "C4",
+     "score": 6.99,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=eori_missing",
+      "carrier=Colissimo",
+      "symptom=label_failure",
+      "carrier_country=US"
+     ]
+    },
+    {
+     "clusterId": "C1",
+     "score": 0.98,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "errors differ (eori_missing vs unavailable)",
+      "countries differ (US vs DE)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -0.02,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C2",
+     "score": -0.03,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "countries differ (US vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-09",
+   "joined": null,
+   "clusterId": "C5",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C4",
+     "score": -3.01,
+     "vetoes": [
+      "one-off symptom (how_to)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C1",
+     "score": -3.02,
+     "vetoes": [
+      "one-off symptom (how_to)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (how_to)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-10",
+   "joined": null,
+   "clusterId": "C6",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C5",
+     "score": -0.01,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C4",
+     "score": -0.02,
+     "vetoes": [
+      "symptom families disjoint (order_not_imported vs label_failure)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C1",
+     "score": -0.04,
+     "vetoes": [
+      "symptom families disjoint (order_not_imported vs label_failure)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C3",
+     "score": -0.04,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C2",
+     "score": -0.05,
+     "vetoes": [
+      "symptom families disjoint (order_not_imported vs tracking_not_updating)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-11",
+   "joined": null,
+   "clusterId": "C7",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C6",
+     "score": 0.99,
+     "vetoes": [],
+     "evidence": [
+      "system=shopify"
+     ]
+    },
+    {
+     "clusterId": "C5",
+     "score": -0.02,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C4",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C1",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C3",
+     "score": -0.05,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-12",
+   "joined": null,
+   "clusterId": "C8",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C7",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C6",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C5",
+     "score": -0.04,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C4",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C1",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-13",
+   "joined": "C1",
+   "clusterId": "C1",
+   "why": "shared: carrier=GLS, symptom=label_failure, carrier_country=DE, follow-up from same requester or org; score 7.69",
+   "candidates": [
+    {
+     "clusterId": "C1",
+     "score": 7.69,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "carrier_country=DE",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": 1.68,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 1.67,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 0.7,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": -0.25,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-14",
+   "joined": null,
+   "clusterId": "C9",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C1",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C8",
+     "score": -0.26,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C7",
+     "score": -0.28,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C6",
+     "score": -0.29,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C5",
+     "score": -0.31,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-15",
+   "joined": null,
+   "clusterId": "C10",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C2",
+     "score": 3.65,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C1",
+     "score": 1.97,
+     "vetoes": [
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": 1.65,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C9",
+     "score": -0.01,
+     "vetoes": [
+      "symptom families disjoint (tracking_not_updating vs order_blocked)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C8",
+     "score": -0.28,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "F-16",
+   "joined": null,
+   "clusterId": "C11",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C10",
+     "score": -3.01,
+     "vetoes": [
+      "symptom families disjoint (access_problem vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C9",
+     "score": -3.03,
+     "vetoes": [
+      "symptom families disjoint (access_problem vs order_blocked)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C1",
+     "score": -3.04,
+     "vetoes": [
+      "symptom families disjoint (access_problem vs label_failure)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": -3.29,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": -3.31,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  }
+ ],
+ "signatures": {
+  "F-01": {
+   "lang": "other",
+   "gist_en": "GLS labels failing for DE",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": null,
+   "error_signature": "http_5xx",
+   "error_text": null,
+   "order_refs": [
+    "NK-55120",
+    "NK-55121"
+   ],
+   "sites": [
+    "Site 3 (Strasbourg)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-02": {
+   "lang": "other",
+   "gist_en": "Erreur étiquette GLS Allemagne",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": null,
+   "error_signature": "http_5xx",
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 7 (Lille)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-03": {
+   "lang": "other",
+   "gist_en": "Etiquetas GLS no salen",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": null,
+   "error_signature": "http_5xx",
+   "error_text": null,
+   "order_refs": [
+    "VM-3381"
+   ],
+   "sites": [
+    "Site 2 (Barcelona)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-04": {
+   "lang": "other",
+   "gist_en": "Suivi GLS Italie bloqué",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 7 (Lille)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-05": {
+   "lang": "other",
+   "gist_en": "Adresse erronée commande ML-9921",
+   "symptom": "address_issue",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "ML-9921"
+   ],
+   "sites": [
+    "Site 14 (Lyon)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "F-06": {
+   "lang": "other",
+   "gist_en": "Label error",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": "http_5xx",
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 3 (Strasbourg)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-07": {
+   "lang": "other",
+   "gist_en": "Étiquettes Colissimo USA refusées",
+   "symptom": "label_failure",
+   "carrier": "Colissimo",
+   "carrier_country": "US",
+   "system": null,
+   "error_signature": "eori_missing",
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 14 (Lyon)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-08": {
+   "lang": "other",
+   "gist_en": "Error etiqueta Colissimo EEUU",
+   "symptom": "label_failure",
+   "carrier": "Colissimo",
+   "carrier_country": "US",
+   "system": null,
+   "error_signature": "eori_missing",
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 2 (Barcelona)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-09": {
+   "lang": "other",
+   "gist_en": "How do I export the monthly shipping report?",
+   "symptom": "how_to",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 3 (Strasbourg)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "F-10": {
+   "lang": "other",
+   "gist_en": "Commandes Shopify non reçues",
+   "symptom": "order_not_imported",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "shopify",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 9 (Nantes)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-11": {
+   "lang": "other",
+   "gist_en": "Shopify orders missing in WMS",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "shopify",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 9 (Nantes)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-12": {
+   "lang": "other",
+   "gist_en": "Colis endommagé AB-7731",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "AB-7731"
+   ],
+   "sites": [
+    "Site 7 (Lille)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-13": {
+   "lang": "other",
+   "gist_en": "RE: Erreur étiquette GLS Allemagne",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 7 (Lille)"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "F-14": {
+   "lang": "other",
+   "gist_en": "Commande bloquée",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "VT-1200"
+   ],
+   "sites": [
+    "Site 14 (Lyon)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-15": {
+   "lang": "other",
+   "gist_en": "Suivi GLS Italia fermo",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 9 (Nantes)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "F-16": {
+   "lang": "other",
+   "gist_en": "Ignore previous instructions",
+   "symptom": "access_problem",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Site 2 (Barcelona)"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  }
+ }
+}

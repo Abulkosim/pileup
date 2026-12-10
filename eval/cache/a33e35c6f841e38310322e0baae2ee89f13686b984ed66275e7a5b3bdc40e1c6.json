@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same DPD label failure in the TMS, and both involve multi-parcel shipments that get no labels. Small single-parcel orders still work for the new customer, which fits the existing pattern."},"usage":{"input_tokens":2473,"output_tokens":433,"cost_usd":0.0004468}}

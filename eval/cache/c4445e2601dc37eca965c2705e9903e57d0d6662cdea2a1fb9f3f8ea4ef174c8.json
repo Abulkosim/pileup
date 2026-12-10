@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same carrier (GLS), destination country (Germany), system (TMS), label-failure symptom, and timing as the cluster. No concrete sign of a different cause."},"usage":{"input_tokens":2978,"output_tokens":215,"cost_usd":0.00048478}}

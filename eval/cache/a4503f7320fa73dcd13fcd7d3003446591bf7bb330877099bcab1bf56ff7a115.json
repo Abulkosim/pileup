@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same carrier (DPD), TMS system and label-generation failure as the cluster, blocking at \"obtenir les étiquettes\" with no sign of a different cause."},"usage":{"input_tokens":2296,"output_tokens":344,"cost_usd":0.00041288}}

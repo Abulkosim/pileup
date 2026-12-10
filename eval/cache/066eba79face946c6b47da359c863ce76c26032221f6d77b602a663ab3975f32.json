@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"no","reason":"The ticket describes a local printer running out of paper (\"pas eu le papier\") on a printing failure, not the GLS TMS label-generation outage in the cluster."},"usage":{"input_tokens":2968,"output_tokens":317,"cost_usd":0.00053378}}

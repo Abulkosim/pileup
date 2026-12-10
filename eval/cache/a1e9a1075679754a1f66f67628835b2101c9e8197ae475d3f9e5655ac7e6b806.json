@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"no","reason":"The ticket reports the printer ran out of paper at one site, a local cause. The cluster describes a GLS label printer that spins without printing even after a roll change."},"usage":{"input_tokens":2181,"output_tokens":1295,"cost_usd":0.00086538}}

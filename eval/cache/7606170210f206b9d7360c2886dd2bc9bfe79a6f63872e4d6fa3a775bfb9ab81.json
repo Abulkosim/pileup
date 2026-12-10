@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same pattern as T-002/T-011: Shopify orders visible in the store but not imported into WMS, one day later. Wholesale uploads working points to the Shopify connector."},"usage":{"input_tokens":2318,"output_tokens":401,"cost_usd":0.00044578}}

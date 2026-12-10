@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same WMS and PrestaShop pattern: paid orders stuck as unpaid and blocked from picking, same site (Halle Ormeil) and time window as T-137 and T-140."},"usage":{"input_tokens":2350,"output_tokens":260,"cost_usd":0.00038167999999999996}}

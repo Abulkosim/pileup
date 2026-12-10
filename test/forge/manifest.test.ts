@@ -61,7 +61,8 @@ describe('manifest.yml', () => {
     expect(manifest.resources).toEqual([{ key: 'ui', path: 'frontend/dist' }]);
     expect(mods['jira:issueContext'][0].displayConditions).toEqual({ projectType: 'service_desk' });
     expect(mods['jiraServiceManagement:portalRequestViewAction']).toHaveLength(1);
-    expect(mods.trigger[0].events).toEqual(['avi:jira:created:issue', 'avi:jira:commented:issue']);
+    expect(mods.trigger[0].events).toEqual(['avi:jira:created:issue', 'avi:jira:commented:issue', 'avi:jira:deleted:issue', 'avi:jira:updated:issue']);
+    expect(mods['jira:entityProperty']).toEqual([expect.objectContaining({ propertyKey: 'pileup.incident', entityType: 'issue' })]);
     expect(mods.consumer.map((c: { queue: string }) => c.queue)).toContain('pileup-llm');
     expect(mods.scheduledTrigger).toHaveLength(1);
     expect(mods.sql).toHaveLength(1);
@@ -103,7 +104,7 @@ describe('manifest.yml', () => {
       expect(i, scope).toBeGreaterThan(0);
       expect(lines[i - 1]!.trim().startsWith('#'), scope).toBe(true);
     }
-    expect(manifest.permissions.scopes).toEqual(['read:jira-work', 'write:jira-work', 'read:servicedesk-request', 'write:servicedesk-request']);
+    expect(manifest.permissions.scopes).toEqual(['read:jira-work', 'write:jira-work', 'read:servicedesk-request', 'write:servicedesk-request', 'manage:servicedesk-customer']);
     expect(manifest.permissions.external).toBeUndefined(); // no egress: keeps Runs on Atlassian
   });
 

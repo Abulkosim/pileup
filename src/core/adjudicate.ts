@@ -1,6 +1,6 @@
 import { SIGNATURE_MODEL } from './signature';
 import type { Adjudicator } from './engine';
-import type { Adjudication, ClusterCard, Llm, LlmUsage, SignedTicket, ToolDef } from './types';
+import { isTransientLlmError, TransientLlmError, type Adjudication, type ClusterCard, type Llm, type LlmUsage, type SignedTicket, type ToolDef } from './types';
 
 export const ADJUDICATE_TOOL: ToolDef = {
   name: 'decide_same_cause',
@@ -59,9 +59,13 @@ export function adjudicationUserContent(card: ClusterCard, t: SignedTicket): str
   )}`;
 }
 
-/** LLM adjudicator. A failed call answers unsure, which never joins. */
+/**
+ * LLM adjudicator. Invalid output twice answers unsure, which never joins. A transient failure (rate limit, overload,
+ * network) is thrown as TransientLlmError, so the caller retries the ticket later instead of recording "unsure".
+ */
 export function llmAdjudicator(llm: Llm, opts: { model?: string; onUsage?: (u: LlmUsage) => void } = {}): Adjudicator {
   return async (card, t) => {
+    let transient: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const { args, usage } = await llm.callTool<Record<string, unknown>>({
@@ -75,10 +79,11 @@ export function llmAdjudicator(llm: Llm, opts: { model?: string; onUsage?: (u: L
         if (sc !== 'yes' && sc !== 'no' && sc !== 'unsure') throw new Error(`bad same_cause ${String(sc)}`);
         const reason = typeof args.reason === 'string' ? args.reason.trim().slice(0, 300) : '';
         return { same_cause: sc, reason } satisfies Adjudication;
-      } catch {
-        // retry once
+      } catch (e) {
+        if (isTransientLlmError(e)) transient = e;
       }
     }
+    if (transient) throw transient instanceof TransientLlmError ? transient : new TransientLlmError(`adjudication of ${t.ticket.id}: ${String((transient as Error)?.message ?? transient).slice(0, 200)}`, transient);
     return { same_cause: 'unsure', reason: 'adjudication failed' };
   };
 }

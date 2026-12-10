@@ -75,23 +75,23 @@ describe('trigger', () => {
 
 describe('reconcile schedule', () => {
   const DAY = 86_400_000;
-  const meta = (m: Partial<MetaRow>): MetaRow => ({ project_key: 'DEMO', seq: 0, pass_count: 0, first_ticket_ms: null, last_pass_ms: null, tickets_since_pass: 0, pass_requested_ms: null, lock_owner: null, lock_until: null, ...m });
+  const meta = (m: Partial<MetaRow>): MetaRow => ({ project_key: 'DEMO', seq: 0, pass_count: 0, first_ticket_ms: null, last_pass_ms: null, tickets_since_pass: 0, pass_requested_ms: null, lock_owner: null, lock_until: null, journal_seq: 0, ingest_seq: 0, pass_watermark: 0, last_pass_failed_ms: null, ...m });
   const t0 = Date.parse('2026-12-01T06:43:00Z');
   it('is due after 25 new tickets', () => {
-    expect(passDue(meta({ first_ticket_ms: t0, tickets_since_pass: 24 }), t0 + 3600_000)).toBe(false);
-    expect(passDue(meta({ first_ticket_ms: t0, tickets_since_pass: 25 }), t0 + 3600_000)).toBe(true);
+    expect(passDue(meta({ first_ticket_ms: t0, ingest_seq: 24 }), t0 + 3600_000)).toBe(false);
+    expect(passDue(meta({ first_ticket_ms: t0, ingest_seq: 25 }), t0 + 3600_000)).toBe(true);
   });
   it('is due at the first sweep after 00:00 UTC if tickets came in', () => {
     const midnight = Math.ceil(t0 / DAY) * DAY;
-    expect(passDue(meta({ first_ticket_ms: t0, tickets_since_pass: 3 }), midnight - 1)).toBe(false);
-    expect(passDue(meta({ first_ticket_ms: t0, tickets_since_pass: 3 }), midnight)).toBe(true);
-    expect(passDue(meta({ first_ticket_ms: t0, last_pass_ms: midnight, tickets_since_pass: 3 }), midnight + 5 * 60_000)).toBe(false);
-    expect(passDue(meta({ first_ticket_ms: t0, last_pass_ms: midnight, tickets_since_pass: 0 }), midnight + DAY)).toBe(false);
+    expect(passDue(meta({ first_ticket_ms: t0, ingest_seq: 3 }), midnight - 1)).toBe(false);
+    expect(passDue(meta({ first_ticket_ms: t0, ingest_seq: 3 }), midnight)).toBe(true);
+    expect(passDue(meta({ first_ticket_ms: t0, last_pass_ms: midnight, ingest_seq: 3 }), midnight + 5 * 60_000)).toBe(false);
+    expect(passDue(meta({ first_ticket_ms: t0, last_pass_ms: midnight, ingest_seq: 0 }), midnight + DAY)).toBe(false);
   });
   it('is not requested twice while a requested pass is queued', () => {
     const midnight = Math.ceil(t0 / DAY) * DAY;
-    expect(passDue(meta({ first_ticket_ms: t0, tickets_since_pass: 30, pass_requested_ms: midnight }), midnight + 5 * 60_000)).toBe(false);
-    expect(passDue(meta({ first_ticket_ms: t0, tickets_since_pass: 30, pass_requested_ms: midnight }), midnight + 31 * 60_000)).toBe(true);
+    expect(passDue(meta({ first_ticket_ms: t0, ingest_seq: 30, pass_requested_ms: midnight }), midnight + 5 * 60_000)).toBe(false);
+    expect(passDue(meta({ first_ticket_ms: t0, ingest_seq: 30, pass_requested_ms: midnight }), midnight + 31 * 60_000)).toBe(true);
   });
 });
 

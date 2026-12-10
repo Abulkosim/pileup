@@ -1,4 +1,4 @@
-// Product event trigger. Its runtime is short, so it only filters and enqueues; the LLM work runs in the consumer.
+// Product event trigger. Its runtime is short, so it only filters and enqueues; the work runs in the consumer.
 // Payload fields: research/forge-build.md section 2.
 import { now } from './clock';
 import { pushJob } from './jobs';
@@ -9,8 +9,9 @@ interface User {
 }
 export interface IssueEvent {
   eventType?: string;
-  issue?: { key?: string; fields?: { project?: { key?: string; projectTypeKey?: string }; reporter?: User } };
+  issue?: { id?: string; key?: string; fields?: { project?: { key?: string; projectTypeKey?: string }; reporter?: User } };
   comment?: { jsdPublic?: boolean; author?: User; created?: string };
+  changelog?: { items?: { field?: string; fieldId?: string; fromString?: string | null; toString?: string | null }[] };
 }
 
 /** manifest: trigger pileup-issue-events -> function on-issue-event. */
@@ -18,6 +19,18 @@ export async function onIssueEvent(event: IssueEvent): Promise<void> {
   const issue = event.issue;
   if (!issue?.key) return;
   const project = issue.fields?.project;
+  if (event.eventType === 'avi:jira:deleted:issue') {
+    await pushJob({ kind: 'forget', issueKey: issue.key, ...(issue.id ? { issueId: String(issue.id) } : {}) });
+    return;
+  }
+  if (event.eventType === 'avi:jira:updated:issue') {
+    // A move to another project changes the project and the key: the request leaves the project it was read in.
+    const items = event.changelog?.items ?? [];
+    const keyChange = items.find((i) => (i.field ?? i.fieldId ?? '').toLowerCase() === 'key');
+    const moved = keyChange || items.some((i) => (i.field ?? i.fieldId ?? '').toLowerCase() === 'project');
+    if (moved) await pushJob({ kind: 'forget', issueKey: keyChange?.fromString || issue.key, ...(issue.id ? { issueId: String(issue.id) } : {}) });
+    return;
+  }
   // 'service_desk' is the documented project type for JSM. When the payload has no type, the consumer checks
   // by reading the request from the JSM API (a non-JSM issue has none).
   if (project?.projectTypeKey && project.projectTypeKey !== 'service_desk') return;

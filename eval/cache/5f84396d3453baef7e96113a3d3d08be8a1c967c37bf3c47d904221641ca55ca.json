@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same window as the GLS Germany label cluster (T-013, T-014). Essen is in Germany, and the blank page with no tracking number is the same label failure. Carrier is not named, but nothing conflicts."},"usage":{"input_tokens":2644,"output_tokens":558,"cost_usd":0.0005435}}

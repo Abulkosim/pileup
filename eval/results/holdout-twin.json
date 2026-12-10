@@ -1,0 +1,226 @@
+{
+ "set": "holdout",
+ "method": "twin",
+ "params": null,
+ "elapsedMs": 10734,
+ "cost": {
+  "freshCalls": 1,
+  "cachedCalls": 0,
+  "freshCostUsd": 0.1307564,
+  "totalCostUsd": 0.1307564,
+  "inputTokens": 14178,
+  "outputTokens": 1211,
+  "failedCostUsd": 0
+ },
+ "variant": "normal",
+ "metrics": {
+  "n": 90,
+  "bcubed": {
+   "precision": 1,
+   "recall": 1,
+   "f1": 1
+  },
+  "pairwise": {
+   "precision": 1,
+   "recall": 1,
+   "f1": 1
+  },
+  "groupsRecovered": 6,
+  "groupsTotal": 6,
+  "recovered": {
+   "G-colissimo-us-ddp": true,
+   "G-dpd-pieces": true,
+   "G-gls-de-503": true,
+   "G-gls-it-tracking": true,
+   "G-shopify-stock": true,
+   "G-dispatch-mail": true
+  },
+  "perGroup": {
+   "G-colissimo-us-ddp": {
+    "size": 3,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dpd-pieces": {
+    "size": 3,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-gls-de-503": {
+    "size": 25,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-gls-it-tracking": {
+    "size": 15,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-shopify-stock": {
+    "size": 2,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dispatch-mail": {
+    "size": 2,
+    "recall": 1,
+    "mainShare": 1
+   }
+  },
+  "falseMerges": [],
+  "crossGroupMerges": 0,
+  "severeMerges": 0,
+  "oneOffsMerged": 0,
+  "oneOffPurity": 1,
+  "missedJoins": []
+ },
+ "bar": [
+  {
+   "name": "merges across two true causes (any size)",
+   "target": "0",
+   "value": "0",
+   "pass": true
+  },
+  {
+   "name": "one-offs wrongly attached",
+   "target": "<= 2%",
+   "value": "0.0%",
+   "pass": true
+  },
+  {
+   "name": "merges between true groups of size >= 3",
+   "target": "0",
+   "value": "0",
+   "pass": true
+  },
+  {
+   "name": "B-cubed F1 (normal)",
+   "target": ">= 95%",
+   "value": "100.0",
+   "pass": true
+  }
+ ],
+ "groupStats": {
+  "groups": {
+   "G-colissimo-us-ddp": {
+    "size": 3,
+    "spanH": 49.166666666666664,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dpd-pieces": {
+    "size": 3,
+    "spanH": 71.81666666666666,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-gls-de-503": {
+    "size": 25,
+    "spanH": 52.416666666666664,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-gls-it-tracking": {
+    "size": 15,
+    "spanH": 95.38333333333334,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-shopify-stock": {
+    "size": 2,
+    "spanH": 26.4,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dispatch-mail": {
+    "size": 2,
+    "spanH": 22.316666666666666,
+    "slow": false,
+    "recall": 1,
+    "mainShare": 1
+   }
+  },
+  "slowRecall": 1,
+  "slowTickets": 48,
+  "fastRecall": 1,
+  "fastTickets": 2
+ },
+ "clusters": [
+  [
+   "T-002",
+   "T-023",
+   "T-036"
+  ],
+  [
+   "T-004",
+   "T-018",
+   "T-056"
+  ],
+  [
+   "T-013",
+   "T-014",
+   "T-017",
+   "T-019",
+   "T-021",
+   "T-024",
+   "T-026",
+   "T-028",
+   "T-030",
+   "T-031",
+   "T-033",
+   "T-035",
+   "T-038",
+   "T-040",
+   "T-041",
+   "T-044",
+   "T-045",
+   "T-047",
+   "T-049",
+   "T-051",
+   "T-052",
+   "T-055",
+   "T-057",
+   "T-059",
+   "T-060"
+  ],
+  [
+   "T-015",
+   "T-020",
+   "T-025",
+   "T-029",
+   "T-032",
+   "T-037",
+   "T-042",
+   "T-046",
+   "T-050",
+   "T-054",
+   "T-058",
+   "T-062",
+   "T-067",
+   "T-070",
+   "T-074"
+  ],
+  [
+   "T-076",
+   "T-084"
+  ],
+  [
+   "T-066",
+   "T-077"
+  ]
+ ],
+ "causes": [
+  "Colissimo labels to the US with duties paid by the sender (DDP) are rejected because the sender field is sent empty.",
+  "DPD labels fail when one shipment has more than 10 parcels.",
+  "GLS label creation for Germany is down: requests time out or return 503 'service unavailable'.",
+  "GLS tracking updates for Italian shipments stopped reaching the system, so delivered orders still show as not handed over.",
+  "Dispatch notification emails are stuck in the queue and not being sent.",
+  "Stock levels from the WMS are no longer syncing to Shopify, so the shop still shows old stock."
+ ],
+ "decisions": []
+}

@@ -163,15 +163,63 @@ export interface Decision {
   needs_look: boolean;
   /** Set when the engine refused a link on purpose, for the UI (for example an ambiguous follow-up). */
   note?: string;
+  /** Reconcile changes that moved this ticket after its instant decision, oldest first. */
+  reconciled?: { pass: number; op: ProposalOp; reason: string; from: string; to: string }[];
+}
+
+/** A change to a cluster made by the reconcile tier. The instant tier's own joins live in each ticket's Decision. */
+export interface ClusterEvent {
+  pass: number;
+  op: ProposalOp;
+  reason: string;
+  evidence: string[];
+  /** For a merge: the clusters folded into this one, with the instant tier's members of each. */
+  merged?: { id: string; members: string[] }[];
+  /** For a move, split or new cluster: the tickets that came in or went out. */
+  added?: string[];
+  removed?: string[];
 }
 
 export interface Cluster {
   id: string;
   members: string[]; // ticket ids in arrival order
   lastActivity: number; // epoch ms
+  history?: ClusterEvent[];
 }
 
 export interface GroupingResult {
   clusters: Cluster[];
   decisions: Decision[];
+  /** Every reconcile proposal seen, applied or not, in order. */
+  proposals?: AppliedProposal[];
+}
+
+// ---- Reconcile ----
+
+export type ProposalOp = 'merge' | 'move' | 'split' | 'new_cluster';
+
+/**
+ * A change the reconcile tier proposes to the instant tier's clusters.
+ * - merge: fold `cluster_ids` (2+) into one cluster (the oldest keeps its id).
+ * - move: take `ticket_ids` out of their clusters and add them to `to_cluster`.
+ * - split: take `ticket_ids` out of their clusters, each alone.
+ * - new_cluster: take `ticket_ids` (2+) out of their clusters and group them together.
+ */
+export interface Proposal {
+  op: ProposalOp;
+  cluster_ids: string[];
+  ticket_ids: string[];
+  to_cluster: string | null;
+  reason: string;
+  evidence_ids: string[];
+}
+
+export interface AppliedProposal {
+  pass: number;
+  proposal: Proposal;
+  status: 'applied' | 'rejected' | 'declined';
+  /** Why it was rejected (invalid or conflicting), or declined by the accept policy. */
+  detail?: string;
+  /** Hard-rule conflicts (for example two different known carriers), shown to the agent; not a block. */
+  warnings: string[];
 }

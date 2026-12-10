@@ -1,4 +1,4 @@
-import { carrierBlind, vetoes, fieldValue, type Dominant } from './vetoes.js';
+import { carrierBlind, vetoes, fieldValue, type Dominant } from './vetoes';
 import type {
   AppliedProposal,
   ClusterEvent,
@@ -12,7 +12,7 @@ import type {
   GroupingResult,
   Signature,
   SignedTicket,
-} from './types.js';
+} from './types';
 
 const HOUR = 3_600_000;
 

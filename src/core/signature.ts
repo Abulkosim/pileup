@@ -11,7 +11,7 @@ import {
   type SignedTicket,
   type Ticket,
   type ToolDef,
-} from './types.js';
+} from './types';
 
 export const SIGNATURE_MODEL = 'claude-haiku-5-5';
 

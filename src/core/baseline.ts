@@ -1,5 +1,5 @@
 // Rule-only signature extractor. No LLM. It shows what the LLM adds.
-import type { Carrier, Signature, SignedTicket, Symptom, System, Ticket } from './types.js';
+import type { Carrier, Signature, SignedTicket, Symptom, System, Ticket } from './types';
 
 const CARRIER_RX: [Carrier, RegExp][] = [
   ['Colissimo', /\bcolissimo\b/i],

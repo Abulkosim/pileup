@@ -1,12 +1,12 @@
 // Forge LLM adapter. The only file in src/core that imports Forge. Not used in eval.
 import { chat } from '@forge/llm';
-import type { Llm, LlmRequest, LlmUsage } from '../types.js';
+import type { Llm, LlmRequest, LlmUsage } from '../types';
 
 export const forgeLlm: Llm = {
   async callTool<T>(req: LlmRequest): Promise<{ args: T; usage: LlmUsage }> {
     const res = await chat({
       model: req.model,
-      temperature: 0,
+      // no temperature: Forge rejects it for the 5-5 models (research/forge-build.md)
       messages: [
         { role: 'system', content: req.system },
         { role: 'user', content: req.user },

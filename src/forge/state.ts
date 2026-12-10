@@ -15,8 +15,10 @@ import * as repo from './repo';
 export const LOAD_WINDOW_MS = 8 * 86_400_000;
 /** Longer than the longest function timeout (900 s), so a live holder never loses the lock. */
 const LEASE_MS = 16 * 60_000;
-/** Journal payload parts stay well under Forge SQL's 1 MiB request limit. */
+/** Journal payload parts stay well under Forge SQL's 1 MiB request limit, and are read back one at a time. */
 const PART_CHARS = 200_000;
+/** One statement of a change must fit one SQL request (1 MiB), with room for the driver's framing. */
+export const MAX_STMT_BYTES = 700_000;
 
 export interface LoadedEngine {
   projectKey: string;
@@ -84,7 +86,8 @@ export async function loadEngine(projectKey: string, nowMs: number, include: { c
   if (include.tickets?.length) for (const m of await repo.membershipsByKeys(include.tickets)) if (m.project_key === projectKey) named.add(m.cluster_id);
   const have = new Set(recent.map((r) => r.cluster_id));
   const extra = await repo.clustersByIds(projectKey, [...named].filter((id) => !have.has(id)));
-  const rows = [...recent, ...extra].sort((a, b) => Number(a.seq_no) - Number(b.seq_no));
+  // A cleared incident is closed: it takes no new request automatically (an agent can still name it).
+  const rows = [...recent.filter((r) => r.cleared_ms === null || r.cleared_ms === undefined || named.has(r.cluster_id)), ...extra].sort((a, b) => Number(a.seq_no) - Number(b.seq_no));
   const ids = rows.map((r) => r.cluster_id);
   const members = ids.length ? await repo.membershipsOfClusters(projectKey, ids) : [];
   const keys = members.map((m) => m.issue_key);
@@ -172,6 +175,12 @@ export async function commit(projectKey: string, e: LoadedEngine | null, extra: 
   const meta = (await repo.getMeta(projectKey))!;
   const n = Number(meta.journal_seq ?? 0) + 1;
   stmts.push(repo.setJournalSeqStmt(projectKey, n));
+  // Every statement must fit one Forge SQL request (1 MiB): checked before the commit point, so a poisoned entry
+  // that no replay could apply is never committed.
+  for (const st of stmts) {
+    const bytes = new TextEncoder().encode(JSON.stringify(st)).length;
+    if (bytes > MAX_STMT_BYTES) throw new Error(`a change of ${bytes} bytes is over the ${MAX_STMT_BYTES}-byte statement limit; nothing was written`);
+  }
   const json = JSON.stringify(stmts);
   const parts: string[] = [];
   for (let i = 0; i < json.length; i += PART_CHARS) parts.push(json.slice(i, i + PART_CHARS));
@@ -187,7 +196,9 @@ export async function commit(projectKey: string, e: LoadedEngine | null, extra: 
 export async function replayJournal(projectKey: string): Promise<number> {
   const open = await repo.openJournals(projectKey);
   for (const h of open) {
-    const stmts = JSON.parse((await repo.journalParts(projectKey, Number(h.seq), Number(h.parts))).join('')) as repo.Stmt[];
+    const parts: string[] = [];
+    for (let i = 1; i <= Number(h.parts); i++) parts.push(await repo.journalPart(projectKey, Number(h.seq), i));
+    const stmts = JSON.parse(parts.join('')) as repo.Stmt[];
     for (const s of stmts) await repo.run(s);
     await repo.closeJournal(projectKey, Number(h.seq));
   }

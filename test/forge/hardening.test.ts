@@ -689,3 +689,291 @@ describe('lead: clearPile, getRequestPile, portal answer', () => {
 });
 
 void idOf;
+
+// ================================================================ round 2 (review/r2-codex.md)
+
+describe('r2 #1 a pull-out and a POST never both win', () => {
+  it('a pull-out before the POST step cancels the claimed delivery', async () => {
+    const { sendId } = await foldAndPlan('S-1');
+    let done = false;
+    fakeSql.hook = async (q, params) => {
+      if (!done && /^UPDATE updates SET post_started_ms/.test(q) && params.includes(k('S-2'))) {
+        done = true;
+        fakeSql.hook = null;
+        expect((await invoke('pullOut', { pileId: clusterOf('S-1'), requestId: k('S-2') })).ok).toBe(true);
+      }
+    };
+    await drain();
+    expect(appComments('S-2')).toHaveLength(0);
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ posted: 2, cancelled: 1 });
+  });
+  it('a pull-out while the POST is in flight says the update may still arrive', async () => {
+    await foldAndPlan('S-1');
+    let r: { updateInFlight?: boolean } | undefined;
+    site.hook = async (method, path) => {
+      if (!r && method === 'POST' && path.includes(`${k('S-2')}/comment`)) r = await invoke('pullOut', { pileId: clusterOf('S-1'), requestId: k('S-2') });
+    };
+    await drain();
+    expect(r).toMatchObject({ ok: true, updateInFlight: true });
+  });
+});
+
+describe('r2 #2 a request that changed since approval is not written to', () => {
+  it('a new reporter or a new security level cancels the delivery for a fresh approval', async () => {
+    const { sendId } = await foldAndPlan('S-1');
+    site.issues.get(k('S-2'))!.reporter = 'someone-else';
+    site.issues.get(k('S-3'))!.security = '10001';
+    await drain();
+    expect(appComments('S-2')).toHaveLength(0);
+    expect(appComments('S-3')).toHaveLength(0);
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ posted: 1, cancelled: 2 });
+  });
+});
+
+describe('r2 #3 Rovo never returns stored explanations', () => {
+  it('a stored why naming a restricted request is not disclosed', async () => {
+    const d = fakeSql.rows('decisions').find((x) => x.id === `engine:${k('S-2')}`)!;
+    const payload = { ...JSON.parse(String(d.payload)), why: `shared: same order ref as ${k('S-1')}; score 7; adjudicated: like ${k('S-1')}'s secret order` };
+    fakeSql.db.prepare('UPDATE decisions SET payload = ? WHERE id = ?').run(JSON.stringify(payload), String(d.id));
+    site.hide('agent-1', k('S-1'));
+    const out = JSON.stringify(await app.explainRequest({ requestKey: k('S-2') }, { principal: { accountId: 'agent-1' } }));
+    expect(out).not.toContain(k('S-1'));
+    expect(out).not.toContain('secret');
+  });
+});
+
+describe('r2 #4 a journal entry that no replay could apply is never committed', () => {
+  it('a statement over the per-request limit is refused before the commit point', async () => {
+    const { commit } = await import('../../src/forge/state.js');
+    await expect(commit('DEMO', null, [{ q: 'UPDATE engine_meta SET pass_requested_ms = ? WHERE project_key = ?', p: ['x'.repeat(800_000), 'DEMO'] }], T0)).rejects.toThrow(/statement limit/);
+    expect(fakeSql.rows('journal').filter((j) => j.state === 'open')).toEqual([]);
+  });
+});
+
+describe('r2 #5 a claimed delivery of a request that left the pile still ends', () => {
+  it('an expired posting row is reconciled and closed even after the request left', async () => {
+    const { sendId } = await foldAndPlan('S-1');
+    let crashed = false;
+    fakeSql.hook = (q, params) => {
+      if (!crashed && /^UPDATE updates SET state = 'posted'/.test(q) && params.includes(k('S-2'))) {
+        crashed = true;
+        throw new Error('worker died after the POST started');
+      }
+    };
+    site.failures.push({ method: 'POST', re: new RegExp(`${k('S-2')}/comment$`), status: 503 }); // nothing was created
+    await drain(200).catch(() => undefined);
+    fakeSql.hook = null;
+    expect((await invoke('pullOut', { pileId: clusterOf('S-1'), requestId: k('S-2') })).ok).toBe(true);
+    fakeSql.db.prepare('UPDATE updates SET lease_until = 0').run();
+    await pushJob({ kind: 'send', sendId });
+    await drain(200);
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ state: 'done' });
+  });
+});
+
+describe('r2 #7 an unconfirmed delivery is final and counts as told', () => {
+  it('update 2 does not write again to a requester whose update 1 may have arrived', async () => {
+    site.failures.push({ method: 'POST', re: new RegExp(`${k('S-1')}/comment$`), status: 502, afterEffect: true });
+    for (let i = 0; i < 10; i++) site.failures.push({ method: 'GET', re: new RegExp(`${k('S-1')}/comment\\?`), status: 500 });
+    const { pile } = await foldAndPlan('S-1');
+    await drain();
+    expect(appComments('S-1')).toHaveLength(1);
+    expect(await invoke('sendUpdate', { pileId: pile.id, n: 2, bodies: { EN: 'again' } })).toMatchObject({ ok: false, error: expect.stringMatching(/told already/) });
+    expect(appComments('S-1')).toHaveLength(1);
+  });
+});
+
+describe('r2 #8 #17 portal answers', () => {
+  it('the same answer twice posts one comment; "still blocked" reopens a cleared incident', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    const reporter = site.issues.get(k('S-1'))!.reporter;
+    const ctx = { moduleKey: 'pileup-portal-status', accountType: 'customer', accountId: reporter, extension: { request: { key: k('S-1') } } };
+    await invokePortal('answerRequestStatus', { answer: 'moving' }, ctx);
+    await invokePortal('answerRequestStatus', { answer: 'moving' }, ctx);
+    expect(site.issues.get(k('S-1'))!.comments.filter((c) => c.author === reporter)).toHaveLength(1);
+    for (const id of ['S-2', 'S-3']) await invoke('markVerified', { pileId: p, requestId: k(id), verified: true });
+    expect(await invoke('clearPile', { pileId: p })).toEqual({ ok: true });
+    await invokePortal('answerRequestStatus', { answer: 'blocked' }, ctx);
+    expect((await pileOf('S-1')).state).not.toBe('cleared');
+  });
+});
+
+describe('r2 #9 the update is public, explicitly, and confirmed', () => {
+  it('the comment carries sd.public.comment internal:false and JSM shows it to the customer', async () => {
+    await foldAndPlan('S-1');
+    await drain();
+    const c = appComments('S-1')[0]!;
+    expect(c.public).toBe(true);
+    expect(c.properties?.get('sd.public.comment')).toEqual({ internal: false });
+  });
+});
+
+describe('r2 #10 a refused link is recorded and the send finishes', () => {
+  it('a 403 on one link ends the send as done, with the failure reported', async () => {
+    site.failures.push({ method: 'POST', re: /^\/rest\/api\/3\/issueLink$/, status: 403 });
+    const { sendId } = await foldAndPlan('S-1');
+    await drain();
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ state: 'done', posted: 3, error: expect.stringMatching(/could not be linked/) });
+  });
+});
+
+describe('r2 #11 a forged token is not adopted as the incident', () => {
+  it('only an issue the app created in the project counts', async () => {
+    let forged = '';
+    site.hook = async (method, path) => {
+      if (!forged && method === 'POST' && path === '/rest/api/3/issue') {
+        const token = String(fakeSql.rows('clusters').find((c) => c.incident_token)!.incident_token);
+        forged = 'DEMO-777';
+        site.issues.set(forged, { ...site.issues.get(k('S-6'))!, key: forged, id: '7777', isRequest: false, issueTypeId: '12', creator: 'mallory', reporter: 'mallory', properties: new Map([['pileup.incident', { token }]]), comments: [] });
+        site.failures.push({ method: 'POST', re: /^\/rest\/api\/3\/issue$/, status: 503 });
+      }
+    };
+    const { sendId } = await foldAndPlan('S-1');
+    const job = pushed.shift()!;
+    await app.worker({ body: job.body, queueName: job.queue, jobId: job.jobId, eventId: 'e' } as never);
+    site.hook = null;
+    fakeSql.db.prepare('UPDATE clusters SET incident_ambiguous_ms = 0').run();
+    await drain();
+    expect((await invoke('getSendStatus', { sendId })).incidentKey).not.toBe(forged);
+    expect(site.links.some((l) => l.outward === forged)).toBe(false);
+  });
+});
+
+describe('r2 #17 a cleared incident takes no new request automatically', () => {
+  it('a matching request after clearing starts its own pile', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    for (const id of ['S-1', 'S-2', 'S-3']) await invoke('markVerified', { pileId: p, requestId: k(id), verified: true });
+    expect((await invoke('clearPile', { pileId: p })).ok).toBe(true);
+    await setupMore([T('S-9', '10:00', 'GLS|DE|http_5xx|label_failure|', 'Iota')]);
+    expect(clusterOf('S-9')).not.toBe(p);
+  });
+});
+
+/** Adds tickets to the running scenario (seeded, delivered, ingested) without a reset. */
+async function setupMore(tickets: Ticket[]) {
+  site.currentUser = 'admin';
+  await seed({ http: userHttp, projectKey: 'DEMO', tickets: [...BASE, ...tickets], dryRun: false, anchor: 'original' });
+  for (const is of site.issues.values()) {
+    const id = (is.properties.get(SEED_PROPERTY) as { id?: string } | undefined)?.id;
+    if (id) keyOf.set(id, is.key);
+  }
+  site.currentUser = 'agent-1';
+  at(T0 + 3_600_000);
+  await deliverEvents();
+  await drain();
+}
+
+describe('r2 #18 #19 the stored copy follows Jira', () => {
+  it('an edited description is refreshed; a request moved before its ingest is not stored', async () => {
+    site.editIssue(k('S-1'), { description: 'redacted' });
+    await deliverEvents();
+    await drain();
+    expect((await invoke('getRequest', { requestId: k('S-1') })).request.description).toBe('redacted');
+    await setupMore([]);
+    const { ingestRequest: ingest } = await import('../../src/forge/ingest.js');
+    site.issues.get(k('S-6'))!.movedTo = 'OPS-5';
+    site.issues.set('OPS-5', { ...site.issues.get(k('S-6'))!, key: 'OPS-5', projectKey: 'OPS', movedTo: undefined });
+    fakeSql.db.prepare('DELETE FROM tickets WHERE issue_key = ?').run(k('S-6'));
+    expect(await ingest(k('S-6'), 'DEMO')).toBe('moved');
+    expect(fakeSql.rows('tickets').some((t) => t.issue_key === k('S-6'))).toBe(false);
+  });
+  it('a request placed before ingest numbers existed gets one instead of staying stuck', async () => {
+    fakeSql.db.prepare('UPDATE tickets SET ingest_seq = NULL WHERE issue_key = ?').run(k('S-2'));
+    expect(await ingestRequest(k('S-2'))).toBe('duplicate');
+    expect(fakeSql.rows('tickets').find((t) => t.issue_key === k('S-2'))!.ingest_seq).not.toBeNull();
+  });
+  it('verifications recorded before the per-incident table are carried over', async () => {
+    const stmt = (await import('../../src/forge/schema.js')).MIGRATIONS.find(([n]) => n === 'v048_verifs_backfill')![1];
+    fakeSql.db.prepare("INSERT INTO verifications (issue_key, project_key, cluster_id, verified, actor_id, at_ms) VALUES ('DEMO-1', 'DEMO', 'C1', 1, 'a', 1)").run();
+    fakeSql.execute(stmt);
+    expect(fakeSql.rows('verifs').find((v) => v.issue_key === 'DEMO-1')).toMatchObject({ cluster_id: 'C1', verified: 1 });
+  });
+});
+
+describe('r2 #21 #22 who was told does not depend on who looks; send ids disclose nothing', () => {
+  it('a requester told on a request another agent cannot see is not written to again', async () => {
+    const same = { requester: { name: 'Kappa desk', email: 'desk@kappa.example.org', org: 'Kappa' } };
+    await setup([...BASE, T('K-1', '08:15', 'GLS|DE|http_5xx|label_failure|', 'Kappa', same), T('K-2', '08:25', 'GLS|DE|http_5xx|label_failure|', 'Kappa', same)]);
+    const p = clusterOf('S-1');
+    expect(clusterOf('K-1')).toBe(p);
+    site.hide('agent-1', k('K-2'));
+    await invoke('fold', { pileId: p });
+    await invoke('sendUpdate', { pileId: p, n: 1, bodies: { EN: 'one' } });
+    await drain();
+    expect(appComments('K-1')).toHaveLength(1);
+    site.hidden.clear();
+    site.hide('agent-2', k('K-1'));
+    const r = await invoke('sendUpdate', { pileId: p, n: 2, bodies: { EN: 'two' } }, agentContext(), 'agent-2');
+    expect(r).toMatchObject({ ok: false });
+    expect(appComments('K-2')).toHaveLength(0);
+  });
+  it('an agent who can see none of a pile learns nothing from its send id', async () => {
+    const { pile, sendId } = await foldAndPlan('S-1');
+    for (const id of ['S-1', 'S-2', 'S-3']) site.hide('agent-2', k(id));
+    expect(await invoke('sendUpdate', { pileId: pile.id, n: 1, bodies: {} }, agentContext(), 'agent-2')).toMatchObject({ ok: false });
+    expect(await invoke('getSendStatus', { sendId }, agentContext(), 'agent-2')).toEqual({ ok: false, error: 'unknown send' });
+  });
+});
+
+describe('r2 #23 #24 #25 #28 #29 #30', () => {
+  it('#23 a proposal is described by Pileup, not by the model', async () => {
+    reconcileAnswer = [{ op: 'move', cluster_ids: [], ticket_ids: [k('S-6')], to_cluster: clusterOf('S-1'), reason: 'like the secret Kappa order 4711', evidence_ids: [k('S-6')] }];
+    await pass(T0 + 3_600_000);
+    const [p] = await invoke<{ reason: string }[]>('listProposals', {});
+    expect(p!.reason).not.toMatch(/secret/);
+    expect(p!.reason).toMatch(/^Move /);
+  });
+  it('#24 a JSM request is refused as the incident even before Pileup has read it', async () => {
+    site.issues.set('DEMO-600', { ...site.issues.get(k('S-6'))!, key: 'DEMO-600', id: '6000', isRequest: true, issueTypeId: '12', comments: [] });
+    expect(await invoke('fold', { pileId: clusterOf('S-1'), incidentKey: 'DEMO-600' })).toMatchObject({ ok: false, error: expect.stringMatching(/customer request/) });
+  });
+  it('#25 a forgotten request leaves no reply row', async () => {
+    await pushJob({ kind: 'reply', issueKey: k('S-6'), atMs: 5 });
+    await drain();
+    site.deleteIssue(k('S-6'));
+    await deliverEvents();
+    await drain();
+    expect(fakeSql.rows('replies').some((r) => r.issue_key === k('S-6'))).toBe(false);
+  });
+  it('#28 schema readiness is checked per invocation, not cached for the process', async () => {
+    const { ensureSchema } = await import('../../src/forge/schema.js');
+    await ensureSchema();
+    fakeSql.reset(); // another installation served by this warm runtime
+    await ensureSchema();
+    expect(() => fakeSql.rows('tickets')).not.toThrow();
+  });
+  it('#29 an unanswered permission check fails the send instead of narrowing its audience', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    site.failures.push({ method: 'POST', re: /permissions\/check/, status: 429 });
+    expect(await invoke('sendUpdate', { pileId: p, n: 1, bodies: { EN: 'x' } })).toMatchObject({ ok: false, error: expect.stringMatching(/could not check permissions/) });
+  });
+  it('#30 clearing with partial visibility says only that verification is incomplete', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    site.hide('agent-1', k('S-3'));
+    expect(await invoke('clearPile', { pileId: p })).toEqual({ ok: false, error: 'Not every request in this incident is verified yet.' });
+  });
+});
+
+describe('r2 #20 #26 retries and bounds', () => {
+  it('#20 an ingest keeps retrying past the ordinary retry cap', async () => {
+    sigScript = () => {
+      throw Object.assign(new Error('overloaded'), { status: 529 });
+    };
+    fakeSql.db.prepare('UPDATE tickets SET ingest_seq = NULL WHERE issue_key = ?').run(k('S-6'));
+    fakeSql.db.prepare('DELETE FROM signatures WHERE issue_key = ?').run(k('S-6'));
+    fakeSql.db.prepare('DELETE FROM memberships WHERE issue_key = ?').run(k('S-6'));
+    const r = await app.worker({ body: { kind: 'ingest', issueKey: k('S-6') }, queueName: 'q', jobId: 'j', eventId: 'e', retryContext: { retryCount: 20, retryReason: 'x', retryData: {} } } as never);
+    expect((r as unknown as { _retry?: boolean })._retry).toBe(true);
+  });
+  it('#26 the queue view is bounded in encoded bytes', async () => {
+    const { boundView } = await import('../../src/forge/view.js');
+    const v = await view();
+    v.piles[0]!.members[0]!.description = 'é'.repeat(3000); // 2 bytes each
+    const bounded = boundView(structuredClone(v), JSON.stringify(v).length);
+    expect(new TextEncoder().encode(JSON.stringify(bounded)).length).toBeLessThanOrEqual(JSON.stringify(v).length);
+  });
+});

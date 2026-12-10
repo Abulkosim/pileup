@@ -12,7 +12,7 @@ npm install
 npm run fixture          # rebuild src/data/fixture.json from data/dev/raw.json
 npx vite build           # dist/index.html (Forge) + dist/preview.html (local preview)
 node scripts/shots.mjs   # screenshot every state into shots/ (1440x900 and 1024x768)
-node scripts/drive.mjs   # drive the story (send, verify, j/k, f, x, undo) and check each step
+node scripts/drive.mjs   # drive the story, proposals, panel and portal; check every state for clipped text
 npm run dev              # live preview at /preview.html
 ```
 
@@ -25,6 +25,31 @@ Preview URL parameters (preview.html only):
 | `pile` | a pile id, e.g. `G-gls-de-labels` | open that pile first |
 
 Keyboard: `j`/`k` move between piles, `f` folds a forming pile, `x` pulls the focused request out of its pile.
+
+## Wiring and surfaces
+
+One bundle, three Forge modules (manifest.yml), picked by `moduleKey` in `src/main.tsx`:
+
+| Module key | Surface | What it shows |
+|---|---|---|
+| `pileup-queue` | `jiraServiceManagement:queuePage` | the queue page |
+| `pileup-request-panel` | `jira:issueContext` (about 400 px) | "This request is in a pile", the pile's size and why, this request's state, **Open Pileup** (router → module `pileup-queue`) |
+| `pileup-portal-status` | `jiraServiceManagement:portalRequestViewAction` (about 600 px) | the customer's plain status in EN, FR or ES (from the user's locale) and **My orders are moving** / **Still blocked** |
+
+- `src/data/forgeSource.ts` is the only file that names resolvers or builds their payloads (`RESOLVERS`). Agent calls go to the `resolver` function, typed by `PileupDefs` from `src/forge/contract.ts`; the portal calls only `getRequestStatus` on `portal-resolver`.
+- The local preview (`preview.html`) uses `fixtureSource()` in `src/data/source.ts`: the same interface, with the fixture and local-only actions, so shots and `drive.mjs` work offline. The fixture is never in the Forge bundle.
+- Every action changes the page at once, then calls its resolver. A refusal (`{ ok: false, error }`) puts the page back and shows the error in a flag. After a successful call in Jira, the page reloads `getQueueView`.
+- **Sending** waits 10 s with Undo, then calls `sendUpdate`. It expects the durable background send (`{ ok, sendId }`) and polls `getSendStatus` every 2 s, showing queued, posting n of N, posted, or failed counts with a progress bar. Until that backend lands, the current `sendUpdate` result is wrapped as an already-finished send. `normalizeSendStatus` is the one place that reads the status fields.
+- **Proposals** held for an agent (`listProposals`) appear on the pile they would change, as a quiet note: what would change, Pileup's reason, why it was held ("Held for you: countries differ (DE vs GB)"), and Accept / Decline. The title row says "1 proposal to review" and opens that pile. The preview's demo proposal (`src/data/fixture-proposals.json`) is the dev set's hard case: a one-off naming GLS that is an address typo.
+- `public/pileup.svg` is the portal action's icon (monochrome stack, no tokens).
+
+Backend gaps, said plainly:
+
+- **The customer's two buttons have no portal resolver.** They post the customer's answer as their own public comment with `requestJira` (`POST /rest/servicedeskapi/request/{key}/comment`). That is **unverified** on a real site; a portal resolver action (e.g. `answerRequest`) would be safer. If the post fails, the customer is told to reply on the request.
+- **No "clear pile" resolver.** In Jira the Verifying panel says "close the requests in Jira" instead of offering Clear.
+- **Unfold** is offered only for folds made in this session (the page needs the fold's `decisionId` for `undo`).
+
+More preview parameters: `?surface=panel&issue=T-090`, `?surface=portal&request=T-081&lang=fr`, `?portal=fail`.
 
 ## Stack and versions
 
@@ -46,7 +71,8 @@ React **18.3.1**. Every Atlaskit package accepts React 18 or 19 at the top level
 | @atlaskit/flag | 19.0.11 | confirmations with Undo |
 | @atlaskit/section-message | 10.3.1 | couldn't-read banner |
 | @atlaskit/skeleton | 4.4.5 | loading lanes |
-| @atlaskit/visually-hidden | 4.4.0 | loading announcement |
+| @atlaskit/visually-hidden | 4.4.0 | loading announcement, selection live region |
+| @atlaskit/progress-bar | 5.3.7 | background send progress |
 | @forge/bridge | 7.5.0 | `view.theme.enable()` in the Forge entry |
 | vite / typescript | 8.4.2 / 7.0.2 | build |
 

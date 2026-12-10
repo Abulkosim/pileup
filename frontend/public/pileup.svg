@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Pileup">
+  <title>Pileup</title>
+  <!-- A pile: four request slivers stacked slightly askew. Monochrome, no tokens: Jira renders it as an icon. -->
+  <g fill="#172B4D">
+    <rect x="4" y="5" width="15" height="2.5" rx="1.25"/>
+    <rect x="6" y="9.5" width="14" height="2.5" rx="1.25"/>
+    <rect x="3" y="14" width="16" height="2.5" rx="1.25"/>
+    <rect x="5" y="18.5" width="15" height="2.5" rx="1.25"/>
+  </g>
+</svg>

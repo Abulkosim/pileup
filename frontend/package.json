@@ -19,6 +19,7 @@
     "@atlaskit/icon": "^38.3.0",
     "@atlaskit/lozenge": "^17.0.12",
     "@atlaskit/primitives": "^23.0.0",
+    "@atlaskit/progress-bar": "^5.3.7",
     "@atlaskit/section-message": "^10.3.1",
     "@atlaskit/skeleton": "^4.4.5",
     "@atlaskit/tabs": "^21.3.2",

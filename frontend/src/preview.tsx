@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import AppProvider from '@atlaskit/app-provider';
 import { setGlobalTheme } from '@atlaskit/tokens/set-global-theme';
 
-import { App, type Prepared } from './App';
+import { App, type Prepared, type Surface } from './App';
+import { fixtureRequestStatus, fixtureSource } from './data/source';
 import type { QueueView } from './data/types';
 import { emptyQueue, errorQueue, longQueue } from './data/variants';
 import './base.css';
@@ -13,6 +14,9 @@ import './base.css';
  * - ?theme=dark|light
  * - ?state=empty|loading|error|long (default: the main view)
  * - ?pile=<pile id> to open another pile first
+ * - ?surface=panel&issue=T-090   the issue-context panel (about 400 px wide)
+ * - ?surface=portal&request=T-090&lang=fr   the customer portal action (about 600 px wide)
+ * - ?portal=fail   the portal answer fails to post
  * Atlassian Sans is loaded from frontend/.local-fonts/ (git-ignored, never bundled).
  */
 const params = new URLSearchParams(window.location.search);
@@ -40,12 +44,27 @@ async function loadLocalFont() {
 	}
 }
 
+const source = fixtureSource();
+const kind = params.get('surface');
+const surface: Surface =
+	kind === 'panel'
+		? { kind: 'panel', issueKey: params.get('issue') ?? 'T-090', projectKey: 'SUP' }
+		: kind === 'portal'
+			? {
+					kind: 'portal',
+					locale: params.get('lang') ?? 'en',
+					loadStatus: async () => fixtureRequestStatus(params.get('request') ?? 'T-090'),
+					// The preview has no Jira: answers "post" after a short wait, or fail with ?portal=fail.
+					answer: () => new Promise((ok) => setTimeout(() => ok(params.get('portal') !== 'fail'), 400)),
+				}
+			: { kind: 'queue' };
+
 async function boot() {
 	const theme = { light: 'light', dark: 'dark', colorMode, typography: 'typography', spacing: 'spacing', shape: 'shape' } as const;
 	await Promise.all([setGlobalTheme(theme), loadLocalFont()]);
 	createRoot(document.getElementById('root')!).render(
 		<AppProvider defaultColorMode={colorMode} defaultTheme={theme}>
-			<App loading={state === 'loading'} prepare={prepare} />
+			<App surface={surface} source={source} loading={state === 'loading'} prepare={prepare} />
 		</AppProvider>,
 	);
 }

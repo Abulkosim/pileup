@@ -50,6 +50,17 @@ const CASES = [
 	['pile-cleared', 'pile=G-shopify-orders&theme=dark'],
 	['error-dark', 'state=error&theme=dark'],
 ];
+// The two smaller surfaces, at the width Jira gives them.
+const SMALL = [
+	['panel-in-pile', 'surface=panel&issue=T-090', [400, 640]],
+	['panel-verifying-dark', 'surface=panel&issue=T-058&theme=dark', [400, 640]],
+	['panel-forming', 'surface=panel&issue=T-088', [400, 640]],
+	['panel-one-off', 'surface=panel&issue=T-091', [400, 640]],
+	['portal-grouped', 'surface=portal&request=T-090', [600, 460]],
+	['portal-told-fr', 'surface=portal&request=T-081&lang=fr', [600, 460]],
+	['portal-told-es-dark', 'surface=portal&request=T-058&lang=es&theme=dark', [600, 460]],
+	['portal-own', 'surface=portal&request=T-091', [600, 460]],
+];
 
 const filter = process.argv[2];
 mkdirSync(OUT, { recursive: true });
@@ -79,6 +90,12 @@ server.listen(0, '127.0.0.1', async () => {
 				);
 				made.push(file);
 			}
+		}
+		for (const [name, query, [w, h]] of SMALL) {
+			if (filter && !name.includes(filter)) continue;
+			const file = join(OUT, `${name}-${w}x${h}.png`);
+			await run(CHROME, ['--headless', '--no-sandbox', '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${w},${h}`, '--virtual-time-budget=3000', `--screenshot=${file}`, `http://127.0.0.1:${port}/preview.html?${query}`], { timeout: 60000 });
+			made.push(file);
 		}
 	} finally {
 		server.close();

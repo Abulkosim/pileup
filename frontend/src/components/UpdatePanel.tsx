@@ -4,8 +4,10 @@ import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
+import ProgressBar from '@atlaskit/progress-bar';
 import TextArea from '@atlaskit/textarea';
 
+import type { SendStatus } from '../data/source';
 import type { Lang, PileView } from '../data/types';
 import { LANG_NAME, LANG_ORDER, langCounts, plural, sumCounts, type Format } from '../lib/format';
 import { useWide } from '../lib/useWide';
@@ -15,11 +17,17 @@ const panelStyles = xcss({ minWidth: '0', textWrap: 'pretty' });
 const panelBody = xcss({ paddingBlockStart: 'space.150' });
 const listStyles = xcss({ listStyle: 'none', margin: 'space.0', padding: 'space.0' });
 
+export type SendProgress = SendStatus & { n: number };
+
 interface Props {
 	pile: PileView;
 	fmt: Format;
 	/** An update for this pile is waiting out its undo delay. */
 	sending: boolean;
+	/** The latest background send of this pile, while it runs and after. */
+	progress?: SendProgress;
+	/** Whether this backend can close a verified pile. Without it, the lead closes the requests in Jira. */
+	canClear: boolean;
 	/** The draft kept for this pile's next update, so switching piles never loses typing. */
 	draft: Partial<Record<Lang, string>> | undefined;
 	onDraft: (key: string, bodies: Partial<Record<Lang, string>>) => void;
@@ -147,8 +155,39 @@ function Draft({ pile, sending, onSend, onCancel, draft, onDraft }: Props & { on
 	);
 }
 
-function UpdateList({ pile, fmt }: Props) {
+/** Real progress of a background send, read from getSendStatus. */
+function Progress({ progress }: { progress?: SendProgress }) {
+	if (!progress) return null;
+	const { n, state, posted, total, failed } = progress;
+	const label =
+		state === 'queued'
+			? `Update ${n} queued for ${plural(total, 'requester')}`
+			: state === 'sending'
+				? `Posting update ${n}: ${posted} of ${total} requesters`
+				: state === 'done'
+					? `Update ${n} posted to ${posted} of ${total} requesters`
+					: `Update ${n}: ${posted} of ${total} posted, ${failed} failed`;
 	return (
+		<Stack space="space.075">
+			<Text size="small" color={state === 'failed' ? 'color.text.danger' : 'color.text.subtle'} aria-live="polite">
+				{label}
+			</Text>
+			{state !== 'done' && (
+				<ProgressBar
+					ariaLabel={label}
+					isIndeterminate={state === 'queued'}
+					value={total ? posted / total : 0}
+					appearance={state === 'failed' ? 'default' : 'default'}
+				/>
+			)}
+		</Stack>
+	);
+}
+
+function UpdateList({ pile, fmt, progress }: Props) {
+	return (
+		<Stack space="space.100">
+		<Progress progress={progress} />
 		<Box as="ul" xcss={listStyles}>
 			{pile.updates.map((u) => (
 				<Box as="li" key={u.n} paddingBlock="space.050">
@@ -158,6 +197,7 @@ function UpdateList({ pile, fmt }: Props) {
 				</Box>
 			))}
 		</Box>
+		</Stack>
 	);
 }
 
@@ -205,7 +245,7 @@ function Sent(props: Props & { onWrite: () => void }) {
 }
 
 function Verifying(props: Props & { onWrite: () => void }) {
-	const { pile, onClear, onWrite } = props;
+	const { pile, onClear, onWrite, canClear } = props;
 	return (
 		<Stack space="space.150">
 			<Heading size="xsmall" as="h3">
@@ -217,16 +257,22 @@ function Verifying(props: Props & { onWrite: () => void }) {
 			</Text>
 			<UpdateList {...props} />
 			<Untold pile={pile} onWrite={onWrite} primary={false} />
-			<Inline space="space.150" alignBlock="center">
-				<Button appearance="primary" isDisabled={pile.waiting > 0} onClick={onClear}>
-					Clear the pile
-				</Button>
-				{pile.waiting > 0 && (
-					<Text size="small" color="color.text.subtlest">
-						{plural(pile.waiting, 'request')} still waiting
-					</Text>
-				)}
-			</Inline>
+			{canClear ? (
+				<Inline space="space.150" alignBlock="center">
+					<Button appearance="primary" isDisabled={pile.waiting > 0} onClick={onClear}>
+						Clear the pile
+					</Button>
+					{pile.waiting > 0 && (
+						<Text size="small" color="color.text.subtlest">
+							{plural(pile.waiting, 'request')} still waiting
+						</Text>
+					)}
+				</Inline>
+			) : (
+				<Text size="small" color="color.text.subtlest">
+					{pile.waiting > 0 ? `${plural(pile.waiting, 'request')} still waiting.` : 'Every order is moving: close the requests in Jira.'}
+				</Text>
+			)}
 		</Stack>
 	);
 }

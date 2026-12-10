@@ -2,14 +2,18 @@ import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import UndoIcon from '@atlaskit/icon/core/undo';
 import Lozenge from '@atlaskit/lozenge';
-import { Box, Text, media, xcss } from '@atlaskit/primitives';
+import { Box, Stack, Text, media, xcss } from '@atlaskit/primitives';
 import Tooltip from '@atlaskit/tooltip';
 
 import type { Lang, PileView } from '../data/types';
 import { type Format } from '../lib/format';
 import { STATE_LABEL, STATE_TONE } from '../lib/tone';
+import type { PendingProposalView } from '../data/source';
 import { MemberFan } from './MemberFan';
+import { ProposalNote } from './ProposalNote';
+import type { SendProgress } from './UpdatePanel';
 import { UpdatePanel } from './UpdatePanel';
+import { WhyItems } from './WhyItems';
 
 const headStyles = xcss({ display: 'flex', alignItems: 'center', gap: 'space.150', minHeight: '32px', minWidth: '0' });
 const titleStyles = xcss({ minWidth: '0', flexShrink: 1, textWrap: 'balance' });
@@ -37,14 +41,6 @@ const itemsStyles = xcss({
 	padding: 'space.0',
 });
 const itemStyles = xcss({ display: 'inline-flex', alignItems: 'baseline', gap: 'space.075', whiteSpace: 'nowrap' });
-// A customer's pasted error, set apart as raw text.
-const quoteStyles = xcss({
-	font: 'font.code',
-	color: 'color.text',
-	backgroundColor: 'color.background.neutral',
-	borderRadius: 'radius.small',
-	paddingInline: 'space.050',
-});
 const detailStyles = xcss({ borderRadius: 'radius.small', ':focus-visible': { outlineWidth: 'border.width.focused', outlineStyle: 'solid', outlineColor: 'color.border.focused' } });
 const dtStyles = xcss({ margin: 'space.0' });
 
@@ -67,21 +63,25 @@ interface Props {
 	onUnfold: () => void;
 	onSend: (bodies: Partial<Record<Lang, string>>) => void;
 	sending: boolean;
+	progress?: SendProgress;
 	onStartVerifying: () => void;
 	onClear: () => void;
 	onToggleVerified: (id: string) => void;
 	onPullOut: (id: string) => void;
 	onOpen: (key: string) => void;
+	proposals: PendingProposalView[];
+	onDecide: (p: PendingProposalView, accept: boolean) => void;
+	/** Request key to a short label, for proposals naming requests outside this pile. */
+	name: (id: string) => string;
+	pileName: (id: string) => string;
+	canUnfold: boolean;
+	canClear: boolean;
 	draft: Partial<Record<Lang, string>> | undefined;
 	onDraft: (key: string, bodies: Partial<Record<Lang, string>>) => void;
 }
 
 export function PileDetail(p: Props) {
 	const { pile, fmt } = p;
-	const ids = new Set(pile.members.map((m) => m.id));
-	const n = pile.members.length;
-	// A quote from a request that was pulled out no longer speaks for the pile.
-	const facts = pile.why.filter((w) => !w.quote || ids.has(w.quote.requestId));
 	const span = spanText(pile, fmt);
 	const b = pile.blast;
 
@@ -96,7 +96,7 @@ export function PileDetail(p: Props) {
 				<Box xcss={noShrink}>
 					<Lozenge appearance={STATE_TONE[pile.state]}>{STATE_LABEL[pile.state]}</Lozenge>
 				</Box>
-				{pile.state === 'incident' && (
+				{pile.state === 'incident' && p.canUnfold && (
 					<Box xcss={[actions, noShrink]}>
 						<Button appearance="subtle" iconBefore={UndoIcon} onClick={p.onUnfold}>
 							Unfold
@@ -110,32 +110,7 @@ export function PileDetail(p: Props) {
 					<Text color="color.text.subtlest">Why</Text>
 				</Box>
 				<Box as="dd" xcss={ddStyles}>
-					<Box as="ul" xcss={itemsStyles} aria-label="Why these requests belong together">
-						{facts.map((w, i) => (
-							<Box as="li" key={i} xcss={itemStyles}>
-								<Text size="small" color="color.text.subtlest">
-									{w.title}
-								</Text>
-								{w.quote ? (
-									<>
-										<Box as="span" xcss={quoteStyles}>
-											«&nbsp;{w.quote.text}&nbsp;»
-										</Box>
-										<Text size="small" color="color.text.subtle">
-											{w.quote.requestId}
-										</Text>
-									</>
-								) : (
-									<>
-										<Text weight="semibold">{w.label}</Text>
-										<Text size="small" color="color.text.subtle">
-											{w.matches.filter((id) => ids.has(id)).length} of {n}
-										</Text>
-									</>
-								)}
-							</Box>
-						))}
-					</Box>
+					<WhyItems pile={pile} />
 				</Box>
 				<Box as="dt" xcss={dtStyles}>
 					<Text color="color.text.subtlest">Blast radius</Text>
@@ -150,6 +125,16 @@ export function PileDetail(p: Props) {
 					</Box>
 				</Box>
 			</Box>
+
+			{p.proposals.length > 0 && (
+				<Box paddingBlockStart="space.150">
+					<Stack space="space.100">
+						{p.proposals.map((x) => (
+							<ProposalNote key={x.id} p={x} pile={pile} name={p.name} pileName={p.pileName} onDecide={p.onDecide} />
+						))}
+					</Stack>
+				</Box>
+			)}
 
 			<Box xcss={bodyStyles}>
 				<MemberFan
@@ -169,6 +154,8 @@ export function PileDetail(p: Props) {
 					onFold={p.onFold}
 					onSend={p.onSend}
 					sending={p.sending}
+					progress={p.progress}
+					canClear={p.canClear}
 					draft={p.draft}
 					onDraft={p.onDraft}
 					onStartVerifying={p.onStartVerifying}

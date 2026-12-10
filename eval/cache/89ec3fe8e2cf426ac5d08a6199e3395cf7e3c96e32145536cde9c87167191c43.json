@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same GLS Germany label failure on TMS, same Fenoufle dock as T-030, and it fits the recent cluster timing. The ticket gives no timeout signature, but nothing points to another cause."},"usage":{"input_tokens":2586,"output_tokens":382,"cost_usd":0.0005252200000000001}}

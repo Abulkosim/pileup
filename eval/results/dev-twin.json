@@ -1,0 +1,306 @@
+{
+ "set": "dev",
+ "method": "twin",
+ "params": null,
+ "elapsedMs": 6,
+ "cost": {
+  "freshCalls": 0,
+  "cachedCalls": 1,
+  "freshCostUsd": 0,
+  "totalCostUsd": 0.215264,
+  "inputTokens": 22634,
+  "outputTokens": 1710,
+  "failedCostUsd": 0
+ },
+ "variant": "normal",
+ "metrics": {
+  "n": 150,
+  "bcubed": {
+   "precision": 1,
+   "recall": 1,
+   "f1": 1
+  },
+  "pairwise": {
+   "precision": 1,
+   "recall": 1,
+   "f1": 1
+  },
+  "groupsRecovered": 9,
+  "groupsTotal": 9,
+  "recovered": {
+   "G-gls-de-labels": true,
+   "G-shopify-orders": true,
+   "G-gls-it-events": true,
+   "G-colissimo-us-ddp": true,
+   "G-dpd-parcel-count": true,
+   "G-brumel-print": true,
+   "G-dispatch-mail": true,
+   "G-shopify-stock": true,
+   "G-prestashop-payment": true
+  },
+  "perGroup": {
+   "G-gls-de-labels": {
+    "size": 25,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-shopify-orders": {
+    "size": 7,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-gls-it-events": {
+    "size": 15,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-colissimo-us-ddp": {
+    "size": 9,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dpd-parcel-count": {
+    "size": 8,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-brumel-print": {
+    "size": 5,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dispatch-mail": {
+    "size": 5,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-shopify-stock": {
+    "size": 5,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-prestashop-payment": {
+    "size": 3,
+    "recall": 1,
+    "mainShare": 1
+   }
+  },
+  "falseMerges": [],
+  "crossGroupMerges": 0,
+  "severeMerges": 0,
+  "oneOffsMerged": 0,
+  "oneOffPurity": 1,
+  "missedJoins": []
+ },
+ "bar": [
+  {
+   "name": "merges across two true causes (any size)",
+   "target": "0",
+   "value": "0",
+   "pass": true
+  },
+  {
+   "name": "one-offs wrongly attached",
+   "target": "<= 2%",
+   "value": "0.0%",
+   "pass": true
+  },
+  {
+   "name": "merges between true groups of size >= 3",
+   "target": "0",
+   "value": "0",
+   "pass": true
+  },
+  {
+   "name": "B-cubed F1 (normal)",
+   "target": ">= 95%",
+   "value": "100.0",
+   "pass": true
+  }
+ ],
+ "groupStats": {
+  "groups": {
+   "G-gls-de-labels": {
+    "size": 25,
+    "spanH": 74.05,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-shopify-orders": {
+    "size": 7,
+    "spanH": 29.633333333333333,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-gls-it-events": {
+    "size": 15,
+    "spanH": 103.65,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-colissimo-us-ddp": {
+    "size": 9,
+    "spanH": 77.2,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dpd-parcel-count": {
+    "size": 8,
+    "spanH": 75.16666666666667,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-brumel-print": {
+    "size": 5,
+    "spanH": 25.4,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dispatch-mail": {
+    "size": 5,
+    "spanH": 26.483333333333334,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-shopify-stock": {
+    "size": 5,
+    "spanH": 26.333333333333332,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-prestashop-payment": {
+    "size": 3,
+    "spanH": 4.533333333333333,
+    "slow": false,
+    "recall": 1,
+    "mainShare": 1
+   }
+  },
+  "slowRecall": 1,
+  "slowTickets": 79,
+  "fastRecall": 1,
+  "fastTickets": 3
+ },
+ "clusters": [
+  [
+   "T-001",
+   "T-003",
+   "T-005",
+   "T-008",
+   "T-010",
+   "T-012",
+   "T-013",
+   "T-015",
+   "T-016",
+   "T-019",
+   "T-021",
+   "T-023",
+   "T-026",
+   "T-028",
+   "T-030",
+   "T-032",
+   "T-034",
+   "T-035",
+   "T-039",
+   "T-042",
+   "T-044",
+   "T-048",
+   "T-050",
+   "T-052",
+   "T-058"
+  ],
+  [
+   "T-002",
+   "T-006",
+   "T-011",
+   "T-018",
+   "T-022",
+   "T-027",
+   "T-031"
+  ],
+  [
+   "T-017",
+   "T-025",
+   "T-036",
+   "T-041",
+   "T-047",
+   "T-051",
+   "T-056",
+   "T-059",
+   "T-064",
+   "T-068",
+   "T-073",
+   "T-078",
+   "T-081",
+   "T-086",
+   "T-092"
+  ],
+  [
+   "T-038",
+   "T-045",
+   "T-055",
+   "T-061",
+   "T-066",
+   "T-071",
+   "T-076",
+   "T-083",
+   "T-090"
+  ],
+  [
+   "T-053",
+   "T-062",
+   "T-069",
+   "T-075",
+   "T-084",
+   "T-088",
+   "T-095",
+   "T-102"
+  ],
+  [
+   "T-097",
+   "T-100",
+   "T-105",
+   "T-109",
+   "T-114"
+  ],
+  [
+   "T-111",
+   "T-116",
+   "T-119",
+   "T-123",
+   "T-129"
+  ],
+  [
+   "T-124",
+   "T-127",
+   "T-132",
+   "T-136",
+   "T-142"
+  ],
+  [
+   "T-137",
+   "T-140",
+   "T-145"
+  ]
+ ],
+ "causes": [
+  "GLS label creation for Germany-bound parcels times out or returns 503, so no label or tracking number is produced.",
+  "The Shopify order import stopped around 07:18 on 1 December, so new paid web orders never reach the warehouse.",
+  "GLS Italy tracking events are no longer coming into the WMS, so the customer tracking page stays stuck at 'announced' or 'data received'.",
+  "Colissimo duty-paid (DDP) labels to the US are rejected because a sender customs identifier is now required and missing.",
+  "DPD label generation fails ('parcel list invalid') for multi-parcel shipments of more than 10 cartons.",
+  "The print spooler at the Quai Brumel site ran out of disk space, so print jobs queue and nothing prints.",
+  "Shipment-confirmation ('order dispatched') emails stopped being sent, while order and invoice emails still go out.",
+  "Stock-level sync from the WMS to Shopify stopped, so the shop shows old stock levels.",
+  "PrestaShop payment-accepted status isn't syncing, so paid orders stay on 'awaiting payment' hold in the WMS."
+ ],
+ "decisions": []
+}

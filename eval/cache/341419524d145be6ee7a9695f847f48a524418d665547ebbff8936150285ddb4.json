@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same org, site and shipment LV-7681 as T-008, a follow-up saying it is still blocked. The same shipment points to the same GLS label failure."},"usage":{"input_tokens":1980,"output_tokens":591,"cost_usd":0.00050852}}

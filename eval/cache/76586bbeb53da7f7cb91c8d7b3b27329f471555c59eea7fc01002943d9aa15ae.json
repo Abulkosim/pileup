@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same org and site as T-062, DPD label failure in the TMS on a large multi-parcel shipment (13 vs 11–16 cartons), same window; the label_limit_exceeded message fits the parcel-count pattern."},"usage":{"input_tokens":2924,"output_tokens":827,"cost_usd":0.0007340000000000001}}

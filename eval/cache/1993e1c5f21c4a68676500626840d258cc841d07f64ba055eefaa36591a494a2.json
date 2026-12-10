@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same GLS Germany (DE) TMS label-generation failure, same Fenoufle Quai Brumel site as T-030 and T-042, with no concrete sign of a different cause."},"usage":{"input_tokens":2981,"output_tokens":136,"cost_usd":0.00044588}}

@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"unsure","reason":"Same DPD TMS label failure, same site as T-062, and multi-parcel pattern fits. But its explicit \"parcel_list_invalid\" error is not recorded in the cluster, so the cause can't be confirmed."},"usage":{"input_tokens":2343,"output_tokens":835,"cost_usd":0.00070312}}

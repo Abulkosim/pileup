@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"no","reason":"The cluster is GLS-Germany label failures in the TMS, but this ticket is a WMS order block with a working printer test, a different system and failure kind."},"usage":{"input_tokens":2612,"output_tokens":293,"cost_usd":0.00017280000000000003}}

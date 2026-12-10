@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"no","reason":"New ticket is a local label printer jam (roller changed, system=printer), not the WMS order-blocked failure in the GLS cluster."},"usage":{"input_tokens":2292,"output_tokens":262,"cost_usd":0.0001541}}

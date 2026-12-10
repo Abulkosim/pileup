@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same Shopify-to-WMS order import failure pattern: orders missing from warehouse after a point (PS-2291 onward), with matching symptom, system and timing."},"usage":{"input_tokens":2977,"output_tokens":130,"cost_usd":0.00039610000000000003}}

@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same carrier (Colissimo), US destination, TMS label failure, duties-paid shipping, and a sender-related rejection, while Canada passes. Matches the sender_identifier cluster."},"usage":{"input_tokens":3136,"output_tokens":565,"cost_usd":0.0006454}}

@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same Shopify order-import failure: web orders visible in Shopify but missing from the warehouse, while wholesale uploads still work. Different client is expected."},"usage":{"input_tokens":3093,"output_tokens":351,"cost_usd":0.0005298}}

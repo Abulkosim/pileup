@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"GLS Germany label failure in the TMS, same pattern as the cluster, and same site as T-028. No sign of a different cause; the missing PDF fits."},"usage":{"input_tokens":2962,"output_tokens":322,"cost_usd":0.0005350800000000001}}

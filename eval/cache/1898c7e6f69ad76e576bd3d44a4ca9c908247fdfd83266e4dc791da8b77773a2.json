@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"unsure","reason":"Same site as cluster ticket T-041 and a follow-up on PS-2314, but it names no carrier, country, system, or failure type, so the pattern can't be confirmed."},"usage":{"input_tokens":2550,"output_tokens":1331,"cost_usd":0.00095718}}

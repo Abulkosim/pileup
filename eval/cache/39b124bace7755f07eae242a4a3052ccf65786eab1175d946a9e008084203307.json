@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same carrier (GLS DE), system (TMS), label failure at the same org and site as T-001/T-010, with a 503 typical of the outage. Multiple logins rule out a user-specific cause."},"usage":{"input_tokens":2634,"output_tokens":480,"cost_usd":0.0005484800000000001}}

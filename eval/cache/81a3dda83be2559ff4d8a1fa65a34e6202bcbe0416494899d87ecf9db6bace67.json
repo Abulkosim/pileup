@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same carrier (DPD), TMS label failure, and multi-package shipments failing while a single-parcel sample works, matching T-053, T-062 and T-069 within the same days."},"usage":{"input_tokens":2747,"output_tokens":380,"cost_usd":0.00047510000000000006}}

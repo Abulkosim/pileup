@@ -1,0 +1,177 @@
+// Core types. No Forge imports, no Node imports: the Forge app imports this unchanged.
+
+export interface Requester {
+  name: string;
+  email: string;
+  org: string;
+}
+
+export interface Ticket {
+  id: string;
+  created: string; // ISO 8601 with offset
+  requester: Requester;
+  site: string;
+  channel: string;
+  summary: string;
+  description: string;
+}
+
+export const LANGS = ['fr', 'en', 'es', 'other'] as const;
+export type Lang = (typeof LANGS)[number];
+
+export const SYMPTOMS = [
+  'label_failure',
+  'order_blocked',
+  'order_not_imported',
+  'order_status_wrong',
+  'tracking_not_updating',
+  'stock_mismatch',
+  'notification_missing',
+  'printing_failure',
+  'access_problem',
+  'pickup_missed',
+  'billing_question',
+  'how_to',
+  'feature_request',
+  'parcel_damaged_lost',
+  'address_issue',
+  'other',
+] as const;
+export type Symptom = (typeof SYMPTOMS)[number];
+
+export const CARRIERS = [
+  'Colissimo',
+  'Chronopost',
+  'GLS',
+  'DPD',
+  'Colis Privé',
+  'Mondial Relay',
+  'UPS',
+  'DHL Express',
+  'Asendia',
+  'Correos Express',
+  'other',
+] as const;
+export type Carrier = (typeof CARRIERS)[number];
+
+export const SYSTEMS = ['shopify', 'prestashop', 'woocommerce', 'wms', 'tms', 'email', 'printer', 'other'] as const;
+export type System = (typeof SYSTEMS)[number];
+
+export const SCOPES = ['single_order', 'several_orders', 'all_orders', 'unknown'] as const;
+export type Scope = (typeof SCOPES)[number];
+
+export const CANONICAL_ERRORS = [
+  'http_5xx',
+  'timeout',
+  'auth_failed',
+  'eori_missing',
+  'phone_format_invalid',
+  'label_limit_exceeded',
+  'address_invalid',
+  'disk_full',
+  'db_access_denied',
+  'payment_status_blocked',
+  'orders_not_received',
+  'tracking_stale',
+  'stock_sync_failed',
+  'email_not_sent',
+  'printer_offline',
+] as const;
+
+export interface Signature {
+  lang: Lang;
+  gist_en: string;
+  symptom: Symptom;
+  carrier: Carrier | null;
+  carrier_country: string | null; // ISO2, upper case
+  system: System | null;
+  error_signature: string | null; // snake_case
+  error_text: string | null;
+  order_refs: string[];
+  sites: string[];
+  scope: Scope;
+  is_followup: boolean;
+  individual_cause_likely: boolean;
+}
+
+/** A ticket plus its signature. `needs_look` means extraction failed twice; such a ticket is never merged. */
+export interface SignedTicket {
+  ticket: Ticket;
+  signature: Signature | null;
+  needs_look: boolean;
+}
+
+// ---- LLM adapter ----
+
+export interface ToolDef {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>; // JSON schema of the arguments object
+}
+
+export interface LlmUsage {
+  input_tokens: number;
+  output_tokens: number;
+  /** Known only for the local CLI adapter. */
+  cost_usd?: number;
+}
+
+export interface LlmRequest {
+  system: string;
+  user: string;
+  tool: ToolDef;
+  model: string;
+}
+
+export interface Llm {
+  callTool<T>(req: LlmRequest): Promise<{ args: T; usage: LlmUsage }>;
+}
+
+// ---- Grouping ----
+
+export type SameCause = 'yes' | 'no' | 'unsure';
+
+export interface Adjudication {
+  same_cause: SameCause;
+  reason: string;
+}
+
+export interface ClusterCard {
+  shared: Partial<Record<DominantField, string>>;
+  size: number;
+  members: { id: string; created: string; org: string; site: string; gist: string; order_refs?: string[] }[];
+  /** The evidence that put the ticket in the ASK band, so the adjudicator knows what tied it in. */
+  asked_because?: string[];
+}
+
+export type DominantField = 'carrier' | 'error_signature' | 'symptom' | 'system' | 'carrier_country';
+
+export interface Candidate {
+  clusterId: string;
+  score: number;
+  vetoes: string[];
+  evidence: string[];
+  adjudication?: Adjudication;
+}
+
+export interface Decision {
+  ticketId: string;
+  joined: string | null; // cluster id joined, or null if a new cluster was opened
+  clusterId: string; // the cluster the ticket ended up in
+  why: string | null; // shown in the UI; null for a new cluster
+  candidates: Candidate[]; // top candidates, best first
+  needs_look: boolean;
+  /** Set when the engine refused a link on purpose, for the UI (for example an ambiguous follow-up). */
+  note?: string;
+}
+
+export interface Cluster {
+  id: string;
+  members: string[]; // ticket ids in arrival order
+  lastActivity: number; // epoch ms
+}
+
+export interface GroupingResult {
+  clusters: Cluster[];
+  decisions: Decision[];
+}

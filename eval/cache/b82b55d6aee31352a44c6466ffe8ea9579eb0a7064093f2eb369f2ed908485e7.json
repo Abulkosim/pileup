@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same Shopify order-import failure: paid orders missing from WMS since about 07:30 on Dec 1, matching the cluster's timing. No carrier or other conflicting sign."},"usage":{"input_tokens":3246,"output_tokens":335,"cost_usd":0.0005524}}

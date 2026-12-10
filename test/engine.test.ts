@@ -139,9 +139,10 @@ describe('groupTickets', () => {
 
   it('a ticket quoting an order already in a cluster joins it, even after the window', async () => {
     const out = { carrier: 'Colissimo' as const, error_signature: 'eori_missing', order_refs: ['FB-4902'] };
-    const a = tk(0, out);
+    // The same shop's own order number: it matches within that customer (#16 scopes merchant references).
+    const a = tk(0, out, { org: 'Brand F' });
     const b = tk(1, { carrier: 'Colissimo', error_signature: 'eori_missing' });
-    const vague = tk(90, { symptom: 'order_blocked', order_refs: ['fb 4902'] }); // 3 (ref) + 1? no: symptoms differ; 3 - decay 1 = 2
+    const vague = tk(90, { symptom: 'order_blocked', order_refs: ['fb 4902'] }, { org: 'Brand F' }); // 3 (ref) + 1? no: symptoms differ; 3 - decay 1 = 2
     const r = await groupTickets([a, b, vague], { params: { ...DEFAULT_PARAMS, ask: 2 }, adjudicate: async () => ({ same_cause: 'yes', reason: 'same order' }) });
     expect(clustersOf(r)).toEqual([[a.ticket.id, b.ticket.id, vague.ticket.id]]);
     expect(r.decisions[2]!.why).toMatch(/same order ref as T\d+/);

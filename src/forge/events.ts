@@ -28,7 +28,12 @@ export async function onIssueEvent(event: IssueEvent): Promise<void> {
     const items = event.changelog?.items ?? [];
     const keyChange = items.find((i) => (i.field ?? i.fieldId ?? '').toLowerCase() === 'key');
     const moved = keyChange || items.some((i) => (i.field ?? i.fieldId ?? '').toLowerCase() === 'project');
-    if (moved) await pushJob({ kind: 'forget', issueKey: keyChange?.fromString || issue.key, ...(issue.id ? { issueId: String(issue.id) } : {}) });
+    if (moved) {
+      await pushJob({ kind: 'forget', issueKey: keyChange?.fromString || issue.key, ...(issue.id ? { issueId: String(issue.id) } : {}) });
+      return;
+    }
+    // An edit of what Pileup stores (text, reporter): the stored copy is refreshed.
+    if (items.some((i) => ['summary', 'description', 'reporter'].includes((i.field ?? i.fieldId ?? '').toLowerCase()))) await pushJob({ kind: 'refresh', issueKey: issue.key });
     return;
   }
   // 'service_desk' is the documented project type for JSM. When the payload has no type, the consumer checks

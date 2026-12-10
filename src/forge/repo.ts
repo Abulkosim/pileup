@@ -128,6 +128,13 @@ export async function openJournals(projectKey: string): Promise<JournalHeader[]>
   return select<JournalHeader>("SELECT seq, parts FROM journal WHERE project_key = ? AND part = 0 AND state = 'open' ORDER BY seq", projectKey);
 }
 
+/** One part of a committed entry (parts are read one per request: each stays under the 4 MiB response limit). */
+export async function journalPart(projectKey: string, seq: number, part: number): Promise<string> {
+  const r = await select<{ payload: string }>('SELECT payload FROM journal WHERE project_key = ? AND seq = ? AND part = ?', projectKey, seq, part);
+  if (!r[0]) throw new Error(`journal ${projectKey}#${seq} is missing part ${part}`);
+  return r[0].payload;
+}
+
 /** The parts of a committed entry: exactly the `parts` its header names (a crash may have left stale extra parts). */
 export async function journalParts(projectKey: string, seq: number, parts: number): Promise<string[]> {
   const rows = await select<{ payload: string }>('SELECT payload FROM journal WHERE project_key = ? AND seq = ? AND part > 0 AND part <= ? ORDER BY part', projectKey, seq, parts);
@@ -233,6 +240,28 @@ export async function stuckIngests(projectKey: string, fromMs: number, toMs: num
   );
 }
 
+/** Rows stored before issue ids were kept (upgrade backfill). */
+export async function ticketsWithoutIssueId(limit: number): Promise<{ issue_key: string }[]> {
+  return select(`SELECT issue_key FROM tickets WHERE issue_id IS NULL ORDER BY ingested_ms LIMIT ${Math.floor(limit)}`);
+}
+
+export async function setIssueId(issueKey: string, issueId: string): Promise<void> {
+  await exec('UPDATE tickets SET issue_id = ? WHERE issue_key = ?', issueId, issueKey);
+}
+
+/** A request edited in Jira: its stored text and requester follow (the signature, and so the grouping, stays). */
+export async function refreshTicket(issueKey: string, f: { summary: string; description: string; requester_name: string; requester_email: string; requester_account: string | null }): Promise<void> {
+  await exec(
+    'UPDATE tickets SET summary = ?, description = ?, requester_name = ?, requester_email = ?, requester_account = ? WHERE issue_key = ?',
+    f.summary,
+    f.description,
+    f.requester_name,
+    f.requester_email,
+    f.requester_account,
+    issueKey,
+  );
+}
+
 export async function noteIngestTry(issueKey: string): Promise<void> {
   await exec('UPDATE tickets SET ingest_tries = ingest_tries + 1 WHERE issue_key = ?', issueKey);
 }
@@ -258,7 +287,8 @@ export function forgetTicketStmts(issueKey: string): Stmt[] {
     { q: 'DELETE FROM tickets WHERE issue_key = ?', p: [issueKey] },
     { q: 'DELETE FROM signatures WHERE issue_key = ?', p: [issueKey] },
     { q: 'DELETE FROM verifs WHERE issue_key = ?', p: [issueKey] },
-    { q: "UPDATE updates SET state = 'cancelled', error = 'request deleted or moved' WHERE issue_key = ? AND state = 'pending'", p: [issueKey] },
+    { q: 'DELETE FROM replies WHERE issue_key = ?', p: [issueKey] },
+    { q: "UPDATE updates SET state = 'cancelled', error = 'request deleted or moved' WHERE issue_key = ? AND (state = 'pending' OR (state = 'posting' AND post_started_ms IS NULL))", p: [issueKey] },
   ];
 }
 
@@ -361,6 +391,15 @@ export async function setIncidentKeyOwned(projectKey: string, id: string, owner:
   );
 }
 
+/** Marks a create as in flight before the POST, so a crash after it leaves a create to search for, not to repeat. */
+export async function markIncidentCreating(projectKey: string, id: string, owner: string, ms: number): Promise<boolean> {
+  return (await exec('UPDATE clusters SET incident_ambiguous_ms = ? WHERE project_key = ? AND cluster_id = ? AND incident_owner = ?', ms, projectKey, id, owner)) === 1;
+}
+
+export async function clearIncidentIntent(projectKey: string, id: string): Promise<void> {
+  await exec('UPDATE clusters SET incident_ambiguous_ms = NULL WHERE project_key = ? AND cluster_id = ? AND incident_key IS NULL', projectKey, id);
+}
+
 /** Releases the claim; `ambiguousMs` records a create whose outcome is unknown (searched for before any retry). */
 export async function releaseIncident(projectKey: string, id: string, owner: string, ambiguousMs: number | null): Promise<void> {
   await exec(
@@ -408,7 +447,8 @@ export const deleteMembershipStmt = (issueKey: string): Stmt => ({ q: 'DELETE FR
  */
 export function leftPileStmts(issueKey: string, clusterId: string): Stmt[] {
   return [
-    { q: "UPDATE updates SET state = 'cancelled', error = 'left the pile' WHERE issue_key = ? AND cluster_id = ? AND state = 'pending'", p: [issueKey, clusterId] },
+    // Pending, or claimed but not yet posting: a sender that has not started its POST finds the row cancelled.
+    { q: "UPDATE updates SET state = 'cancelled', error = 'left the pile' WHERE issue_key = ? AND cluster_id = ? AND (state = 'pending' OR (state = 'posting' AND post_started_ms IS NULL))", p: [issueKey, clusterId] },
     { q: 'DELETE FROM verifs WHERE issue_key = ? AND cluster_id = ?', p: [issueKey, clusterId] },
   ];
 }
@@ -551,6 +591,12 @@ export interface PlanRow {
   incident_key: string | null;
   created_ms: number;
   updated_ms: number;
+  /** JSON Record<issueKey, 'linked' | 'left' | error text>: each link's outcome, so a failure is final, not retried forever. */
+  link_results?: string | null;
+}
+
+export async function setLinkResults(sendId: string, results: Record<string, string>): Promise<void> {
+  await exec('UPDATE send_plans SET link_results = ? WHERE send_id = ?', JSON.stringify(results), sendId);
 }
 
 /** The plan is one row, so it exists whole or not at all. Never overwritten. */
@@ -589,7 +635,11 @@ export async function setPlanState(sendId: string, state: PlanState, ms: number,
   );
 }
 
-export type DeliveryState = 'pending' | 'posting' | 'posted' | 'cancelled' | 'failed';
+/**
+ * unknown: a POST may have reached Jira and could not be confirmed either way. Terminal, and it counts as told for
+ * later updates, so no replacement message goes to that requester; an agent checks the request.
+ */
+export type DeliveryState = 'pending' | 'posting' | 'posted' | 'cancelled' | 'failed' | 'unknown';
 
 export interface UpdateRow {
   update_id: string;
@@ -658,12 +708,12 @@ export async function insertDeliveryIfAbsent(r: Omit<UpdateRow, 'owner' | 'lease
 }
 
 /**
- * Claims a delivery for one owner until `leaseUntil`: a pending row, or a posting row whose lease ran out (its owner
- * died). Only while the request is still a member of the pile the update is about. Exactly one caller wins.
+ * Claims a delivery for one owner until `leaseUntil`: a pending row of a request still in the pile, or any posting
+ * row whose lease ran out (its owner died; the new owner reconciles it, member or not). Exactly one caller wins.
  */
 export async function claimDelivery(updateId: string, issueKey: string, owner: string, nowMs: number, leaseUntil: number): Promise<boolean> {
   const n = await exec(
-    "UPDATE updates SET state = 'posting', owner = ?, lease_until = ?, attempts = attempts + 1 WHERE update_id = ? AND issue_key = ? AND (state = 'pending' OR (state = 'posting' AND (lease_until IS NULL OR lease_until < ?))) AND EXISTS (SELECT 1 FROM memberships m WHERE m.issue_key = updates.issue_key AND m.cluster_id = updates.cluster_id)",
+    "UPDATE updates SET state = 'posting', owner = ?, lease_until = ?, attempts = attempts + 1 WHERE update_id = ? AND issue_key = ? AND ((state = 'pending' AND EXISTS (SELECT 1 FROM memberships m WHERE m.issue_key = updates.issue_key AND m.cluster_id = updates.cluster_id)) OR (state = 'posting' AND (lease_until IS NULL OR lease_until < ?)))",
     owner,
     leaseUntil,
     updateId,
@@ -673,9 +723,29 @@ export async function claimDelivery(updateId: string, issueKey: string, owner: s
   return n === 1;
 }
 
-/** Records that a POST is about to go out, fenced by the owner. After this, a retry must search before posting. */
-export async function markPostStarted(updateId: string, issueKey: string, owner: string, ms: number): Promise<boolean> {
-  return (await exec('UPDATE updates SET post_started_ms = COALESCE(post_started_ms, ?) WHERE update_id = ? AND issue_key = ? AND owner = ?', ms, updateId, issueKey, owner)) === 1;
+/**
+ * The one step that lets a POST go out: fenced by the owner, the row still `posting` (a pull-out cancels it), and the
+ * request still in the pile, all in one statement, so a removal either wins (no POST) or loses (the POST is in
+ * flight, and the pull-out reports it). The lease is renewed, so the row always changes (MySQL counts changed rows).
+ * After this, a retry must search before posting.
+ */
+export async function markPostStarted(updateId: string, issueKey: string, owner: string, ms: number, leaseUntil: number): Promise<boolean> {
+  return (
+    (await exec(
+      "UPDATE updates SET post_started_ms = COALESCE(post_started_ms, ?), lease_until = ? WHERE update_id = ? AND issue_key = ? AND owner = ? AND state = 'posting' AND EXISTS (SELECT 1 FROM memberships m WHERE m.issue_key = updates.issue_key AND m.cluster_id = updates.cluster_id)",
+      ms,
+      leaseUntil,
+      updateId,
+      issueKey,
+      owner,
+    )) === 1
+  );
+}
+
+/** Requests whose POST is in flight for a pile (pull-out reports these: their update may still arrive). */
+export async function inFlight(issueKey: string, clusterId: string): Promise<number> {
+  const r = await select<{ n: number }>("SELECT COUNT(*) AS n FROM updates WHERE issue_key = ? AND cluster_id = ? AND state = 'posting' AND post_started_ms IS NOT NULL", issueKey, clusterId);
+  return Number(r[0]?.n ?? 0);
 }
 
 export async function markPosted(updateId: string, issueKey: string, owner: string, commentId: string, ms: number): Promise<boolean> {
@@ -692,7 +762,7 @@ export async function markPosted(updateId: string, issueKey: string, owner: stri
 }
 
 /** Ends a delivery without posting (cancelled: no longer wanted; failed: cannot be done or confirmed). */
-export async function endDelivery(updateId: string, issueKey: string, owner: string, state: 'cancelled' | 'failed', error: string): Promise<void> {
+export async function endDelivery(updateId: string, issueKey: string, owner: string, state: 'cancelled' | 'failed' | 'unknown', error: string): Promise<void> {
   await exec("UPDATE updates SET state = ?, error = ?, owner = NULL, lease_until = NULL WHERE update_id = ? AND issue_key = ? AND owner = ? AND state = 'posting'", state, error.slice(0, 500), updateId, issueKey, owner);
 }
 
@@ -701,7 +771,7 @@ export async function releaseDelivery(updateId: string, issueKey: string, owner:
   await exec("UPDATE updates SET lease_until = 0, owner = NULL, error = ? WHERE update_id = ? AND issue_key = ? AND owner = ? AND state = 'posting'", error.slice(0, 500), updateId, issueKey, owner);
 }
 
-/** Pending deliveries of a request in a pile that were never claimed (used when the claim failed on membership). */
+/** A pending delivery of a request that left the pile (its claim failed on membership): cancelled. */
 export async function cancelIfNotMember(updateId: string, issueKey: string): Promise<void> {
   await exec(
     "UPDATE updates SET state = 'cancelled', error = 'left the pile' WHERE update_id = ? AND issue_key = ? AND state = 'pending' AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.issue_key = updates.issue_key AND m.cluster_id = updates.cluster_id)",
@@ -729,6 +799,10 @@ export async function verifsOfClusters(projectKey: string, ids: string[]): Promi
 }
 
 // ---------------------------------------------------------------- kv
+
+export async function verifOf(projectKey: string, clusterId: string, issueKey: string): Promise<VerifRow | undefined> {
+  return (await select<VerifRow>('SELECT * FROM verifs WHERE project_key = ? AND cluster_id = ? AND issue_key = ?', projectKey, clusterId, issueKey))[0];
+}
 
 export async function getKv(k: string): Promise<string | null> {
   return (await select<{ v: string }>('SELECT v FROM kv WHERE k = ?', k))[0]?.v ?? null;

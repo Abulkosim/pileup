@@ -95,7 +95,8 @@ async function validIncident(projectKey: string, key: string): Promise<string | 
   if (!i) return `${key} does not exist, or you cannot open it.`;
   if (i.projectKey !== projectKey) return `${key} is in ${i.projectKey}; the incident must be in ${projectKey}.`;
   if (i.issueType.subtask || !jira.INCIDENT_TYPES.some((t) => t.toLowerCase() === i.issueType.name.toLowerCase())) return `${key} is a ${i.issueType.name || 'issue'}; name an Incident, Problem or Task.`;
-  if (await repo.getTicket(key)) return `${key} is a customer request, not an incident.`;
+  // Asked of JSM, not of Pileup's copy: a request created a moment ago is not stored yet.
+  if ((await repo.getTicket(key)) || (await jira.isCustomerRequest(key))) return `${key} is a customer request, not an incident.`;
   if (!(await jira.permittedIssues([i.id], ['LINK_ISSUES'])).has(i.id)) return `You cannot link issues to ${key}.`;
   return null;
 }
@@ -145,8 +146,8 @@ export async function fold({ payload, context }: Request<{ pileId: string; incid
   });
 }
 
-export async function pullOut({ payload, context }: Request<{ pileId: string; requestId: string }>): Promise<ActionResult<{ decisionId: string }>> {
-  return guarded<{ decisionId: string }>(context, async ({ projectKey, accountId }) => {
+export async function pullOut({ payload, context }: Request<{ pileId: string; requestId: string }>): Promise<ActionResult<{ decisionId: string; updateInFlight?: boolean }>> {
+  return guarded<{ decisionId: string; updateInFlight?: boolean }>(context, async ({ projectKey, accountId }) => {
     const { pileId, requestId } = payload ?? ({} as { pileId: string; requestId: string });
     if (!CLUSTER.test(String(pileId)) || !KEY.test(String(requestId))) return { ok: false, error: 'bad pile or request id' };
     if (!(await canSeeRequest(projectKey, requestId))) return { ok: false, error: `${requestId} is not in ${pileId}` };
@@ -164,7 +165,8 @@ export async function pullOut({ payload, context }: Request<{ pileId: string; re
         if (r?.status !== 'applied') return { ok: false, error: r?.detail ?? 'could not pull it out' };
         const to = e.state.clusters.find((c) => c.members.some((m) => m.ticket.id === requestId))!.id;
         const decisionId = randomUUID();
-        // The membership change cancels the request's unsent deliveries for this pile (state.ts, leftPileStmts).
+        // The membership change cancels the request's unsent deliveries for this pile (state.ts, leftPileStmts). A
+        // delivery whose POST already started cannot be stopped; the response says so.
         await commit(
           projectKey,
           e,
@@ -183,7 +185,8 @@ export async function pullOut({ payload, context }: Request<{ pileId: string; re
           ],
           t,
         );
-        return { ok: true, decisionId };
+        const inFlight = await repo.inFlight(requestId, pileId);
+        return { ok: true, decisionId, ...(inFlight ? { updateInFlight: true } : {}) };
       },
       LOCK_WAIT,
     );
@@ -266,7 +269,7 @@ export async function getSendStatus({ payload, context }: Request<{ sendId: stri
   return guarded(context, async ({ projectKey }) => {
     const sendId = String(payload?.sendId ?? '');
     if (!sendId.startsWith(`${projectKey}:`)) return { ok: false, error: 'unknown send' };
-    return (await sendStatus(sendId, callerVisibility)) ?? { ok: false, error: 'unknown send' };
+    return (await sendStatus(sendId, callerVisibility, async (k) => (await jira.issueAsUser(k)) !== null)) ?? { ok: false, error: 'unknown send' };
   }) as Promise<SendStatusView | { ok: false; error: string }>;
 }
 
@@ -310,7 +313,11 @@ export async function clearPile({ payload, context }: Request<{ pileId: string }
         const members = all.members.get(pileId) ?? [];
         const done = all.verified.get(pileId) ?? new Set<string>();
         const waiting = members.filter((k) => !done.has(k));
-        if (waiting.length) return { ok: false, error: `${waiting.length} of ${members.length} requests are not verified yet. Verify each request before clearing the incident.` };
+        if (waiting.length) {
+          // Counts across all members are shown only to someone who can see all of them.
+          const whole = (mine.members.get(pileId)?.length ?? 0) === members.length;
+          return { ok: false, error: whole ? `${waiting.length} of ${members.length} requests are not verified yet. Verify each request before clearing the incident.` : 'Not every request in this incident is verified yet.' };
+        }
         const sending = (await repo.plansOfCluster(projectKey, pileId)).filter((p) => p.state === 'queued' || p.state === 'sending');
         if (sending.length) return { ok: false, error: `Update ${sending[0]!.n} is still being sent.` };
         await commit(projectKey, null, [repo.setClearedStmt(projectKey, pileId, t)], t);
@@ -349,42 +356,62 @@ export async function getRequestPile({ payload, context }: Request<{ issueKey: s
 }
 
 /** Every request a proposal names or would move, so it is shown only to someone who may open all of them. */
+/** Every request a proposal names or would move, so it is shown only to someone who may open all of them. */
 async function proposalKeys(projectKey: string, p: Proposal): Promise<string[]> {
   const clusters = [...p.cluster_ids, ...(p.to_cluster ? [p.to_cluster] : [])];
   const members = clusters.length ? await repo.membershipsOfClusters(projectKey, clusters) : [];
   return [...new Set([...p.ticket_ids, ...p.evidence_ids, ...members.map((m) => m.issue_key)])];
 }
 
-async function visibleProposal(projectKey: string, row: repo.ProposalRow): Promise<boolean> {
-  const keys = await proposalKeys(projectKey, JSON.parse(row.payload) as Proposal);
-  if (!keys.length) return true;
-  const rows = await repo.ticketsByKeys(keys, 1);
-  if (rows.length !== keys.length) return false;
-  const ok = await permittedKeys(rows);
-  return keys.every((k) => ok.has(k));
+/** The proposals (of these rows) whose every request the caller may open, with one batched permission check. */
+async function visibleProposals(projectKey: string, rows: repo.ProposalRow[]): Promise<repo.ProposalRow[]> {
+  const keysOf = new Map<string, string[]>();
+  for (const r of rows) keysOf.set(r.id, await proposalKeys(projectKey, JSON.parse(r.payload) as Proposal));
+  const all = [...new Set([...keysOf.values()].flat())];
+  const stored = all.length ? await repo.ticketsByKeys(all, 1) : [];
+  const ok = await permittedKeys(stored);
+  return rows.filter((r) => keysOf.get(r.id)!.every((k) => ok.has(k)));
+}
+
+/**
+ * What a proposal does, in the code's words. The model's own reason is not shown: it is free text written from the
+ * whole review window and may describe requests the agent cannot open.
+ */
+export function describeProposal(p: Proposal, source: 'reconcile' | 'rovo'): string {
+  const ids = (xs: string[]) => xs.join(', ');
+  const what =
+    p.op === 'merge'
+      ? `Merge piles ${ids(p.cluster_ids)} into one`
+      : p.op === 'move'
+        ? `Move ${ids(p.ticket_ids)} into pile ${p.to_cluster}`
+        : p.op === 'split'
+          ? `Take ${ids(p.ticket_ids)} out of ${p.ticket_ids.length > 1 ? 'their piles' : 'its pile'}, each on its own`
+          : `Group ${ids(p.ticket_ids)} in a new pile`;
+  return source === 'rovo' ? `${what} (asked in Rovo)` : what;
 }
 
 export async function listProposals({ context }: Request<Record<string, never>>): Promise<PendingProposalView[]> {
   const { projectKey } = await verifiedAgent(context);
   await ensureSchema();
-  const out: PendingProposalView[] = [];
-  for (const r of await repo.proposalsByStatus(projectKey, 'pending')) {
-    if (!(await visibleProposal(projectKey, r))) continue;
-    const p = JSON.parse(r.payload) as { reason: string; ticket_ids: string[]; cluster_ids: string[]; to_cluster: string | null };
-    out.push({
+  return (await visibleProposals(projectKey, await repo.proposalsByStatus(projectKey, 'pending'))).map((r) => {
+    const p = JSON.parse(r.payload) as Proposal;
+    return {
       id: r.id,
       pass: Number(r.pass),
       source: r.source,
       op: r.op,
-      reason: p.reason,
+      reason: describeProposal(p, r.source),
       ticketIds: p.ticket_ids,
       clusterIds: p.cluster_ids,
       toCluster: p.to_cluster,
       warnings: JSON.parse(r.warnings) as string[],
       createdAt: new Date(Number(r.created_ms)).toISOString(),
-    });
-  }
-  return out;
+    };
+  });
+}
+
+async function visibleProposal(projectKey: string, row: repo.ProposalRow): Promise<boolean> {
+  return (await visibleProposals(projectKey, [row])).length === 1;
 }
 
 export async function acceptProposal({ payload, context }: Request<{ proposalId: string }>): Promise<ActionResult<{ status: string }>> {
@@ -448,6 +475,7 @@ export async function getRequestStatus({ context }: Request<Record<string, never
   }
 }
 
+const DEDUPE_MS = 10 * 60_000;
 const ANSWER_TEXT = { moving: 'My orders are moving again.', blocked: 'My orders are still blocked.' } as const;
 
 /**
@@ -466,20 +494,30 @@ export async function answerRequestStatus({ payload, context }: Request<{ answer
     await ensureSchema();
     const row = await repo.getTicket(key);
     if (!row || row.requester_account !== accountId) return { ok: false, error: 'Only the person who raised this request can answer for it.' };
-    const recorded = await withEngineLock(
+    // One answer at a time per project (the engine lock): the comment is posted, then the verification recorded, so
+    // the recorded answer is always the last one posted. The same answer again within DEDUPE_MS is a retry of a lost
+    // response: it is not posted twice.
+    const { recorded, posted } = await withEngineLock(
       row.project_key,
       async () => {
+        const t = now();
         const m = await repo.membershipOf(key);
         const c = m ? await repo.getCluster(row.project_key, m.cluster_id) : undefined;
-        if (!m || !c || c.folded_ms === null) return false;
-        const t = now();
-        await commit(row.project_key, null, [repo.putVerifStmt({ project_key: row.project_key, cluster_id: m.cluster_id, issue_key: key, verified: answer === 'moving' ? 1 : 0, actor_id: accountId, at_ms: t, source: 'customer' })], t);
-        return true;
+        const inIncident = !!m && !!c && c.folded_ms !== null;
+        const prev = inIncident ? await repo.verifOf(row.project_key, m!.cluster_id, key) : undefined;
+        const want = answer === 'moving' ? 1 : 0;
+        if (prev && prev.source === 'customer' && Number(prev.verified) === want && t - Number(prev.at_ms) < DEDUPE_MS) return { recorded: true, posted: true };
+        const text = typeof payload?.comment === 'string' && payload.comment.trim() ? payload.comment.trim().slice(0, 2000) : ANSWER_TEXT[answer];
+        const posted = await jira.postCommentAsUser(key, text).catch(() => false);
+        if (!inIncident) return { recorded: false, posted };
+        const stmts = [repo.putVerifStmt({ project_key: row.project_key, cluster_id: m!.cluster_id, issue_key: key, verified: want, actor_id: accountId, at_ms: t, source: 'customer' })];
+        // "Still blocked" reopens a cleared incident: it is not done for this customer.
+        if (!want && c!.cleared_ms !== null && c!.cleared_ms !== undefined) stmts.push(repo.setClearedStmt(row.project_key, m!.cluster_id, null));
+        await commit(row.project_key, null, stmts, t);
+        return { recorded: true, posted };
       },
       LOCK_WAIT,
     );
-    const text = typeof payload?.comment === 'string' && payload.comment.trim() ? payload.comment.trim().slice(0, 2000) : ANSWER_TEXT[answer];
-    const posted = await jira.postCommentAsUser(key, text).catch(() => false);
     return { ok: true, recorded, posted };
   } catch (e) {
     return fail(e);

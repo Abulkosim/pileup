@@ -19,14 +19,14 @@
   "decayMax": 1,
   "maxAdjudications": 2
  },
- "elapsedMs": 484921,
+ "elapsedMs": 120869,
  "cost": {
-  "freshCalls": 269,
-  "cachedCalls": 0,
-  "freshCostUsd": 1.00416004,
-  "totalCostUsd": 1.00416004,
-  "inputTokens": 1086299,
-  "outputTokens": 197198,
+  "freshCalls": 25,
+  "cachedCalls": 244,
+  "freshCostUsd": 0.8508009,
+  "totalCostUsd": 1.0090480399999997,
+  "inputTokens": 1085949,
+  "outputTokens": 196794,
   "failedCostUsd": 0
  },
  "variant": "normal",
@@ -356,19 +356,19 @@
    "T-173"
   ],
   [
+   "T-110",
+   "T-119",
+   "T-123",
+   "T-131",
+   "T-135"
+  ],
+  [
    "T-107",
    "T-117",
    "T-134",
    "T-145",
    "T-151",
    "T-187"
-  ],
-  [
-   "T-110",
-   "T-119",
-   "T-123",
-   "T-131",
-   "T-135"
   ],
   [
    "T-147",
@@ -1025,7 +1025,7 @@
     {
      "pass": 2,
      "op": "move",
-     "reason": "Same order import blockage: after a pickup at a retired counter, paid shop orders stop reaching the WMS.",
+     "reason": "Same order import blockage: paid web orders stop reaching the WMS right after a pickup order for a retired shop counter.",
      "from": "C13",
      "to": "C6"
     }
@@ -1475,7 +1475,7 @@
     {
      "pass": 2,
      "op": "merge",
-     "reason": "Same stale Mondial Relay pickup point list: two sites can still select lockers that have already been removed.",
+     "reason": "Same Mondial Relay pickup point list problem: checkout still offers lockers that have been removed, at two different customers.",
      "from": "C18",
      "to": "C9"
     }
@@ -2884,7 +2884,7 @@
     {
      "pass": 4,
      "op": "move",
-     "reason": "34 kg press to Germany rejected instantly, like the other overweight GLS parcels (32 kg and up), not the slow label timeout; the small parcels are reported separately in T-049.",
+     "reason": "This is the 34 kg press refused instantly, an overweight GLS Germany parcel like the others over about 32 kg, not the 4 December timeouts on small parcels (reported separately in T-049).",
      "from": "C31",
      "to": "C1"
     }
@@ -3360,7 +3360,7 @@
    "ticketId": "T-050",
    "joined": "C31",
    "clusterId": "C31",
-   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.99; adjudicated: GLS Germany label generation hangs in the TMS, matching the cluster's carrier, country, system and label-failure pattern, with no sign of a different cause.",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.99; adjudicated: Same GLS Germany TMS label failure: the GLS step hangs (\"please wait\") with no concrete sign of a different cause, matching the cluster's pattern.",
    "candidates": [
     {
      "clusterId": "C31",
@@ -3374,7 +3374,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "GLS Germany label generation hangs in the TMS, matching the cluster's carrier, country, system and label-failure pattern, with no sign of a different cause."
+      "reason": "Same GLS Germany TMS label failure: the GLS step hangs (\"please wait\") with no concrete sign of a different cause, matching the cluster's pattern."
      }
     },
     {
@@ -3491,7 +3491,7 @@
    "ticketId": "T-052",
    "joined": "C31",
    "clusterId": "C31",
-   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.98; adjudicated: Same GLS Germany label failure in the TMS on the same day; Italy printing fine matches the cluster's DE-only pattern. No sign of a different cause.",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.98; adjudicated: Same GLS Germany label-generation failure in the TMS, with Italy unaffected as in the cluster. Letter packs are a parcel type, not a different cause.",
    "candidates": [
     {
      "clusterId": "C31",
@@ -3505,7 +3505,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same GLS Germany label failure in the TMS on the same day; Italy printing fine matches the cluster's DE-only pattern. No sign of a different cause."
+      "reason": "Same GLS Germany label-generation failure in the TMS, with Italy unaffected as in the cluster. Letter packs are a parcel type, not a different cause."
      }
     },
     {
@@ -3611,7 +3611,7 @@
     {
      "pass": 4,
      "op": "move",
-     "reason": "Follow-up from the same requester: DE-Q402 has the same problem as their first email about DE-Q401, where GLS Germany labels hang and never print.",
+     "reason": "Follow-up from the same customer: DE-Q402 has the same problem as their first email about DE-Q401, where GLS Germany labels hang and never print.",
      "from": "C35",
      "to": "C31"
     }
@@ -3691,7 +3691,7 @@
    "ticketId": "T-055",
    "joined": "C31",
    "clusterId": "C31",
-   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.96; adjudicated: Same GLS Germany TMS label-generation hang: spinner never resolves, no tracking number issued, including a single light parcel, matching the cluster.",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.96; adjudicated: Same GLS Germany TMS label-generation hang (spinner, no tracking number, Germany lane) as the cluster; no sign of a different cause.",
    "candidates": [
     {
      "clusterId": "C31",
@@ -3705,7 +3705,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same GLS Germany TMS label-generation hang: spinner never resolves, no tracking number issued, including a single light parcel, matching the cluster."
+      "reason": "Same GLS Germany TMS label-generation hang (spinner, no tracking number, Germany lane) as the cluster; no sign of a different cause."
      }
     },
     {
@@ -3816,7 +3816,7 @@
    "ticketId": "T-057",
    "joined": "C31",
    "clusterId": "C31",
-   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.98; adjudicated: Same org and site as T-052. GLS Germany label generation hangs about a minute, returns the button, and produces no PDF. Matches the cluster pattern.",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.98; adjudicated: Same org and site as T-052: GLS Germany TMS label generation hangs, button returns, no PDF. Retrying from the office rules out a local workstation cause.",
    "candidates": [
     {
      "clusterId": "C31",
@@ -3830,7 +3830,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same org and site as T-052. GLS Germany label generation hangs about a minute, returns the button, and produces no PDF. Matches the cluster pattern."
+      "reason": "Same org and site as T-052: GLS Germany TMS label generation hangs, button returns, no PDF. Retrying from the office rules out a local workstation cause."
      }
     },
     {
@@ -4073,7 +4073,7 @@
   {
    "ticketId": "T-061",
    "joined": "C22",
-   "clusterId": "C44",
+   "clusterId": "C53",
    "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US, follow-up from same requester or org; score 5.68",
    "candidates": [
     {
@@ -4148,9 +4148,16 @@
     {
      "pass": 5,
      "op": "split",
-     "reason": "The sender customs number now prints; this label is blocked by a missing tariff code on one item, a product data fix for this customer only.",
+     "reason": "The sender customs number now prints; this label is held by one item with no tariff code, not the missing sender customs number.",
      "from": "C22",
      "to": "C44"
+    },
+    {
+     "pass": 6,
+     "op": "new_cluster",
+     "reason": "Colissimo US DDP: an item inside a kit has no customs tariff code, although the sender customs number prints. This differs from the blank sender customs number incident.",
+     "from": "C44",
+     "to": "C53"
     }
    ]
   },
@@ -4413,7 +4420,7 @@
     {
      "pass": 5,
      "op": "move",
-     "reason": "GLS Germany instantly rejects a 31.7 kg parcel, which matches the heavy-parcel refusals, not the slow timeouts on small parcels.",
+     "reason": "A 31.7 kg parcel to Germany is rejected instantly: this is the GLS heavy-parcel refusal, not the slow label timeout on small parcels.",
      "from": "C31",
      "to": "C1"
     }
@@ -4598,7 +4605,7 @@
     {
      "pass": 5,
      "op": "move",
-     "reason": "These are follow-ups on German GLS orders still waiting for labels (DE order numbers, German cage), not the shop order import failure.",
+     "reason": "Follow-ups about German orders still waiting since the GLS Germany label timeouts, not the shop order import blocked by the retired pickup counter.",
      "from": "C6",
      "to": "C31"
     }
@@ -4676,7 +4683,7 @@
    "ticketId": "T-070",
    "joined": "C31",
    "clusterId": "C31",
-   "why": "shared: carrier=GLS, system=tms, carrier_country=DE; score 3.98; adjudicated: Same org and site as T-039/T-053, GLS Germany in the TMS, long wait then retry: the same label-generation failure. \"Order blocked\" fits a label failure.",
+   "why": "shared: carrier=GLS, system=tms, carrier_country=DE; score 3.98; adjudicated: Same org and site as T-039 and T-053, same GLS Germany TMS label failure: long wait, then the button returns. Nothing points to a different cause.",
    "candidates": [
     {
      "clusterId": "C31",
@@ -4689,7 +4696,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same org and site as T-039/T-053, GLS Germany in the TMS, long wait then retry: the same label-generation failure. \"Order blocked\" fits a label failure."
+      "reason": "Same org and site as T-039 and T-053, same GLS Germany TMS label failure: long wait, then the button returns. Nothing points to a different cause."
      }
     },
     {
@@ -4809,7 +4816,7 @@
    "ticketId": "T-072",
    "joined": "C31",
    "clusterId": "C31",
-   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.98; adjudicated: Same GLS Germany label-generation failure in the TMS: the wait then dropout matches the cluster, and Bracken Dial already reported it in T-047.",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.98; adjudicated: Same GLS Germany TMS label-generation hang seen in T-047 from the same org and site; the ticket shows no different carrier, country, or cause.",
    "candidates": [
     {
      "clusterId": "C31",
@@ -4823,7 +4830,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same GLS Germany label-generation failure in the TMS: the wait then dropout matches the cluster, and Bracken Dial already reported it in T-047."
+      "reason": "Same GLS Germany TMS label-generation hang seen in T-047 from the same org and site; the ticket shows no different carrier, country, or cause."
      }
     },
     {
@@ -5048,7 +5055,7 @@
     {
      "pass": 5,
      "op": "move",
-     "reason": "These are follow-ups on German GLS orders still waiting for labels (DE order numbers, German cage), not the shop order import failure.",
+     "reason": "Follow-ups about German orders still waiting since the GLS Germany label timeouts, not the shop order import blocked by the retired pickup counter.",
      "from": "C6",
      "to": "C31"
     }
@@ -5058,7 +5065,7 @@
    "ticketId": "T-076",
    "joined": "C31",
    "clusterId": "C31",
-   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.96; adjudicated: Same org and site as T-055: GLS Germany label generation stalls with no tracking, while Spanish addresses work. Matches the cluster's carrier, country, system and failure type.",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.96; adjudicated: Same org and site as T-055, with GLS Germany label failure in the TMS. Spanish addresses work, and the ticket shows no sign of a different cause.",
    "candidates": [
     {
      "clusterId": "C31",
@@ -5072,7 +5079,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same org and site as T-055: GLS Germany label generation stalls with no tracking, while Spanish addresses work. Matches the cluster's carrier, country, system and failure type."
+      "reason": "Same org and site as T-055, with GLS Germany label failure in the TMS. Spanish addresses work, and the ticket shows no sign of a different cause."
      }
     },
     {
@@ -5193,7 +5200,7 @@
    "ticketId": "T-078",
    "joined": "C31",
    "clusterId": "C31",
-   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.97; adjudicated: Same org and site as earlier GLS Germany label-hang tickets (T-043, T-062), same TMS label failure, and no sign of a different cause.",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.97; adjudicated: Same org and site as earlier GLS Germany label-hang tickets (T-043, T-062), same TMS label failure, no sign of a different cause.",
    "candidates": [
     {
      "clusterId": "C31",
@@ -5207,7 +5214,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same org and site as earlier GLS Germany label-hang tickets (T-043, T-062), same TMS label failure, and no sign of a different cause."
+      "reason": "Same org and site as earlier GLS Germany label-hang tickets (T-043, T-062), same TMS label failure, no sign of a different cause."
      }
     },
     {
@@ -5391,7 +5398,7 @@
     {
      "pass": 5,
      "op": "move",
-     "reason": "These are follow-ups on German GLS orders still waiting for labels (DE order numbers, German cage), not the shop order import failure.",
+     "reason": "Follow-ups about German orders still waiting since the GLS Germany label timeouts, not the shop order import blocked by the retired pickup counter.",
      "from": "C6",
      "to": "C31"
     }
@@ -5428,16 +5435,6 @@
      ]
     },
     {
-     "clusterId": "C6",
-     "score": 3.84,
-     "vetoes": [
-      "symptom families disjoint (label_failure vs order_not_imported)"
-     ],
-     "evidence": [
-      "follow-up from same requester or org"
-     ]
-    },
-    {
      "clusterId": "C42",
      "score": 3.79,
      "vetoes": [],
@@ -5451,6 +5448,19 @@
      "vetoes": [],
      "evidence": [
       "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 3.36,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "carrier_country=DE"
      ]
     }
    ],
@@ -5474,7 +5484,7 @@
      ],
      "adjudication": {
       "same_cause": "no",
-      "reason": "The cluster is a GLS Germany label timeout/unavailable after a wait. This ticket fails immediately only when weight rises to 31.8 kg, while 31.4 kg is accepted. That points to a weight-limit validation, a different cause."
+      "reason": "Cluster is GLS Germany label generation timing out or being unavailable. The new ticket describes an immediate weight-validation rejection at 31.8 kg after a 31.4 draft, a different mechanism."
      }
     },
     {
@@ -5602,7 +5612,7 @@
   {
    "ticketId": "T-084",
    "joined": null,
-   "clusterId": "C44",
+   "clusterId": "C53",
    "why": null,
    "candidates": [
     {
@@ -5630,14 +5640,6 @@
      ]
     },
     {
-     "clusterId": "C6",
-     "score": 0.82,
-     "vetoes": [],
-     "evidence": [
-      "system=wms"
-     ]
-    },
-    {
      "clusterId": "C40",
      "score": 0.7,
      "vetoes": [
@@ -5657,16 +5659,24 @@
      "evidence": [
       "system=wms"
      ]
+    },
+    {
+     "clusterId": "C6",
+     "score": 0.12,
+     "vetoes": [],
+     "evidence": [
+      "system=wms"
+     ]
     }
    ],
    "needs_look": false,
    "reconciled": [
     {
      "pass": 6,
-     "op": "merge",
-     "reason": "Same Colissimo US DDP problem: an item inside a kit has no customs tariff code, even though the sender customs number prints (not the missing sender number issue).",
+     "op": "new_cluster",
+     "reason": "Colissimo US DDP: an item inside a kit has no customs tariff code, although the sender customs number prints. This differs from the blank sender customs number incident.",
      "from": "C45",
-     "to": "C44"
+     "to": "C53"
     }
    ]
   },
@@ -5784,9 +5794,12 @@
      ]
     },
     {
-     "clusterId": "C6",
-     "score": -3.2,
-     "vetoes": [],
+     "clusterId": "C43",
+     "score": -3.23,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
      "evidence": [
       "individual cause likely"
      ]
@@ -5913,7 +5926,7 @@
     {
      "pass": 6,
      "op": "merge",
-     "reason": "Same fault: checkout still offers Mondial Relay lockers or pickup points that the carrier has already removed.",
+     "reason": "Same Mondial Relay fault: checkout still offers pickup lockers that have been removed, so orders can't be dropped off and need rerouting.",
      "from": "C47",
      "to": "C9"
     }
@@ -6206,17 +6219,6 @@
      ]
     },
     {
-     "clusterId": "C6",
-     "score": -2.28,
-     "vetoes": [
-      "one-off symptom (how_to)"
-     ],
-     "evidence": [
-      "system=wms",
-      "individual cause likely"
-     ]
-    },
-    {
      "clusterId": "C43",
      "score": -2.31,
      "vetoes": [
@@ -6225,6 +6227,18 @@
      ],
      "evidence": [
       "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C40",
+     "score": -2.4,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
       "individual cause likely"
      ]
     }
@@ -6279,7 +6293,7 @@
     }
    ],
    "needs_look": false,
-   "note": "ambiguous follow-up: the org has 8 open threads (C27, C47, C22, C31, C1, C6, C43, C20) and nothing but the org ties this ticket to C27, C47, C22, C31, C1, C6, C43, C20"
+   "note": "ambiguous follow-up: the org has 8 open threads (C27, C47, C22, C31, C1, C43, C6, C20) and nothing but the org ties this ticket to C27, C47, C22, C31, C1, C43, C6, C20"
   },
   {
    "ticketId": "T-095",
@@ -6359,7 +6373,7 @@
   {
    "ticketId": "T-096",
    "joined": null,
-   "clusterId": "C53",
+   "clusterId": "C54",
    "why": null,
    "candidates": [
     {
@@ -6458,7 +6472,7 @@
      }
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 4.66,
      "vetoes": [],
      "evidence": [
@@ -6487,7 +6501,7 @@
   {
    "ticketId": "T-098",
    "joined": null,
-   "clusterId": "C54",
+   "clusterId": "C55",
    "why": null,
    "candidates": [
     {
@@ -6529,17 +6543,6 @@
      ]
     },
     {
-     "clusterId": "C6",
-     "score": -2.53,
-     "vetoes": [
-      "one-off symptom (how_to)"
-     ],
-     "evidence": [
-      "system=wms",
-      "individual cause likely"
-     ]
-    },
-    {
      "clusterId": "C43",
      "score": -2.56,
      "vetoes": [
@@ -6550,6 +6553,18 @@
       "symptom=how_to",
       "individual cause likely"
      ]
+    },
+    {
+     "clusterId": "C40",
+     "score": -2.65,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
     }
    ],
    "needs_look": false
@@ -6557,7 +6572,7 @@
   {
    "ticketId": "T-099",
    "joined": null,
-   "clusterId": "C44",
+   "clusterId": "C53",
    "why": null,
    "candidates": [
     {
@@ -6602,7 +6617,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 0.64,
      "vetoes": [],
      "evidence": [
@@ -6628,20 +6643,20 @@
     {
      "pass": 7,
      "op": "move",
-     "reason": "Same Colissimo US DDP fault: an item inside a kit loses its customs tariff code, while the sender details are complete.",
-     "from": "C55",
-     "to": "C44"
+     "reason": "Same Colissimo US DDP kit fault: sender details are complete, but an item inside the kit loses its customs tariff code.",
+     "from": "C56",
+     "to": "C53"
     }
    ]
   },
   {
    "ticketId": "T-100",
    "joined": null,
-   "clusterId": "C56",
+   "clusterId": "C57",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C55",
+     "clusterId": "C56",
      "score": -3.01,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -6651,7 +6666,7 @@
      ]
     },
     {
-     "clusterId": "C54",
+     "clusterId": "C55",
      "score": -3.02,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -6670,7 +6685,7 @@
      ]
     },
     {
-     "clusterId": "C53",
+     "clusterId": "C54",
      "score": -3.04,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -6720,7 +6735,7 @@
      ]
     },
     {
-     "clusterId": "C55",
+     "clusterId": "C56",
      "score": 0.98,
      "vetoes": [
       "carriers differ (GLS vs Colissimo)",
@@ -6761,8 +6776,8 @@
     {
      "pass": 7,
      "op": "move",
-     "reason": "Same GLS Italy tracking fault: the final depot relabels the parcel with a new ID, so our tracking stays in transit after delivery.",
-     "from": "C57",
+     "reason": "Same GLS Italy tracking fault: the final depot relabels the parcel with a second code, so delivery never shows and the parcel stays in transfer.",
+     "from": "C58",
      "to": "C4"
     }
    ]
@@ -6770,11 +6785,11 @@
   {
    "ticketId": "T-102",
    "joined": null,
-   "clusterId": "C58",
+   "clusterId": "C59",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C54",
+     "clusterId": "C55",
      "score": -2.03,
      "vetoes": [
       "one-off symptom (feature_request)",
@@ -6791,17 +6806,6 @@
      "vetoes": [
       "one-off symptom (feature_request)",
       "cluster is one person's problem (all members individual)"
-     ],
-     "evidence": [
-      "system=wms",
-      "individual cause likely"
-     ]
-    },
-    {
-     "clusterId": "C6",
-     "score": -2.56,
-     "vetoes": [
-      "one-off symptom (feature_request)"
      ],
      "evidence": [
       "system=wms",
@@ -6831,6 +6835,16 @@
       "system=wms",
       "individual cause likely"
      ]
+    },
+    {
+     "clusterId": "C58",
+     "score": -3.01,
+     "vetoes": [
+      "one-off symptom (feature_request)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
     }
    ],
    "needs_look": false
@@ -6853,7 +6867,7 @@
      ]
     },
     {
-     "clusterId": "C57",
+     "clusterId": "C58",
      "score": 0.98,
      "vetoes": [
       "carriers differ (Mondial Relay vs GLS)"
@@ -6863,7 +6877,7 @@
      ]
     },
     {
-     "clusterId": "C55",
+     "clusterId": "C56",
      "score": 0.96,
      "vetoes": [
       "carriers differ (Mondial Relay vs Colissimo)",
@@ -6899,8 +6913,8 @@
     {
      "pass": 7,
      "op": "move",
-     "reason": "Same problem: checkout still offers a Mondial Relay locker that the carrier has removed.",
-     "from": "C59",
+     "reason": "Same Mondial Relay problem: a locker the carrier has removed is still offered at checkout.",
+     "from": "C60",
      "to": "C9"
     }
    ]
@@ -6908,17 +6922,17 @@
   {
    "ticketId": "T-104",
    "joined": null,
-   "clusterId": "C60",
+   "clusterId": "C61",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C59",
+     "clusterId": "C60",
      "score": -0.01,
      "vetoes": [],
      "evidence": []
     },
     {
-     "clusterId": "C58",
+     "clusterId": "C59",
      "score": -0.02,
      "vetoes": [
       "cluster is a one-off (feature_request)",
@@ -6927,13 +6941,13 @@
      "evidence": []
     },
     {
-     "clusterId": "C57",
+     "clusterId": "C58",
      "score": -0.03,
      "vetoes": [],
      "evidence": []
     },
     {
-     "clusterId": "C56",
+     "clusterId": "C57",
      "score": -0.04,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -6941,7 +6955,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C55",
+     "clusterId": "C56",
      "score": -0.05,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -6992,7 +7006,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 1.59,
      "vetoes": [
       "carriers differ (DPD vs Colissimo)"
@@ -7020,7 +7034,7 @@
   {
    "ticketId": "T-106",
    "joined": null,
-   "clusterId": "C61",
+   "clusterId": "C62",
    "why": null,
    "candidates": [
     {
@@ -7046,7 +7060,7 @@
      ]
     },
     {
-     "clusterId": "C60",
+     "clusterId": "C61",
      "score": -3.02,
      "vetoes": [
       "one-off symptom (billing_question)"
@@ -7056,7 +7070,7 @@
      ]
     },
     {
-     "clusterId": "C59",
+     "clusterId": "C60",
      "score": -3.03,
      "vetoes": [
       "one-off symptom (billing_question)"
@@ -7066,7 +7080,7 @@
      ]
     },
     {
-     "clusterId": "C58",
+     "clusterId": "C59",
      "score": -3.05,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -7082,11 +7096,11 @@
   {
    "ticketId": "T-107",
    "joined": null,
-   "clusterId": "C62",
+   "clusterId": "C74",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C58",
+     "clusterId": "C59",
      "score": 0.94,
      "vetoes": [
       "cluster is a one-off (feature_request)",
@@ -7097,7 +7111,7 @@
      ]
     },
     {
-     "clusterId": "C54",
+     "clusterId": "C55",
      "score": 0.9,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -7119,14 +7133,6 @@
      ]
     },
     {
-     "clusterId": "C6",
-     "score": 0.38,
-     "vetoes": [],
-     "evidence": [
-      "system=wms"
-     ]
-    },
-    {
      "clusterId": "C40",
      "score": 0.26,
      "vetoes": [
@@ -7135,18 +7141,36 @@
      "evidence": [
       "system=wms"
      ]
+    },
+    {
+     "clusterId": "C62",
+     "score": -0.01,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
     }
    ],
-   "needs_look": false
+   "needs_look": false,
+   "reconciled": [
+    {
+     "pass": 8,
+     "op": "new_cluster",
+     "reason": "Same fault: a box added after the first one was closed leaves the parent order stuck in packing although all parcels are scanned, so it misses the departure sheet and no dispatch email goes out.",
+     "from": "C63",
+     "to": "C74"
+    }
+   ]
   },
   {
    "ticketId": "T-108",
    "joined": null,
-   "clusterId": "C63",
+   "clusterId": "C64",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C62",
+     "clusterId": "C63",
      "score": -2.02,
      "vetoes": [],
      "evidence": [
@@ -7155,7 +7179,7 @@
      ]
     },
     {
-     "clusterId": "C58",
+     "clusterId": "C59",
      "score": -2.08,
      "vetoes": [
       "cluster is a one-off (feature_request)",
@@ -7167,7 +7191,7 @@
      ]
     },
     {
-     "clusterId": "C54",
+     "clusterId": "C55",
      "score": -2.12,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -7191,9 +7215,11 @@
      ]
     },
     {
-     "clusterId": "C6",
-     "score": -2.64,
-     "vetoes": [],
+     "clusterId": "C40",
+     "score": -2.76,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
      "evidence": [
       "system=wms",
       "individual cause likely"
@@ -7204,12 +7230,12 @@
   },
   {
    "ticketId": "T-109",
-   "joined": "C44",
-   "clusterId": "C44",
+   "joined": "C53",
+   "clusterId": "C53",
    "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 1.71; adjudicated: Same pattern as the cluster: Colissimo US DDP label in the TMS blocked by a blank customs tariff code on one component item. Nothing points to a different cause.",
    "candidates": [
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 1.71,
      "vetoes": [],
      "evidence": [
@@ -7280,7 +7306,7 @@
   {
    "ticketId": "T-110",
    "joined": null,
-   "clusterId": "C64",
+   "clusterId": "C65",
    "why": null,
    "candidates": [
     {
@@ -7295,13 +7321,13 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": -0.01,
      "vetoes": [],
      "evidence": []
     },
     {
-     "clusterId": "C63",
+     "clusterId": "C64",
      "score": -0.19,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -7309,7 +7335,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C62",
+     "clusterId": "C63",
      "score": -0.21,
      "vetoes": [
       "symptom families disjoint (printing_failure vs order_status_wrong)"
@@ -7317,7 +7343,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C61",
+     "clusterId": "C62",
      "score": -0.23,
      "vetoes": [
       "cluster is a one-off (billing_question)",
@@ -7347,7 +7373,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 5.99,
      "vetoes": [
       "carriers differ (GLS vs Colissimo)",
@@ -7401,7 +7427,7 @@
     {
      "pass": 8,
      "op": "move",
-     "reason": "Overweight parcel to Germany (31 kg plus 1.1 kg packaging) refused instantly by GLS while the small one shipped: this is the heavy-parcel limit, not the small-parcel label timeouts.",
+     "reason": "Heavy parcel (31 kg plus 1.1 kg packaging) refused instantly by GLS Germany at weight confirmation: this is the overweight refusal, not the small-parcel label timeout.",
      "from": "C31",
      "to": "C1"
     }
@@ -7410,7 +7436,7 @@
   {
    "ticketId": "T-112",
    "joined": null,
-   "clusterId": "C65",
+   "clusterId": "C66",
    "why": null,
    "candidates": [
     {
@@ -7422,23 +7448,23 @@
      ]
     },
     {
+     "clusterId": "C65",
+     "score": -3.02,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C53",
+     "score": -3.02,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
      "clusterId": "C64",
-     "score": -3.02,
-     "vetoes": [],
-     "evidence": [
-      "individual cause likely"
-     ]
-    },
-    {
-     "clusterId": "C44",
-     "score": -3.02,
-     "vetoes": [],
-     "evidence": [
-      "individual cause likely"
-     ]
-    },
-    {
-     "clusterId": "C63",
      "score": -3.21,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -7448,7 +7474,7 @@
      ]
     },
     {
-     "clusterId": "C62",
+     "clusterId": "C63",
      "score": -3.23,
      "vetoes": [],
      "evidence": [
@@ -7462,7 +7488,7 @@
    "ticketId": "T-113",
    "joined": "C4",
    "clusterId": "C4",
-   "why": "shared: carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 4.69; adjudicated: Same GLS Italy TMS tracking-stale pattern. The new ticket's second label overlaid by the local agency matches T-017, T-029 and T-101's extra-barcode handover.",
+   "why": "shared: carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 4.69; adjudicated: Same GLS Italy TMS tracking-not-updating pattern. The buyer's \"consegnato\" sits under a second label applied by the local depot, matching T-017, T-029 and T-101.",
    "candidates": [
     {
      "clusterId": "C4",
@@ -7476,7 +7502,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same GLS Italy TMS tracking-stale pattern. The new ticket's second label overlaid by the local agency matches T-017, T-029 and T-101's extra-barcode handover."
+      "reason": "Same GLS Italy TMS tracking-not-updating pattern. The buyer's \"consegnato\" sits under a second label applied by the local depot, matching T-017, T-029 and T-101."
      }
     },
     {
@@ -7504,7 +7530,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 0.97,
      "vetoes": [
       "carriers differ (GLS vs Colissimo)",
@@ -7532,7 +7558,7 @@
   {
    "ticketId": "T-114",
    "joined": null,
-   "clusterId": "C66",
+   "clusterId": "C67",
    "why": null,
    "candidates": [
     {
@@ -7575,7 +7601,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": -2.04,
      "vetoes": [
       "carriers differ (Correos Express vs Colissimo)",
@@ -7609,7 +7635,7 @@
    "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 4.63; adjudicated: Same Colissimo US DDP label failure in the TMS: sender data is missing its customs registration after the new sheet/profile change, matching the cluster's eori_missing pattern.",
    "candidates": [
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 4.95,
      "vetoes": [],
      "evidence": [
@@ -7679,11 +7705,11 @@
   {
    "ticketId": "T-116",
    "joined": null,
-   "clusterId": "C67",
+   "clusterId": "C68",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C54",
+     "clusterId": "C55",
      "score": -1.36,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -7709,7 +7735,7 @@
      ]
     },
     {
-     "clusterId": "C63",
+     "clusterId": "C64",
      "score": -2.25,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -7721,7 +7747,7 @@
      ]
     },
     {
-     "clusterId": "C62",
+     "clusterId": "C63",
      "score": -2.27,
      "vetoes": [
       "one-off symptom (how_to)"
@@ -7732,7 +7758,7 @@
      ]
     },
     {
-     "clusterId": "C58",
+     "clusterId": "C59",
      "score": -2.33,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -7749,11 +7775,11 @@
   {
    "ticketId": "T-117",
    "joined": null,
-   "clusterId": "C62",
+   "clusterId": "C74",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": -0.01,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -7771,7 +7797,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C66",
+     "clusterId": "C67",
      "score": -0.03,
      "vetoes": [
       "cluster is a one-off (address_issue)",
@@ -7789,7 +7815,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C65",
+     "clusterId": "C66",
      "score": -0.05,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -7801,21 +7827,21 @@
    "reconciled": [
     {
      "pass": 8,
-     "op": "merge",
-     "reason": "Same fault: when a box is added after the first one is closed, the parent order stays in packing even though all boxes have shipped, so it misses the departure sheet and dispatch email.",
-     "from": "C68",
-     "to": "C62"
+     "op": "new_cluster",
+     "reason": "Same fault: a box added after the first one was closed leaves the parent order stuck in packing although all parcels are scanned, so it misses the departure sheet and no dispatch email goes out.",
+     "from": "C69",
+     "to": "C74"
     }
    ]
   },
   {
    "ticketId": "T-118",
    "joined": null,
-   "clusterId": "C69",
+   "clusterId": "C70",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": -2.02,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -7827,7 +7853,7 @@
      ]
     },
     {
-     "clusterId": "C63",
+     "clusterId": "C64",
      "score": -2.27,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -7838,7 +7864,7 @@
      ]
     },
     {
-     "clusterId": "C62",
+     "clusterId": "C63",
      "score": -2.29,
      "vetoes": [],
      "evidence": [
@@ -7847,7 +7873,7 @@
      ]
     },
     {
-     "clusterId": "C58",
+     "clusterId": "C59",
      "score": -2.35,
      "vetoes": [
       "cluster is a one-off (feature_request)",
@@ -7859,7 +7885,7 @@
      ]
     },
     {
-     "clusterId": "C54",
+     "clusterId": "C55",
      "score": -2.39,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -7875,12 +7901,12 @@
   },
   {
    "ticketId": "T-119",
-   "joined": "C64",
-   "clusterId": "C64",
+   "joined": "C65",
+   "clusterId": "C65",
    "why": "shared: error_signature=disk_full, symptom=printing_failure, system=printer; score 4.91; adjudicated: Same site (Traverse Ocre), same printing failure with pending jobs, and the same disk-full signature on the print relay. A shared server-side disk cause fits; the laptop download still working doesn't contradict it.",
    "candidates": [
     {
-     "clusterId": "C64",
+     "clusterId": "C65",
      "score": 4.91,
      "vetoes": [],
      "evidence": [
@@ -7925,7 +7951,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 3.9,
      "vetoes": [],
      "evidence": [
@@ -7938,11 +7964,11 @@
   {
    "ticketId": "T-120",
    "joined": null,
-   "clusterId": "C70",
+   "clusterId": "C71",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C64",
+     "clusterId": "C65",
      "score": -3.01,
      "vetoes": [],
      "evidence": [
@@ -7950,7 +7976,7 @@
      ]
     },
     {
-     "clusterId": "C69",
+     "clusterId": "C70",
      "score": -3.03,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -7960,7 +7986,7 @@
      ]
     },
     {
-     "clusterId": "C68",
+     "clusterId": "C69",
      "score": -3.04,
      "vetoes": [],
      "evidence": [
@@ -7968,7 +7994,7 @@
      ]
     },
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": -3.05,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -7992,11 +8018,11 @@
   {
    "ticketId": "T-121",
    "joined": null,
-   "clusterId": "C71",
+   "clusterId": "C72",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": -2.07,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8008,7 +8034,7 @@
      ]
     },
     {
-     "clusterId": "C54",
+     "clusterId": "C55",
      "score": -2.43,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8061,11 +8087,11 @@
   {
    "ticketId": "T-122",
    "joined": null,
-   "clusterId": "C72",
+   "clusterId": "C73",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C71",
+     "clusterId": "C72",
      "score": -3.02,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)",
@@ -8076,7 +8102,7 @@
      ]
     },
     {
-     "clusterId": "C70",
+     "clusterId": "C71",
      "score": -3.04,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)",
@@ -8087,7 +8113,7 @@
      ]
     },
     {
-     "clusterId": "C64",
+     "clusterId": "C65",
      "score": -3.05,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)"
@@ -8097,7 +8123,7 @@
      ]
     },
     {
-     "clusterId": "C69",
+     "clusterId": "C70",
      "score": -3.07,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)",
@@ -8108,7 +8134,7 @@
      ]
     },
     {
-     "clusterId": "C68",
+     "clusterId": "C69",
      "score": -3.08,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)"
@@ -8123,11 +8149,11 @@
   {
    "ticketId": "T-123",
    "joined": null,
-   "clusterId": "C64",
+   "clusterId": "C65",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C64",
+     "clusterId": "C65",
      "score": 3.77,
      "vetoes": [],
      "evidence": [
@@ -8135,7 +8161,7 @@
      ]
     },
     {
-     "clusterId": "C69",
+     "clusterId": "C70",
      "score": 3.75,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -8163,34 +8189,36 @@
      ]
     },
     {
-     "clusterId": "C31",
-     "score": 3.69,
-     "vetoes": [],
+     "clusterId": "C9",
+     "score": 3.42,
+     "vetoes": [
+      "cluster is a one-off (address_issue)"
+     ],
      "evidence": [
       "follow-up from same requester or org"
      ]
     }
    ],
    "needs_look": false,
-   "note": "ambiguous follow-up: the org has 3 open threads (C64, C1, C31) and nothing but the org ties this ticket to C64, C1, C31",
+   "note": "ambiguous follow-up: the org has 3 open threads (C65, C1, C31) and nothing but the org ties this ticket to C65, C1, C31",
    "reconciled": [
     {
      "pass": 9,
      "op": "move",
-     "reason": "Follow-up from the same customer at Traverse Ocre, still waiting on the same page as the day before, when they reported the print relay test page stuck pending.",
-     "from": "C73",
-     "to": "C64"
+     "reason": "Follow-up from the same customer at Traverse Ocre, still waiting on the same page as yesterday, when they reported the print relay test page stuck pending.",
+     "from": "C75",
+     "to": "C65"
     }
    ]
   },
   {
    "ticketId": "T-124",
    "joined": null,
-   "clusterId": "C74",
+   "clusterId": "C76",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": -1.28,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8203,7 +8231,7 @@
      ]
     },
     {
-     "clusterId": "C54",
+     "clusterId": "C55",
      "score": -1.64,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8229,7 +8257,7 @@
      ]
     },
     {
-     "clusterId": "C71",
+     "clusterId": "C72",
      "score": -2.21,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8241,7 +8269,7 @@
      ]
     },
     {
-     "clusterId": "C69",
+     "clusterId": "C70",
      "score": -2.26,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8277,7 +8305,7 @@
      }
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 4.65,
      "vetoes": [],
      "evidence": [
@@ -8300,18 +8328,6 @@
      ]
     },
     {
-     "clusterId": "C31",
-     "score": 1.67,
-     "vetoes": [
-      "carriers differ (Colissimo vs GLS)",
-      "countries differ (US vs DE)"
-     ],
-     "evidence": [
-      "symptom=label_failure",
-      "system=tms"
-     ]
-    },
-    {
      "clusterId": "C27",
      "score": 1.41,
      "vetoes": [
@@ -8321,6 +8337,19 @@
       "symptom=label_failure",
       "system=tms"
      ]
+    },
+    {
+     "clusterId": "C67",
+     "score": 0.69,
+     "vetoes": [
+      "carriers differ (Colissimo vs Correos Express)",
+      "countries differ (US vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
     }
    ],
    "needs_look": false
@@ -8328,11 +8357,11 @@
   {
    "ticketId": "T-126",
    "joined": null,
-   "clusterId": "C75",
+   "clusterId": "C77",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C64",
+     "clusterId": "C65",
      "score": -2.26,
      "vetoes": [],
      "evidence": [
@@ -8349,7 +8378,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": -3.02,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -8360,7 +8389,7 @@
      ]
     },
     {
-     "clusterId": "C73",
+     "clusterId": "C75",
      "score": -3.03,
      "vetoes": [],
      "evidence": [
@@ -8368,7 +8397,7 @@
      ]
     },
     {
-     "clusterId": "C72",
+     "clusterId": "C73",
      "score": -3.21,
      "vetoes": [
       "cluster is a one-off (parcel_damaged_lost)",
@@ -8385,7 +8414,7 @@
    "ticketId": "T-127",
    "joined": "C4",
    "clusterId": "C4",
-   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 4.66; adjudicated: Same GLS Italy TMS tracking-stale pattern. The final depot applying a different parcel code, as in T-101 and T-113, explains the mismatch, and nothing points to another cause.",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 4.66; adjudicated: Same GLS Italy TMS tracking-stale pattern: delivered parcel recorded under a different depot-applied code than ours, matching T-017 and T-101 and T-113.",
    "candidates": [
     {
      "clusterId": "C4",
@@ -8401,27 +8430,13 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same GLS Italy TMS tracking-stale pattern. The final depot applying a different parcel code, as in T-101 and T-113, explains the mismatch, and nothing points to another cause."
+      "reason": "Same GLS Italy TMS tracking-stale pattern: delivered parcel recorded under a different depot-applied code than ours, matching T-017 and T-101 and T-113."
      }
     },
     {
      "clusterId": "C1",
      "score": -0.35,
      "vetoes": [
-      "countries differ (IT vs DE)",
-      "symptom families disjoint (tracking_not_updating vs label_failure)"
-     ],
-     "evidence": [
-      "carrier=GLS",
-      "system=tms",
-      "individual cause likely"
-     ]
-    },
-    {
-     "clusterId": "C31",
-     "score": -0.35,
-     "vetoes": [
-      "errors differ (tracking_stale vs unavailable)",
       "countries differ (IT vs DE)",
       "symptom families disjoint (tracking_not_updating vs label_failure)"
      ],
@@ -8446,13 +8461,26 @@
      ]
     },
     {
-     "clusterId": "C66",
+     "clusterId": "C67",
      "score": -2.33,
      "vetoes": [
       "carriers differ (GLS vs Correos Express)",
       "countries differ (IT vs ES)",
       "cluster is a one-off (address_issue)",
       "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C53",
+     "score": -2.37,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (IT vs US)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
      ],
      "evidence": [
       "system=tms",
@@ -8465,11 +8493,11 @@
   {
    "ticketId": "T-128",
    "joined": null,
-   "clusterId": "C76",
+   "clusterId": "C78",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": -1.04,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8482,7 +8510,7 @@
      ]
     },
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": -1.32,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8495,7 +8523,7 @@
      ]
     },
     {
-     "clusterId": "C54",
+     "clusterId": "C55",
      "score": -1.68,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8521,7 +8549,7 @@
      ]
     },
     {
-     "clusterId": "C71",
+     "clusterId": "C72",
      "score": -2.25,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8557,17 +8585,6 @@
      }
     },
     {
-     "clusterId": "C31",
-     "score": 4.63,
-     "vetoes": [],
-     "evidence": [
-      "carrier=GLS",
-      "symptom=label_failure",
-      "system=tms",
-      "carrier_country=DE"
-     ]
-    },
-    {
      "clusterId": "C4",
      "score": 2.98,
      "vetoes": [
@@ -8592,11 +8609,22 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 1.61,
      "vetoes": [
       "carriers differ (GLS vs Colissimo)",
       "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C27",
+     "score": 1.37,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)"
      ],
      "evidence": [
       "symptom=label_failure",
@@ -8609,11 +8637,11 @@
   {
    "ticketId": "T-130",
    "joined": null,
-   "clusterId": "C77",
+   "clusterId": "C79",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": -2.02,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8625,7 +8653,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": -2.06,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8637,7 +8665,7 @@
      ]
     },
     {
-     "clusterId": "C71",
+     "clusterId": "C72",
      "score": -2.27,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8649,7 +8677,7 @@
      ]
     },
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": -2.34,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8661,7 +8689,7 @@
      ]
     },
     {
-     "clusterId": "C66",
+     "clusterId": "C67",
      "score": -2.36,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8677,12 +8705,12 @@
   },
   {
    "ticketId": "T-131",
-   "joined": "C64",
-   "clusterId": "C64",
+   "joined": "C65",
+   "clusterId": "C65",
    "why": "shared: symptom=printing_failure, system=printer; score 1.69; adjudicated: Same site (Traverse Ocre), relay cannot save locally and no printing for any carrier, matching the disk-full printer cluster. A spare roll did not fix it.",
    "candidates": [
     {
-     "clusterId": "C64",
+     "clusterId": "C65",
      "score": 1.69,
      "vetoes": [],
      "evidence": [
@@ -8695,7 +8723,7 @@
      }
     },
     {
-     "clusterId": "C75",
+     "clusterId": "C77",
      "score": 0.95,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -8705,7 +8733,7 @@
      ]
     },
     {
-     "clusterId": "C77",
+     "clusterId": "C79",
      "score": -0.01,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -8720,7 +8748,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": -0.03,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -8734,11 +8762,11 @@
   {
    "ticketId": "T-132",
    "joined": null,
-   "clusterId": "C78",
+   "clusterId": "C80",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C77",
+     "clusterId": "C79",
      "score": -2.02,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8750,7 +8778,7 @@
      ]
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": -2.04,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8762,7 +8790,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": -2.08,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8774,7 +8802,7 @@
      ]
     },
     {
-     "clusterId": "C71",
+     "clusterId": "C72",
      "score": -2.29,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8786,7 +8814,7 @@
      ]
     },
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": -2.36,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -8802,12 +8830,12 @@
   },
   {
    "ticketId": "T-133",
-   "joined": "C44",
-   "clusterId": "C44",
+   "joined": "C53",
+   "clusterId": "C53",
    "why": "shared: error_signature=tariff_code_missing, carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 4.57; adjudicated: Same Colissimo US DDP tariff_code_missing label failure in the TMS. The belt is a kit component blank on the customs declaration, like the other kit-item tickets.",
    "candidates": [
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 4.57,
      "vetoes": [],
      "evidence": [
@@ -8849,19 +8877,6 @@
      ]
     },
     {
-     "clusterId": "C31",
-     "score": -1.41,
-     "vetoes": [
-      "carriers differ (Colissimo vs GLS)",
-      "countries differ (US vs DE)"
-     ],
-     "evidence": [
-      "symptom=label_failure",
-      "system=tms",
-      "individual cause likely"
-     ]
-    },
-    {
      "clusterId": "C27",
      "score": -1.67,
      "vetoes": [
@@ -8872,6 +8887,19 @@
       "system=tms",
       "individual cause likely"
      ]
+    },
+    {
+     "clusterId": "C4",
+     "score": -2.06,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "countries differ (US vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
     }
    ],
    "needs_look": false
@@ -8879,11 +8907,11 @@
   {
    "ticketId": "T-134",
    "joined": null,
-   "clusterId": "C62",
+   "clusterId": "C74",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": 0.94,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -8894,7 +8922,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": 0.9,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -8905,7 +8933,7 @@
      ]
     },
     {
-     "clusterId": "C69",
+     "clusterId": "C70",
      "score": 0.64,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -8915,7 +8943,7 @@
      ]
     },
     {
-     "clusterId": "C62",
+     "clusterId": "C74",
      "score": 0.63,
      "vetoes": [
       "symptom families disjoint (stock_mismatch vs order_status_wrong)"
@@ -8925,7 +8953,7 @@
      ]
     },
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": 0.62,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -8940,33 +8968,33 @@
    "reconciled": [
     {
      "pass": 9,
-     "op": "merge",
-     "reason": "Same fault: adding a carton after the first one is closed leaves the parent order open (still to pack, no dispatch email, stock still reserved) although the boxes have left.",
-     "from": "C79",
-     "to": "C62"
+     "op": "move",
+     "reason": "Same fault when a carton is added after the first one is closed: the parent order is not updated as shipped, so the stock stays reserved although the driver has both cartons.",
+     "from": "C81",
+     "to": "C74"
     }
    ]
   },
   {
    "ticketId": "T-135",
    "joined": null,
-   "clusterId": "C64",
+   "clusterId": "C65",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C79",
+     "clusterId": "C81",
      "score": -0.01,
      "vetoes": [],
      "evidence": []
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": -0.02,
      "vetoes": [],
      "evidence": []
     },
     {
-     "clusterId": "C78",
+     "clusterId": "C80",
      "score": -0.04,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -8975,13 +9003,13 @@
      "evidence": []
     },
     {
-     "clusterId": "C64",
+     "clusterId": "C65",
      "score": -0.04,
      "vetoes": [],
      "evidence": []
     },
     {
-     "clusterId": "C77",
+     "clusterId": "C79",
      "score": -0.05,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -8994,21 +9022,21 @@
    "reconciled": [
     {
      "pass": 9,
-     "op": "merge",
-     "reason": "Same Traverse Ocre print relay with a full disk: the test page cannot be saved while documents still open on screen.",
-     "from": "C80",
-     "to": "C64"
+     "op": "move",
+     "reason": "Same Traverse Ocre print relay with no disk space: the test cannot be saved although slips still open on screen.",
+     "from": "C82",
+     "to": "C65"
     }
    ]
   },
   {
    "ticketId": "T-136",
    "joined": null,
-   "clusterId": "C81",
+   "clusterId": "C83",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C80",
+     "clusterId": "C82",
      "score": -3.02,
      "vetoes": [],
      "evidence": [
@@ -9016,7 +9044,7 @@
      ]
     },
     {
-     "clusterId": "C79",
+     "clusterId": "C81",
      "score": -3.03,
      "vetoes": [],
      "evidence": [
@@ -9024,7 +9052,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": -3.04,
      "vetoes": [],
      "evidence": [
@@ -9032,7 +9060,7 @@
      ]
     },
     {
-     "clusterId": "C78",
+     "clusterId": "C80",
      "score": -3.06,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -9043,7 +9071,7 @@
      ]
     },
     {
-     "clusterId": "C64",
+     "clusterId": "C65",
      "score": -3.06,
      "vetoes": [],
      "evidence": [
@@ -9075,17 +9103,6 @@
      }
     },
     {
-     "clusterId": "C31",
-     "score": 4.34,
-     "vetoes": [],
-     "evidence": [
-      "carrier=GLS",
-      "symptom=label_failure",
-      "system=tms",
-      "carrier_country=DE"
-     ]
-    },
-    {
      "clusterId": "C4",
      "score": 2.7,
      "vetoes": [
@@ -9098,7 +9115,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 1.76,
      "vetoes": [
       "carriers differ (GLS vs Colissimo)",
@@ -9120,6 +9137,17 @@
       "symptom=label_failure",
       "system=tms"
      ]
+    },
+    {
+     "clusterId": "C27",
+     "score": 1.09,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
     }
    ],
    "needs_look": false
@@ -9127,11 +9155,11 @@
   {
    "ticketId": "T-138",
    "joined": null,
-   "clusterId": "C82",
+   "clusterId": "C84",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C78",
+     "clusterId": "C80",
      "score": -2.26,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9143,7 +9171,7 @@
      ]
     },
     {
-     "clusterId": "C77",
+     "clusterId": "C79",
      "score": -2.28,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9155,7 +9183,7 @@
      ]
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": -2.3,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9167,7 +9195,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": -2.34,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9179,7 +9207,7 @@
      ]
     },
     {
-     "clusterId": "C71",
+     "clusterId": "C72",
      "score": -2.55,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9197,7 +9225,7 @@
    "ticketId": "T-139",
    "joined": "C4",
    "clusterId": "C4",
-   "why": "shared: carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 4.68; adjudicated: Same pattern: GLS Italy TMS tracking stuck while delivered, caused by the agency's re-label code differing from ours. Different org is expected.",
+   "why": "shared: carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 4.68; adjudicated: Same pattern: GLS Italy delivery shows as not delivered in the TMS, with proof under the agency's relabel code. Matches the cluster's replacement-code tracking failures.",
    "candidates": [
     {
      "clusterId": "C1",
@@ -9214,7 +9242,7 @@
     },
     {
      "clusterId": "C31",
-     "score": 6.32,
+     "score": 6,
      "vetoes": [
       "countries differ (IT vs DE)",
       "symptom families disjoint (tracking_not_updating vs label_failure)"
@@ -9226,7 +9254,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 4.74,
      "vetoes": [
       "carriers differ (GLS vs Colissimo)",
@@ -9250,7 +9278,7 @@
      ],
      "adjudication": {
       "same_cause": "yes",
-      "reason": "Same pattern: GLS Italy TMS tracking stuck while delivered, caused by the agency's re-label code differing from ours. Different org is expected."
+      "reason": "Same pattern: GLS Italy delivery shows as not delivered in the TMS, with proof under the agency's relabel code. Matches the cluster's replacement-code tracking failures."
      }
     },
     {
@@ -9272,11 +9300,11 @@
   {
    "ticketId": "T-140",
    "joined": null,
-   "clusterId": "C83",
+   "clusterId": "C85",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C82",
+     "clusterId": "C84",
      "score": -2.02,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9288,7 +9316,7 @@
      ]
     },
     {
-     "clusterId": "C78",
+     "clusterId": "C80",
      "score": -2.29,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9300,7 +9328,7 @@
      ]
     },
     {
-     "clusterId": "C77",
+     "clusterId": "C79",
      "score": -2.3,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9312,7 +9340,7 @@
      ]
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": -2.33,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9324,7 +9352,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": -2.37,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9372,20 +9400,6 @@
      ]
     },
     {
-     "clusterId": "C31",
-     "score": 2.3,
-     "vetoes": [
-      "carriers differ (Colissimo vs GLS)",
-      "countries differ (US vs DE)"
-     ],
-     "evidence": [
-      "symptom=label_failure",
-      "system=tms",
-      "follow-up from same requester or org",
-      "individual cause likely"
-     ]
-    },
-    {
      "clusterId": "C27",
      "score": 2.05,
      "vetoes": [
@@ -9399,7 +9413,21 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C31",
+     "score": 2,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "countries differ (US vs DE)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms",
+      "follow-up from same requester or org",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C53",
      "score": 1.71,
      "vetoes": [],
      "evidence": [
@@ -9416,11 +9444,11 @@
   {
    "ticketId": "T-142",
    "joined": null,
-   "clusterId": "C84",
+   "clusterId": "C86",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C61",
+     "clusterId": "C62",
      "score": -2.95,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -9442,7 +9470,7 @@
      ]
     },
     {
-     "clusterId": "C83",
+     "clusterId": "C85",
      "score": -3.02,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -9463,7 +9491,7 @@
      ]
     },
     {
-     "clusterId": "C82",
+     "clusterId": "C84",
      "score": -3.05,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -9478,8 +9506,8 @@
   },
   {
    "ticketId": "T-143",
-   "joined": "C44",
-   "clusterId": "C44",
+   "joined": "C53",
+   "clusterId": "C53",
    "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 4.69; adjudicated: Same failure: Colissimo US DDP label in the TMS rejected because a component item inside a set lost its customs tariff code. Exporter number is present, as in the cluster.",
    "candidates": [
     {
@@ -9498,7 +9526,7 @@
      }
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 4.69,
      "vetoes": [],
      "evidence": [
@@ -9525,18 +9553,6 @@
      ]
     },
     {
-     "clusterId": "C31",
-     "score": 1.27,
-     "vetoes": [
-      "carriers differ (Colissimo vs GLS)",
-      "countries differ (US vs DE)"
-     ],
-     "evidence": [
-      "symptom=label_failure",
-      "system=tms"
-     ]
-    },
-    {
      "clusterId": "C27",
      "score": 1.02,
      "vetoes": [
@@ -9546,6 +9562,18 @@
       "symptom=label_failure",
       "system=tms"
      ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 0.95,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "countries differ (US vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
     }
    ],
    "needs_look": false
@@ -9553,11 +9581,11 @@
   {
    "ticketId": "T-144",
    "joined": null,
-   "clusterId": "C85",
+   "clusterId": "C87",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C83",
+     "clusterId": "C85",
      "score": -2.05,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9569,7 +9597,7 @@
      ]
     },
     {
-     "clusterId": "C82",
+     "clusterId": "C84",
      "score": -2.07,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9581,7 +9609,7 @@
      ]
     },
     {
-     "clusterId": "C78",
+     "clusterId": "C80",
      "score": -2.33,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9593,7 +9621,7 @@
      ]
     },
     {
-     "clusterId": "C77",
+     "clusterId": "C79",
      "score": -2.35,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9605,7 +9633,7 @@
      ]
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": -2.37,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9621,12 +9649,12 @@
   },
   {
    "ticketId": "T-145",
-   "joined": "C62",
-   "clusterId": "C62",
+   "joined": "C74",
+   "clusterId": "C74",
    "why": "shared: symptom=order_status_wrong, system=wms; score 1.68; adjudicated: Same WMS pattern: multi-box order reopened after the first carton closed, parent stays unshipped while labels are fine. Matches T-107, T-117 and T-134. Singles work.",
    "candidates": [
     {
-     "clusterId": "C62",
+     "clusterId": "C74",
      "score": 1.68,
      "vetoes": [],
      "evidence": [
@@ -9639,7 +9667,7 @@
      }
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": 0.62,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -9650,7 +9678,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": 0.58,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -9661,7 +9689,7 @@
      ]
     },
     {
-     "clusterId": "C69",
+     "clusterId": "C70",
      "score": 0.32,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -9671,7 +9699,7 @@
      ]
     },
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": 0.3,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -9687,11 +9715,11 @@
   {
    "ticketId": "T-146",
    "joined": null,
-   "clusterId": "C86",
+   "clusterId": "C88",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C85",
+     "clusterId": "C87",
      "score": -2.02,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9703,7 +9731,7 @@
      ]
     },
     {
-     "clusterId": "C83",
+     "clusterId": "C85",
      "score": -2.07,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9715,7 +9743,7 @@
      ]
     },
     {
-     "clusterId": "C82",
+     "clusterId": "C84",
      "score": -2.09,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9727,7 +9755,7 @@
      ]
     },
     {
-     "clusterId": "C78",
+     "clusterId": "C80",
      "score": -2.36,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9739,7 +9767,7 @@
      ]
     },
     {
-     "clusterId": "C77",
+     "clusterId": "C79",
      "score": -2.38,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9756,11 +9784,11 @@
   {
    "ticketId": "T-147",
    "joined": null,
-   "clusterId": "C87",
+   "clusterId": "C89",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 0.95,
      "vetoes": [
       "carriers differ (Asendia vs Colissimo)"
@@ -9801,7 +9829,7 @@
      ]
     },
     {
-     "clusterId": "C64",
+     "clusterId": "C65",
      "score": 0.67,
      "vetoes": [],
      "evidence": [
@@ -9814,11 +9842,11 @@
   {
    "ticketId": "T-148",
    "joined": null,
-   "clusterId": "C88",
+   "clusterId": "C90",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": -1.43,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9831,7 +9859,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": -1.47,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9844,7 +9872,7 @@
      ]
     },
     {
-     "clusterId": "C67",
+     "clusterId": "C68",
      "score": -1.75,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9857,7 +9885,7 @@
      ]
     },
     {
-     "clusterId": "C86",
+     "clusterId": "C88",
      "score": -2.03,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9869,7 +9897,7 @@
      ]
     },
     {
-     "clusterId": "C62",
+     "clusterId": "C74",
      "score": -2.04,
      "vetoes": [
       "one-off symptom (how_to)"
@@ -9889,7 +9917,7 @@
    "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 1.72; adjudicated: Same Colissimo US DDP label failure in the TMS: the operator/exporter registration is missing from the sender or shipper data, matching the cluster's customs-identity pattern.",
    "candidates": [
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 1.74,
      "vetoes": [],
      "evidence": [
@@ -9934,23 +9962,23 @@
      ]
     },
     {
-     "clusterId": "C31",
-     "score": -1.98,
+     "clusterId": "C89",
+     "score": -2.21,
      "vetoes": [
-      "carriers differ (Colissimo vs GLS)",
-      "countries differ (US vs DE)"
+      "carriers differ (Colissimo vs Asendia)"
      ],
      "evidence": [
-      "symptom=label_failure",
       "system=tms",
       "individual cause likely"
      ]
     },
     {
-     "clusterId": "C87",
-     "score": -2.21,
+     "clusterId": "C4",
+     "score": -2.31,
      "vetoes": [
-      "carriers differ (Colissimo vs Asendia)"
+      "carriers differ (Colissimo vs GLS)",
+      "countries differ (US vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
      ],
      "evidence": [
       "system=tms",
@@ -9963,11 +9991,11 @@
   {
    "ticketId": "T-150",
    "joined": null,
-   "clusterId": "C89",
+   "clusterId": "C91",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": -2.21,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9979,7 +10007,7 @@
      ]
     },
     {
-     "clusterId": "C86",
+     "clusterId": "C88",
      "score": -2.24,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -9991,7 +10019,7 @@
      ]
     },
     {
-     "clusterId": "C85",
+     "clusterId": "C87",
      "score": -2.26,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10003,7 +10031,7 @@
      ]
     },
     {
-     "clusterId": "C83",
+     "clusterId": "C85",
      "score": -2.31,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10015,7 +10043,7 @@
      ]
     },
     {
-     "clusterId": "C82",
+     "clusterId": "C84",
      "score": -2.33,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10032,11 +10060,11 @@
   {
    "ticketId": "T-151",
    "joined": null,
-   "clusterId": "C62",
+   "clusterId": "C74",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C62",
+     "clusterId": "C74",
      "score": 3.74,
      "vetoes": [
       "symptom families disjoint (notification_missing vs order_status_wrong)"
@@ -10047,7 +10075,7 @@
      ]
     },
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": 0.78,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10058,7 +10086,7 @@
      ]
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": 0.36,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10069,7 +10097,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": 0.32,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10080,7 +10108,7 @@
      ]
     },
     {
-     "clusterId": "C69",
+     "clusterId": "C70",
      "score": 0.06,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -10095,16 +10123,16 @@
     {
      "pass": 11,
      "op": "move",
-     "reason": "Same fault with reopened multi-box orders: a box was added after the first was closed, the parent order stays in packing and the buyer gets no dispatch email.",
-     "from": "C90",
-     "to": "C62"
+     "reason": "Same fault with reopened multi-parcel orders: a box added after the first was closed leaves the order stuck in packing and the buyer gets no dispatch email.",
+     "from": "C92",
+     "to": "C74"
     }
    ]
   },
   {
    "ticketId": "T-152",
    "joined": null,
-   "clusterId": "C91",
+   "clusterId": "C93",
    "why": null,
    "candidates": [
     {
@@ -10119,7 +10147,7 @@
      ]
     },
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": -2.25,
      "vetoes": [
       "one-off symptom (billing_question)"
@@ -10130,7 +10158,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": -2.29,
      "vetoes": [
       "one-off symptom (billing_question)"
@@ -10141,7 +10169,7 @@
      ]
     },
     {
-     "clusterId": "C84",
+     "clusterId": "C86",
      "score": -2.3,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -10168,8 +10196,8 @@
   },
   {
    "ticketId": "T-153",
-   "joined": "C44",
-   "clusterId": "C44",
+   "joined": "C53",
+   "clusterId": "C53",
    "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 1.7; adjudicated: Same Colissimo US DDP TMS label failure: a component inside a multi-item lot lacks its customs tariff code, though its product sheet has one.",
    "candidates": [
     {
@@ -10189,7 +10217,7 @@
      }
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 1.7,
      "vetoes": [],
      "evidence": [
@@ -10218,7 +10246,7 @@
      ]
     },
     {
-     "clusterId": "C91",
+     "clusterId": "C93",
      "score": -2.01,
      "vetoes": [
       "cluster is a one-off (billing_question)",
@@ -10230,7 +10258,7 @@
      ]
     },
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": -2.26,
      "vetoes": [
       "carriers differ (Colissimo vs Asendia)"
@@ -10246,11 +10274,11 @@
   {
    "ticketId": "T-154",
    "joined": null,
-   "clusterId": "C92",
+   "clusterId": "C94",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C89",
+     "clusterId": "C91",
      "score": -2.04,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10262,7 +10290,7 @@
      ]
     },
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": -2.25,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10274,7 +10302,7 @@
      ]
     },
     {
-     "clusterId": "C86",
+     "clusterId": "C88",
      "score": -2.28,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10286,7 +10314,7 @@
      ]
     },
     {
-     "clusterId": "C85",
+     "clusterId": "C87",
      "score": -2.3,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10298,7 +10326,7 @@
      ]
     },
     {
-     "clusterId": "C83",
+     "clusterId": "C85",
      "score": -2.35,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10388,11 +10416,11 @@
   {
    "ticketId": "T-156",
    "joined": null,
-   "clusterId": "C93",
+   "clusterId": "C95",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": -1.27,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10405,7 +10433,7 @@
      ]
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": -1.7,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10418,7 +10446,7 @@
      ]
     },
     {
-     "clusterId": "C74",
+     "clusterId": "C76",
      "score": -1.74,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10431,7 +10459,7 @@
      ]
     },
     {
-     "clusterId": "C92",
+     "clusterId": "C94",
      "score": -2.02,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10443,7 +10471,7 @@
      ]
     },
     {
-     "clusterId": "C90",
+     "clusterId": "C92",
      "score": -2.06,
      "vetoes": [
       "one-off symptom (how_to)"
@@ -10458,12 +10486,12 @@
   },
   {
    "ticketId": "T-157",
-   "joined": "C87",
-   "clusterId": "C87",
+   "joined": "C89",
+   "clusterId": "C89",
    "why": "shared: symptom=printing_failure, system=tms; score 1.69; adjudicated: Same carrier (Asendia), TMS, printing failure, and the customs declaration is cut off at page two's signature box, matching T-147. Different org is expected.",
    "candidates": [
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": 1.69,
      "vetoes": [],
      "evidence": [
@@ -10487,7 +10515,7 @@
      ]
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 0.95,
      "vetoes": [
       "carriers differ (Asendia vs Colissimo)"
@@ -10497,7 +10525,7 @@
      ]
     },
     {
-     "clusterId": "C91",
+     "clusterId": "C93",
      "score": 0.94,
      "vetoes": [
       "cluster is a one-off (billing_question)",
@@ -10523,11 +10551,11 @@
   {
    "ticketId": "T-158",
    "joined": null,
-   "clusterId": "C94",
+   "clusterId": "C96",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C72",
+     "clusterId": "C73",
      "score": -2.96,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)",
@@ -10539,7 +10567,7 @@
      ]
     },
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": -3.01,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)"
@@ -10549,7 +10577,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -3.02,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)",
@@ -10570,7 +10598,7 @@
      ]
     },
     {
-     "clusterId": "C92",
+     "clusterId": "C94",
      "score": -3.05,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)",
@@ -10586,11 +10614,11 @@
   {
    "ticketId": "T-159",
    "joined": null,
-   "clusterId": "C95",
+   "clusterId": "C97",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": 0.96,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10601,7 +10629,7 @@
      ]
     },
     {
-     "clusterId": "C90",
+     "clusterId": "C92",
      "score": 0.91,
      "vetoes": [
       "symptom families disjoint (order_blocked vs notification_missing)"
@@ -10611,7 +10639,7 @@
      ]
     },
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": 0.69,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10622,7 +10650,7 @@
      ]
     },
     {
-     "clusterId": "C62",
+     "clusterId": "C74",
      "score": 0.65,
      "vetoes": [],
      "evidence": [
@@ -10630,7 +10658,7 @@
      ]
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": 0.26,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10646,11 +10674,11 @@
   {
    "ticketId": "T-160",
    "joined": null,
-   "clusterId": "C96",
+   "clusterId": "C98",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -3.02,
      "vetoes": [],
      "evidence": [
@@ -10658,7 +10686,7 @@
      ]
     },
     {
-     "clusterId": "C94",
+     "clusterId": "C96",
      "score": -3.03,
      "vetoes": [
       "cluster is a one-off (parcel_damaged_lost)",
@@ -10669,7 +10697,7 @@
      ]
     },
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": -3.04,
      "vetoes": [],
      "evidence": [
@@ -10677,7 +10705,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -3.05,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10700,12 +10728,12 @@
   },
   {
    "ticketId": "T-161",
-   "joined": "C44",
-   "clusterId": "C44",
+   "joined": "C53",
+   "clusterId": "C53",
    "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 1.71; adjudicated: Same Colissimo US DDP TMS label failure: a component inside a kit or hamper prints with a blank customs tariff code while the standalone item is classified.",
    "candidates": [
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 1.71,
      "vetoes": [],
      "evidence": [
@@ -10746,7 +10774,7 @@
      ]
     },
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": -2.24,
      "vetoes": [
       "carriers differ (Colissimo vs Asendia)"
@@ -10775,11 +10803,11 @@
   {
    "ticketId": "T-162",
    "joined": null,
-   "clusterId": "C97",
+   "clusterId": "C99",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -2.27,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10791,7 +10819,7 @@
      ]
     },
     {
-     "clusterId": "C92",
+     "clusterId": "C94",
      "score": -2.29,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10803,7 +10831,7 @@
      ]
     },
     {
-     "clusterId": "C89",
+     "clusterId": "C91",
      "score": -2.33,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10815,7 +10843,7 @@
      ]
     },
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": -2.54,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10827,7 +10855,7 @@
      ]
     },
     {
-     "clusterId": "C86",
+     "clusterId": "C88",
      "score": -2.57,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -10848,7 +10876,7 @@
    "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 1.64; adjudicated: Same Colissimo US DDP label failure in the TMS, with an empty customs registration line on the shipper block, matching the eori_missing cluster.",
    "candidates": [
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 1.98,
      "vetoes": [],
      "evidence": [
@@ -10893,7 +10921,7 @@
      ]
     },
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": -2.27,
      "vetoes": [
       "carriers differ (Colissimo vs Asendia)"
@@ -10922,11 +10950,11 @@
   {
    "ticketId": "T-164",
    "joined": null,
-   "clusterId": "C98",
+   "clusterId": "C100",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -2.25,
      "vetoes": [
       "symptom families disjoint (stock_mismatch vs order_blocked)"
@@ -10937,7 +10965,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -2.29,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10949,7 +10977,7 @@
      ]
     },
     {
-     "clusterId": "C62",
+     "clusterId": "C74",
      "score": -2.35,
      "vetoes": [
       "symptom families disjoint (stock_mismatch vs order_status_wrong)"
@@ -10960,7 +10988,7 @@
      ]
     },
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": -2.56,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10972,7 +11000,7 @@
      ]
     },
     {
-     "clusterId": "C76",
+     "clusterId": "C78",
      "score": -2.99,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -10989,11 +11017,11 @@
   {
    "ticketId": "T-165",
    "joined": null,
-   "clusterId": "C99",
+   "clusterId": "C101",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -1.3,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11006,7 +11034,7 @@
      ]
     },
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": -1.57,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11019,7 +11047,7 @@
      ]
     },
     {
-     "clusterId": "C98",
+     "clusterId": "C100",
      "score": -2.01,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11031,7 +11059,7 @@
      ]
     },
     {
-     "clusterId": "C97",
+     "clusterId": "C99",
      "score": -2.03,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11043,7 +11071,7 @@
      ]
     },
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -2.26,
      "vetoes": [
       "one-off symptom (how_to)"
@@ -11059,11 +11087,11 @@
   {
    "ticketId": "T-166",
    "joined": null,
-   "clusterId": "C100",
+   "clusterId": "C102",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C99",
+     "clusterId": "C101",
      "score": -2.01,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11075,7 +11103,7 @@
      ]
     },
     {
-     "clusterId": "C98",
+     "clusterId": "C100",
      "score": -2.02,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11086,7 +11114,7 @@
      ]
     },
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -2.27,
      "vetoes": [],
      "evidence": [
@@ -11095,7 +11123,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -2.31,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11107,7 +11135,7 @@
      ]
     },
     {
-     "clusterId": "C62",
+     "clusterId": "C74",
      "score": -2.37,
      "vetoes": [],
      "evidence": [
@@ -11121,11 +11149,11 @@
   {
    "ticketId": "T-167",
    "joined": null,
-   "clusterId": "C101",
+   "clusterId": "C103",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C100",
+     "clusterId": "C102",
      "score": -2.01,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11136,7 +11164,7 @@
      ]
     },
     {
-     "clusterId": "C99",
+     "clusterId": "C101",
      "score": -2.02,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11148,7 +11176,7 @@
      ]
     },
     {
-     "clusterId": "C98",
+     "clusterId": "C100",
      "score": -2.03,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11159,7 +11187,7 @@
      ]
     },
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -2.29,
      "vetoes": [],
      "evidence": [
@@ -11168,7 +11196,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -2.32,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11185,11 +11213,11 @@
   {
    "ticketId": "T-168",
    "joined": null,
-   "clusterId": "C102",
+   "clusterId": "C104",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C98",
+     "clusterId": "C100",
      "score": -1.04,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11201,7 +11229,7 @@
      ]
     },
     {
-     "clusterId": "C101",
+     "clusterId": "C103",
      "score": -2.01,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11212,7 +11240,7 @@
      ]
     },
     {
-     "clusterId": "C100",
+     "clusterId": "C102",
      "score": -2.02,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11223,7 +11251,7 @@
      ]
     },
     {
-     "clusterId": "C99",
+     "clusterId": "C101",
      "score": -2.03,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11235,7 +11263,7 @@
      ]
     },
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -2.3,
      "vetoes": [
       "symptom families disjoint (stock_mismatch vs order_blocked)"
@@ -11250,12 +11278,12 @@
   },
   {
    "ticketId": "T-169",
-   "joined": "C95",
-   "clusterId": "C95",
+   "joined": "C97",
+   "clusterId": "C97",
    "why": "shared: symptom=order_blocked, system=wms; score 1.69; adjudicated: Both report WMS orders timestamped 23:59 missed by the nightly wave while neighbouring orders were picked. Different org and site are expected for a shared failure.",
    "candidates": [
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": 1.69,
      "vetoes": [],
      "evidence": [
@@ -11268,7 +11296,7 @@
      }
     },
     {
-     "clusterId": "C102",
+     "clusterId": "C104",
      "score": 0.99,
      "vetoes": [
       "symptom families disjoint (order_blocked vs stock_mismatch)",
@@ -11279,7 +11307,7 @@
      ]
     },
     {
-     "clusterId": "C101",
+     "clusterId": "C103",
      "score": 0.98,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11289,7 +11317,7 @@
      ]
     },
     {
-     "clusterId": "C100",
+     "clusterId": "C102",
      "score": 0.97,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11299,7 +11327,7 @@
      ]
     },
     {
-     "clusterId": "C99",
+     "clusterId": "C101",
      "score": 0.96,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11315,11 +11343,11 @@
   {
    "ticketId": "T-170",
    "joined": null,
-   "clusterId": "C103",
+   "clusterId": "C105",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C99",
+     "clusterId": "C101",
      "score": -2.06,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11331,7 +11359,7 @@
      ]
     },
     {
-     "clusterId": "C97",
+     "clusterId": "C99",
      "score": -2.09,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11343,7 +11371,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -2.36,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11355,7 +11383,7 @@
      ]
     },
     {
-     "clusterId": "C92",
+     "clusterId": "C94",
      "score": -2.38,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11367,7 +11395,7 @@
      ]
     },
     {
-     "clusterId": "C89",
+     "clusterId": "C91",
      "score": -2.43,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11384,11 +11412,11 @@
   {
    "ticketId": "T-171",
    "joined": null,
-   "clusterId": "C104",
+   "clusterId": "C106",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C103",
+     "clusterId": "C105",
      "score": -3.01,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11399,7 +11427,7 @@
      ]
     },
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -3.02,
      "vetoes": [],
      "evidence": [
@@ -11407,7 +11435,7 @@
      ]
     },
     {
-     "clusterId": "C102",
+     "clusterId": "C104",
      "score": -3.04,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11417,7 +11445,7 @@
      ]
     },
     {
-     "clusterId": "C101",
+     "clusterId": "C103",
      "score": -3.05,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11427,7 +11455,7 @@
      ]
     },
     {
-     "clusterId": "C100",
+     "clusterId": "C102",
      "score": -3.06,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11442,11 +11470,11 @@
   {
    "ticketId": "T-172",
    "joined": null,
-   "clusterId": "C105",
+   "clusterId": "C107",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C91",
+     "clusterId": "C93",
      "score": -2.44,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -11458,7 +11486,7 @@
      ]
     },
     {
-     "clusterId": "C84",
+     "clusterId": "C86",
      "score": -2.74,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -11470,7 +11498,7 @@
      ]
     },
     {
-     "clusterId": "C104",
+     "clusterId": "C106",
      "score": -3.02,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -11481,7 +11509,7 @@
      ]
     },
     {
-     "clusterId": "C103",
+     "clusterId": "C105",
      "score": -3.04,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -11492,7 +11520,7 @@
      ]
     },
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -3.05,
      "vetoes": [
       "one-off symptom (billing_question)"
@@ -11506,8 +11534,8 @@
   },
   {
    "ticketId": "T-173",
-   "joined": "C44",
-   "clusterId": "C44",
+   "joined": "C53",
+   "clusterId": "C53",
    "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 4.66; adjudicated: Same Colissimo US DDP label failure: an item inside a kit or pack loses its customs tariff code, while the same item shows it alone. \"hs_code_missing\" is the same tariff-code error as the cluster's.",
    "candidates": [
     {
@@ -11526,7 +11554,7 @@
      }
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 4.66,
      "vetoes": [],
      "evidence": [
@@ -11541,7 +11569,7 @@
      }
     },
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": 0.42,
      "vetoes": [
       "carriers differ (Colissimo vs Asendia)"
@@ -11563,7 +11591,7 @@
      ]
     },
     {
-     "clusterId": "C91",
+     "clusterId": "C93",
      "score": 0.36,
      "vetoes": [
       "cluster is a one-off (billing_question)",
@@ -11579,11 +11607,11 @@
   {
    "ticketId": "T-174",
    "joined": null,
-   "clusterId": "C106",
+   "clusterId": "C108",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": -0.01,
      "vetoes": [
       "symptom families disjoint (access_problem vs label_failure)"
@@ -11591,7 +11619,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C105",
+     "clusterId": "C107",
      "score": -0.21,
      "vetoes": [
       "cluster is a one-off (billing_question)",
@@ -11600,7 +11628,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C104",
+     "clusterId": "C106",
      "score": -0.24,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -11608,7 +11636,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C103",
+     "clusterId": "C105",
      "score": -0.25,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11617,7 +11645,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -0.26,
      "vetoes": [
       "symptom families disjoint (access_problem vs order_blocked)"
@@ -11630,11 +11658,11 @@
   {
    "ticketId": "T-175",
    "joined": null,
-   "clusterId": "C107",
+   "clusterId": "C109",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C103",
+     "clusterId": "C105",
      "score": -2.26,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11646,7 +11674,7 @@
      ]
     },
     {
-     "clusterId": "C99",
+     "clusterId": "C101",
      "score": -2.32,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11658,7 +11686,7 @@
      ]
     },
     {
-     "clusterId": "C97",
+     "clusterId": "C99",
      "score": -2.35,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11670,7 +11698,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -2.62,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11682,7 +11710,7 @@
      ]
     },
     {
-     "clusterId": "C92",
+     "clusterId": "C94",
      "score": -2.64,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11699,11 +11727,11 @@
   {
    "ticketId": "T-176",
    "joined": null,
-   "clusterId": "C108",
+   "clusterId": "C110",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C99",
+     "clusterId": "C101",
      "score": -1.33,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11716,7 +11744,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -1.63,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11729,7 +11757,7 @@
      ]
     },
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": -1.9,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11742,7 +11770,7 @@
      ]
     },
     {
-     "clusterId": "C107",
+     "clusterId": "C109",
      "score": -2.01,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11754,7 +11782,7 @@
      ]
     },
     {
-     "clusterId": "C103",
+     "clusterId": "C105",
      "score": -2.27,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -11771,7 +11799,7 @@
   {
    "ticketId": "T-177",
    "joined": null,
-   "clusterId": "C109",
+   "clusterId": "C111",
    "why": null,
    "candidates": [
     {
@@ -11786,7 +11814,7 @@
      ]
     },
     {
-     "clusterId": "C94",
+     "clusterId": "C96",
      "score": -2.61,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)",
@@ -11798,7 +11826,7 @@
      ]
     },
     {
-     "clusterId": "C108",
+     "clusterId": "C110",
      "score": -3.01,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)",
@@ -11809,7 +11837,7 @@
      ]
     },
     {
-     "clusterId": "C107",
+     "clusterId": "C109",
      "score": -3.02,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)",
@@ -11820,7 +11848,7 @@
      ]
     },
     {
-     "clusterId": "C106",
+     "clusterId": "C108",
      "score": -3.03,
      "vetoes": [
       "one-off symptom (parcel_damaged_lost)"
@@ -11835,11 +11863,11 @@
   {
    "ticketId": "T-178",
    "joined": null,
-   "clusterId": "C110",
+   "clusterId": "C112",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C108",
+     "clusterId": "C110",
      "score": -2.02,
      "vetoes": [
       "one-off symptom (feature_request)",
@@ -11851,7 +11879,7 @@
      ]
     },
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -2.31,
      "vetoes": [
       "one-off symptom (feature_request)"
@@ -11862,7 +11890,7 @@
      ]
     },
     {
-     "clusterId": "C102",
+     "clusterId": "C104",
      "score": -2.32,
      "vetoes": [
       "one-off symptom (feature_request)",
@@ -11874,7 +11902,7 @@
      ]
     },
     {
-     "clusterId": "C101",
+     "clusterId": "C103",
      "score": -2.33,
      "vetoes": [
       "one-off symptom (feature_request)",
@@ -11886,7 +11914,7 @@
      ]
     },
     {
-     "clusterId": "C100",
+     "clusterId": "C102",
      "score": -2.34,
      "vetoes": [
       "one-off symptom (feature_request)",
@@ -11903,11 +11931,11 @@
   {
    "ticketId": "T-179",
    "joined": null,
-   "clusterId": "C111",
+   "clusterId": "C113",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C110",
+     "clusterId": "C112",
      "score": -0.01,
      "vetoes": [
       "cluster is a one-off (feature_request)",
@@ -11916,7 +11944,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C109",
+     "clusterId": "C111",
      "score": -0.02,
      "vetoes": [
       "cluster is a one-off (parcel_damaged_lost)",
@@ -11925,7 +11953,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C108",
+     "clusterId": "C110",
      "score": -0.03,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11934,7 +11962,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C107",
+     "clusterId": "C109",
      "score": -0.04,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11943,7 +11971,7 @@
      "evidence": []
     },
     {
-     "clusterId": "C106",
+     "clusterId": "C108",
      "score": -0.06,
      "vetoes": [],
      "evidence": []
@@ -11954,11 +11982,11 @@
   {
    "ticketId": "T-180",
    "joined": null,
-   "clusterId": "C112",
+   "clusterId": "C114",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C110",
+     "clusterId": "C112",
      "score": -2.02,
      "vetoes": [
       "cluster is a one-off (feature_request)",
@@ -11970,7 +11998,7 @@
      ]
     },
     {
-     "clusterId": "C108",
+     "clusterId": "C110",
      "score": -2.05,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -11982,7 +12010,7 @@
      ]
     },
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": -2.33,
      "vetoes": [],
      "evidence": [
@@ -11991,7 +12019,7 @@
      ]
     },
     {
-     "clusterId": "C102",
+     "clusterId": "C104",
      "score": -2.34,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -12002,7 +12030,7 @@
      ]
     },
     {
-     "clusterId": "C101",
+     "clusterId": "C103",
      "score": -2.35,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -12018,11 +12046,11 @@
   {
    "ticketId": "T-181",
    "joined": null,
-   "clusterId": "C113",
+   "clusterId": "C115",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C112",
+     "clusterId": "C114",
      "score": -3.01,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -12032,7 +12060,7 @@
      ]
     },
     {
-     "clusterId": "C111",
+     "clusterId": "C113",
      "score": -3.02,
      "vetoes": [],
      "evidence": [
@@ -12040,7 +12068,7 @@
      ]
     },
     {
-     "clusterId": "C110",
+     "clusterId": "C112",
      "score": -3.03,
      "vetoes": [
       "cluster is a one-off (feature_request)",
@@ -12051,7 +12079,7 @@
      ]
     },
     {
-     "clusterId": "C109",
+     "clusterId": "C111",
      "score": -3.05,
      "vetoes": [
       "cluster is a one-off (parcel_damaged_lost)",
@@ -12062,7 +12090,7 @@
      ]
     },
     {
-     "clusterId": "C108",
+     "clusterId": "C110",
      "score": -3.06,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -12078,11 +12106,11 @@
   {
    "ticketId": "T-182",
    "joined": null,
-   "clusterId": "C114",
+   "clusterId": "C116",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C105",
+     "clusterId": "C107",
      "score": -2.3,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12094,7 +12122,7 @@
      ]
     },
     {
-     "clusterId": "C91",
+     "clusterId": "C93",
      "score": -2.74,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12106,7 +12134,7 @@
      ]
     },
     {
-     "clusterId": "C113",
+     "clusterId": "C115",
      "score": -3.01,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12117,7 +12145,7 @@
      ]
     },
     {
-     "clusterId": "C112",
+     "clusterId": "C114",
      "score": -3.02,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12128,7 +12156,7 @@
      ]
     },
     {
-     "clusterId": "C111",
+     "clusterId": "C113",
      "score": -3.04,
      "vetoes": [
       "one-off symptom (billing_question)"
@@ -12143,11 +12171,11 @@
   {
    "ticketId": "T-183",
    "joined": null,
-   "clusterId": "C115",
+   "clusterId": "C117",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C108",
+     "clusterId": "C110",
      "score": -1.08,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12160,7 +12188,7 @@
      ]
     },
     {
-     "clusterId": "C99",
+     "clusterId": "C101",
      "score": -1.41,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12173,7 +12201,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -1.71,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12186,7 +12214,7 @@
      ]
     },
     {
-     "clusterId": "C88",
+     "clusterId": "C90",
      "score": -1.98,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12199,7 +12227,7 @@
      ]
     },
     {
-     "clusterId": "C112",
+     "clusterId": "C114",
      "score": -2.04,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12216,11 +12244,11 @@
   {
    "ticketId": "T-184",
    "joined": null,
-   "clusterId": "C116",
+   "clusterId": "C118",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C115",
+     "clusterId": "C117",
      "score": -3.02,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -12231,7 +12259,7 @@
      ]
     },
     {
-     "clusterId": "C114",
+     "clusterId": "C116",
      "score": -3.03,
      "vetoes": [
       "cluster is a one-off (billing_question)",
@@ -12242,7 +12270,7 @@
      ]
     },
     {
-     "clusterId": "C113",
+     "clusterId": "C115",
      "score": -3.04,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -12252,7 +12280,7 @@
      ]
     },
     {
-     "clusterId": "C112",
+     "clusterId": "C114",
      "score": -3.05,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -12262,7 +12290,7 @@
      ]
     },
     {
-     "clusterId": "C111",
+     "clusterId": "C113",
      "score": -3.06,
      "vetoes": [],
      "evidence": [
@@ -12275,11 +12303,11 @@
   {
    "ticketId": "T-185",
    "joined": null,
-   "clusterId": "C95",
+   "clusterId": "C97",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C95",
+     "clusterId": "C97",
      "score": 1.42,
      "vetoes": [],
      "evidence": [
@@ -12288,7 +12316,7 @@
      ]
     },
     {
-     "clusterId": "C115",
+     "clusterId": "C117",
      "score": 0.79,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -12299,7 +12327,7 @@
      ]
     },
     {
-     "clusterId": "C112",
+     "clusterId": "C114",
      "score": 0.75,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -12309,7 +12337,7 @@
      ]
     },
     {
-     "clusterId": "C110",
+     "clusterId": "C112",
      "score": 0.73,
      "vetoes": [
       "cluster is a one-off (feature_request)",
@@ -12320,7 +12348,7 @@
      ]
     },
     {
-     "clusterId": "C108",
+     "clusterId": "C110",
      "score": 0.71,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -12336,20 +12364,20 @@
     {
      "pass": 14,
      "op": "move",
-     "reason": "Same nightly wave gap: an order available at 23:59 was picked up by neither the evening wave nor the midnight one.",
-     "from": "C117",
-     "to": "C95"
+     "reason": "Same end-of-day wave gap: an order available at 23:59 was picked up by neither the previous wave nor the midnight one.",
+     "from": "C119",
+     "to": "C97"
     }
    ]
   },
   {
    "ticketId": "T-186",
    "joined": null,
-   "clusterId": "C118",
+   "clusterId": "C120",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 0.66,
      "vetoes": [
       "one-off symptom (how_to)"
@@ -12375,7 +12403,7 @@
      ]
     },
     {
-     "clusterId": "C115",
+     "clusterId": "C117",
      "score": -2.22,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12387,7 +12415,7 @@
      ]
     },
     {
-     "clusterId": "C108",
+     "clusterId": "C110",
      "score": -2.3,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12399,7 +12427,7 @@
      ]
     },
     {
-     "clusterId": "C107",
+     "clusterId": "C109",
      "score": -2.31,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12416,11 +12444,11 @@
   {
    "ticketId": "T-187",
    "joined": null,
-   "clusterId": "C62",
+   "clusterId": "C74",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C62",
+     "clusterId": "C74",
      "score": 1,
      "vetoes": [],
      "evidence": [
@@ -12429,7 +12457,7 @@
      ]
     },
     {
-     "clusterId": "C117",
+     "clusterId": "C119",
      "score": 0.98,
      "vetoes": [],
      "evidence": [
@@ -12437,7 +12465,7 @@
      ]
     },
     {
-     "clusterId": "C115",
+     "clusterId": "C117",
      "score": 0.77,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -12448,7 +12476,7 @@
      ]
     },
     {
-     "clusterId": "C112",
+     "clusterId": "C114",
      "score": 0.73,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -12458,7 +12486,7 @@
      ]
     },
     {
-     "clusterId": "C110",
+     "clusterId": "C112",
      "score": 0.71,
      "vetoes": [
       "cluster is a one-off (feature_request)",
@@ -12474,126 +12502,14 @@
     {
      "pass": 14,
      "op": "move",
-     "reason": "Same fault with reopened multi-box orders: both cartons delivered, but the parent order stays in packing and stock stays reserved.",
-     "from": "C119",
-     "to": "C62"
+     "reason": "Same fault with reopened multi-box orders: a closed box was reopened to add another, and the order stays in packing with stock still reserved after delivery.",
+     "from": "C121",
+     "to": "C74"
     }
    ]
   },
   {
    "ticketId": "T-188",
-   "joined": null,
-   "clusterId": "C120",
-   "why": null,
-   "candidates": [
-    {
-     "clusterId": "C119",
-     "score": -3.01,
-     "vetoes": [],
-     "evidence": [
-      "individual cause likely"
-     ]
-    },
-    {
-     "clusterId": "C118",
-     "score": -3.02,
-     "vetoes": [
-      "cluster is a one-off (how_to)",
-      "cluster is one person's problem (all members individual)"
-     ],
-     "evidence": [
-      "individual cause likely"
-     ]
-    },
-    {
-     "clusterId": "C117",
-     "score": -3.03,
-     "vetoes": [],
-     "evidence": [
-      "individual cause likely"
-     ]
-    },
-    {
-     "clusterId": "C116",
-     "score": -3.23,
-     "vetoes": [
-      "cluster is one person's problem (all members individual)"
-     ],
-     "evidence": [
-      "individual cause likely"
-     ]
-    },
-    {
-     "clusterId": "C115",
-     "score": -3.24,
-     "vetoes": [
-      "cluster is a one-off (how_to)",
-      "cluster is one person's problem (all members individual)"
-     ],
-     "evidence": [
-      "individual cause likely"
-     ]
-    }
-   ],
-   "needs_look": false
-  },
-  {
-   "ticketId": "T-189",
-   "joined": null,
-   "clusterId": "C111",
-   "why": null,
-   "candidates": [
-    {
-     "clusterId": "C120",
-     "score": -0.01,
-     "vetoes": [
-      "cluster is one person's problem (all members individual)"
-     ],
-     "evidence": []
-    },
-    {
-     "clusterId": "C119",
-     "score": -0.02,
-     "vetoes": [],
-     "evidence": []
-    },
-    {
-     "clusterId": "C118",
-     "score": -0.03,
-     "vetoes": [
-      "cluster is a one-off (how_to)",
-      "cluster is one person's problem (all members individual)"
-     ],
-     "evidence": []
-    },
-    {
-     "clusterId": "C117",
-     "score": -0.04,
-     "vetoes": [],
-     "evidence": []
-    },
-    {
-     "clusterId": "C116",
-     "score": -0.24,
-     "vetoes": [
-      "cluster is one person's problem (all members individual)"
-     ],
-     "evidence": []
-    }
-   ],
-   "needs_look": false,
-   "reconciled": [
-    {
-     "pass": 14,
-     "op": "merge",
-     "reason": "Same portal fault: attachments in support replies with a '+' in the file name can't be opened because the portal turns it into a space.",
-     "from": "C121",
-     "to": "C111"
-    }
-   ]
-  },
-  {
-   "ticketId": "T-190",
    "joined": null,
    "clusterId": "C122",
    "why": null,
@@ -12610,6 +12526,7 @@
      "clusterId": "C120",
      "score": -3.02,
      "vetoes": [
+      "cluster is a one-off (how_to)",
       "cluster is one person's problem (all members individual)"
      ],
      "evidence": [
@@ -12626,6 +12543,117 @@
     },
     {
      "clusterId": "C118",
+     "score": -3.23,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C117",
+     "score": -3.24,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-189",
+   "joined": null,
+   "clusterId": "C113",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C122",
+     "score": -0.01,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C121",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C120",
+     "score": -0.03,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C119",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C118",
+     "score": -0.24,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false,
+   "reconciled": [
+    {
+     "pass": 14,
+     "op": "merge",
+     "reason": "Same portal attachment fault: a \"+\" in the filename of a support reply attachment turns into a space, so the portal can't find the file although the emailed copy opens.",
+     "from": "C123",
+     "to": "C113"
+    }
+   ]
+  },
+  {
+   "ticketId": "T-190",
+   "joined": null,
+   "clusterId": "C124",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C123",
+     "score": -3.01,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C122",
+     "score": -3.02,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C121",
+     "score": -3.03,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C120",
      "score": -3.04,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -12636,7 +12664,7 @@
      ]
     },
     {
-     "clusterId": "C117",
+     "clusterId": "C119",
      "score": -3.05,
      "vetoes": [],
      "evidence": [
@@ -12648,12 +12676,12 @@
   },
   {
    "ticketId": "T-191",
-   "joined": "C87",
-   "clusterId": "C87",
+   "joined": "C89",
+   "clusterId": "C89",
    "why": "shared: carrier=Asendia, system=tms; score 2.03; adjudicated: Same Asendia customs form in the TMS is cut off mid-page two, including the signature, and the PDF itself is affected. Matches T-147 and T-157.",
    "candidates": [
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": 2.03,
      "vetoes": [],
      "evidence": [
@@ -12666,7 +12694,7 @@
      }
     },
     {
-     "clusterId": "C44",
+     "clusterId": "C53",
      "score": 1.61,
      "vetoes": [
       "carriers differ (Asendia vs Colissimo)"
@@ -12688,7 +12716,7 @@
      ]
     },
     {
-     "clusterId": "C118",
+     "clusterId": "C120",
      "score": 0.95,
      "vetoes": [
       "carriers differ (Asendia vs Colissimo)",
@@ -12716,11 +12744,11 @@
   {
    "ticketId": "T-192",
    "joined": null,
-   "clusterId": "C123",
+   "clusterId": "C125",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C115",
+     "clusterId": "C117",
      "score": -1.29,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12733,7 +12761,7 @@
      ]
     },
     {
-     "clusterId": "C108",
+     "clusterId": "C110",
      "score": -1.37,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12746,7 +12774,7 @@
      ]
     },
     {
-     "clusterId": "C99",
+     "clusterId": "C101",
      "score": -1.7,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12759,7 +12787,7 @@
      ]
     },
     {
-     "clusterId": "C93",
+     "clusterId": "C95",
      "score": -2,
      "vetoes": [
       "one-off symptom (how_to)",
@@ -12772,7 +12800,7 @@
      ]
     },
     {
-     "clusterId": "C119",
+     "clusterId": "C121",
      "score": -2.06,
      "vetoes": [
       "one-off symptom (how_to)"
@@ -12788,11 +12816,11 @@
   {
    "ticketId": "T-193",
    "joined": null,
-   "clusterId": "C124",
+   "clusterId": "C126",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C114",
+     "clusterId": "C116",
      "score": -2.32,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12804,7 +12832,7 @@
      ]
     },
     {
-     "clusterId": "C105",
+     "clusterId": "C107",
      "score": -2.62,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12816,7 +12844,7 @@
      ]
     },
     {
-     "clusterId": "C123",
+     "clusterId": "C125",
      "score": -3.01,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12827,7 +12855,7 @@
      ]
     },
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": -3.02,
      "vetoes": [
       "one-off symptom (billing_question)"
@@ -12837,7 +12865,7 @@
      ]
     },
     {
-     "clusterId": "C122",
+     "clusterId": "C124",
      "score": -3.04,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12853,11 +12881,11 @@
   {
    "ticketId": "T-194",
    "joined": null,
-   "clusterId": "C125",
+   "clusterId": "C127",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C123",
+     "clusterId": "C125",
      "score": -2.02,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -12869,7 +12897,7 @@
      ]
     },
     {
-     "clusterId": "C119",
+     "clusterId": "C121",
      "score": -2.08,
      "vetoes": [],
      "evidence": [
@@ -12878,7 +12906,7 @@
      ]
     },
     {
-     "clusterId": "C117",
+     "clusterId": "C119",
      "score": -2.1,
      "vetoes": [],
      "evidence": [
@@ -12887,7 +12915,7 @@
      ]
     },
     {
-     "clusterId": "C115",
+     "clusterId": "C117",
      "score": -2.31,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -12899,7 +12927,7 @@
      ]
     },
     {
-     "clusterId": "C112",
+     "clusterId": "C114",
      "score": -2.35,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -12915,11 +12943,11 @@
   {
    "ticketId": "T-195",
    "joined": null,
-   "clusterId": "C126",
+   "clusterId": "C128",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C124",
+     "clusterId": "C126",
      "score": -2.03,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12931,7 +12959,7 @@
      ]
     },
     {
-     "clusterId": "C114",
+     "clusterId": "C116",
      "score": -2.34,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12943,7 +12971,7 @@
      ]
     },
     {
-     "clusterId": "C105",
+     "clusterId": "C107",
      "score": -2.65,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12955,7 +12983,7 @@
      ]
     },
     {
-     "clusterId": "C125",
+     "clusterId": "C127",
      "score": -3.02,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12966,7 +12994,7 @@
      ]
     },
     {
-     "clusterId": "C123",
+     "clusterId": "C125",
      "score": -3.04,
      "vetoes": [
       "one-off symptom (billing_question)",
@@ -12982,11 +13010,11 @@
   {
    "ticketId": "T-196",
    "joined": null,
-   "clusterId": "C127",
+   "clusterId": "C129",
    "why": null,
    "candidates": [
     {
-     "clusterId": "C126",
+     "clusterId": "C128",
      "score": -3.02,
      "vetoes": [
       "cluster is a one-off (billing_question)",
@@ -12997,7 +13025,7 @@
      ]
     },
     {
-     "clusterId": "C125",
+     "clusterId": "C127",
      "score": -3.04,
      "vetoes": [
       "cluster is one person's problem (all members individual)"
@@ -13007,7 +13035,7 @@
      ]
     },
     {
-     "clusterId": "C124",
+     "clusterId": "C126",
      "score": -3.05,
      "vetoes": [
       "cluster is a one-off (billing_question)",
@@ -13018,7 +13046,7 @@
      ]
     },
     {
-     "clusterId": "C123",
+     "clusterId": "C125",
      "score": -3.06,
      "vetoes": [
       "cluster is a one-off (how_to)",
@@ -13029,7 +13057,7 @@
      ]
     },
     {
-     "clusterId": "C87",
+     "clusterId": "C89",
      "score": -3.07,
      "vetoes": [],
      "evidence": [
@@ -13331,10 +13359,7 @@
    "system": "tms",
    "error_signature": "tracking_stale",
    "error_text": null,
-   "order_refs": [
-    "...82",
-    "...64"
-   ],
+   "order_refs": [],
    "sites": [
     "Patio Tiza"
    ],
@@ -13896,8 +13921,7 @@
    "error_signature": null,
    "error_text": null,
    "order_refs": [
-    "DE-B102",
-    "DE-B103"
+    "DE-B102"
    ],
    "sites": [
     "Cour Bistre"
@@ -14039,8 +14063,7 @@
    "error_signature": null,
    "error_text": null,
    "order_refs": [
-    "FF-D31",
-    "FF-D38"
+    "FF-D31"
    ],
    "sites": [
     "Mica Steps"
@@ -14273,8 +14296,7 @@
    "error_signature": null,
    "error_text": null,
    "order_refs": [
-    "DE-Q416",
-    "DE-Q429"
+    "DE-Q416"
    ],
    "sites": [
     "Quai Sureau"
@@ -16522,7 +16544,10 @@
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "symptom families disjoint (stock_mismatch vs order_not_imported)",
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
      }
     ]
    },
@@ -16533,13 +16558,34 @@
     "windowTickets": 24,
     "clustersShown": 20,
     "usage": {
-     "input_tokens": 6160,
-     "output_tokens": 824,
-     "cost_usd": 0.0256298
+     "input_tokens": 6151,
+     "output_tokens": 760,
+     "cost_usd": 0.0322
     },
     "proposed": 2,
     "droppedMalformed": 0,
     "applied": [
+     {
+      "pass": 2,
+      "proposal": {
+       "op": "move",
+       "cluster_ids": [],
+       "ticket_ids": [
+        "T-013"
+       ],
+       "to_cluster": "C6",
+       "reason": "Same order import blockage: paid web orders stop reaching the WMS right after a pickup order for a retired shop counter.",
+       "evidence_ids": [
+        "T-013",
+        "T-006",
+        "T-011"
+       ]
+      },
+      "status": "applied",
+      "warnings": [
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
+     },
      {
       "pass": 2,
       "proposal": {
@@ -16550,33 +16596,17 @@
        ],
        "ticket_ids": [],
        "to_cluster": null,
-       "reason": "Same stale Mondial Relay pickup point list: two sites can still select lockers that have already been removed.",
+       "reason": "Same Mondial Relay pickup point list problem: checkout still offers lockers that have been removed, at two different customers.",
        "evidence_ids": [
         "T-009",
         "T-020"
        ]
       },
       "status": "applied",
-      "warnings": []
-     },
-     {
-      "pass": 2,
-      "proposal": {
-       "op": "move",
-       "cluster_ids": [],
-       "ticket_ids": [
-        "T-013"
-       ],
-       "to_cluster": "C6",
-       "reason": "Same order import blockage: after a pickup at a retired counter, paid shop orders stop reaching the WMS.",
-       "evidence_ids": [
-        "T-013",
-        "T-006",
-        "T-011"
-       ]
-      },
-      "status": "applied",
-      "warnings": []
+      "warnings": [
+       "T-020 look like a one-off (address_issue)",
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
      }
     ]
    },
@@ -16587,9 +16617,9 @@
     "windowTickets": 38,
     "clustersShown": 27,
     "usage": {
-     "input_tokens": 8181,
-     "output_tokens": 428,
-     "cost_usd": 0.0297538
+     "input_tokens": 8172,
+     "output_tokens": 419,
+     "cost_usd": 0.0296278
     },
     "proposed": 0,
     "droppedMalformed": 0,
@@ -16602,9 +16632,9 @@
     "windowTickets": 59,
     "clustersShown": 35,
     "usage": {
-     "input_tokens": 11499,
-     "output_tokens": 841,
-     "cost_usd": 0.0471558
+     "input_tokens": 11478,
+     "output_tokens": 875,
+     "cost_usd": 0.047411800000000004
     },
     "proposed": 2,
     "droppedMalformed": 0,
@@ -16618,7 +16648,7 @@
         "T-042"
        ],
        "to_cluster": "C1",
-       "reason": "34 kg press to Germany rejected instantly, like the other overweight GLS parcels (32 kg and up), not the slow label timeout; the small parcels are reported separately in T-049.",
+       "reason": "This is the 34 kg press refused instantly, an overweight GLS Germany parcel like the others over about 32 kg, not the 4 December timeouts on small parcels (reported separately in T-049).",
        "evidence_ids": [
         "T-042",
         "T-001",
@@ -16628,7 +16658,9 @@
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "nothing in the fields separates T-042 from C31; only the model says so"
+      ]
      },
      {
       "pass": 4,
@@ -16639,7 +16671,7 @@
         "T-053"
        ],
        "to_cluster": "C31",
-       "reason": "Follow-up from the same requester: DE-Q402 has the same problem as their first email about DE-Q401, where GLS Germany labels hang and never print.",
+       "reason": "Follow-up from the same customer: DE-Q402 has the same problem as their first email about DE-Q401, where GLS Germany labels hang and never print.",
        "evidence_ids": [
         "T-053",
         "T-039"
@@ -16657,13 +16689,36 @@
     "windowTickets": 80,
     "clustersShown": 39,
     "usage": {
-     "input_tokens": 14548,
-     "output_tokens": 1078,
-     "cost_usd": 0.0617218
+     "input_tokens": 14520,
+     "output_tokens": 1111,
+     "cost_usd": 0.061939799999999996
     },
     "proposed": 3,
     "droppedMalformed": 0,
     "applied": [
+     {
+      "pass": 5,
+      "proposal": {
+       "op": "move",
+       "cluster_ids": [],
+       "ticket_ids": [
+        "T-065"
+       ],
+       "to_cluster": "C1",
+       "reason": "A 31.7 kg parcel to Germany is rejected instantly: this is the GLS heavy-parcel refusal, not the slow label timeout on small parcels.",
+       "evidence_ids": [
+        "T-065",
+        "T-001",
+        "T-015",
+        "T-042",
+        "T-066"
+       ]
+      },
+      "status": "applied",
+      "warnings": [
+       "nothing in the fields separates T-065 from C31; only the model says so"
+      ]
+     },
      {
       "pass": 5,
       "proposal": {
@@ -16675,40 +16730,22 @@
         "T-080"
        ],
        "to_cluster": "C31",
-       "reason": "These are follow-ups on German GLS orders still waiting for labels (DE order numbers, German cage), not the shop order import failure.",
+       "reason": "Follow-ups about German orders still waiting since the GLS Germany label timeouts, not the shop order import blocked by the retired pickup counter.",
        "evidence_ids": [
         "T-068",
         "T-045",
         "T-075",
-        "T-057",
         "T-064",
         "T-080",
         "T-059"
        ]
       },
       "status": "applied",
-      "warnings": []
-     },
-     {
-      "pass": 5,
-      "proposal": {
-       "op": "move",
-       "cluster_ids": [],
-       "ticket_ids": [
-        "T-065"
-       ],
-       "to_cluster": "C1",
-       "reason": "GLS Germany instantly rejects a 31.7 kg parcel, which matches the heavy-parcel refusals, not the slow timeouts on small parcels.",
-       "evidence_ids": [
-        "T-065",
-        "T-066",
-        "T-001",
-        "T-031",
-        "T-042"
-       ]
-      },
-      "status": "applied",
-      "warnings": []
+      "warnings": [
+       "nothing in the fields separates T-068 from C6; only the model says so",
+       "nothing in the fields separates T-075 from C6; only the model says so",
+       "nothing in the fields separates T-080 from C6; only the model says so"
+      ]
      },
      {
       "pass": 5,
@@ -16719,16 +16756,18 @@
         "T-061"
        ],
        "to_cluster": null,
-       "reason": "The sender customs number now prints; this label is blocked by a missing tariff code on one item, a product data fix for this customer only.",
+       "reason": "The sender customs number now prints; this label is held by one item with no tariff code, not the missing sender customs number.",
        "evidence_ids": [
         "T-061",
         "T-040",
-        "T-063"
+        "T-063",
+        "T-025"
        ]
       },
       "status": "applied",
       "warnings": [
-       "T-061 was joined on hard evidence: shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US, follow-up from same requester or org; score 5.68"
+       "T-061 was joined on hard evidence (same order or same requester)",
+       "nothing in the fields separates T-061 from C22; only the model says so"
       ]
      }
     ]
@@ -16740,9 +16779,9 @@
     "windowTickets": 94,
     "clustersShown": 48,
     "usage": {
-     "input_tokens": 16576,
-     "output_tokens": 897,
-     "cost_usd": 0.0680238
+     "input_tokens": 16548,
+     "output_tokens": 919,
+     "cost_usd": 0.06813179999999999
     },
     "proposed": 2,
     "droppedMalformed": 0,
@@ -16757,7 +16796,7 @@
        ],
        "ticket_ids": [],
        "to_cluster": null,
-       "reason": "Same fault: checkout still offers Mondial Relay lockers or pickup points that the carrier has already removed.",
+       "reason": "Same Mondial Relay fault: checkout still offers pickup lockers that have been removed, so orders can't be dropped off and need rerouting.",
        "evidence_ids": [
         "T-009",
         "T-020",
@@ -16765,26 +16804,32 @@
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "T-009, T-020 look like a one-off (address_issue)",
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
      },
      {
       "pass": 6,
       "proposal": {
-       "op": "merge",
-       "cluster_ids": [
-        "C44",
-        "C45"
+       "op": "new_cluster",
+       "cluster_ids": [],
+       "ticket_ids": [
+        "T-061",
+        "T-084"
        ],
-       "ticket_ids": [],
        "to_cluster": null,
-       "reason": "Same Colissimo US DDP problem: an item inside a kit has no customs tariff code, even though the sender customs number prints (not the missing sender number issue).",
+       "reason": "Colissimo US DDP: an item inside a kit has no customs tariff code, although the sender customs number prints. This differs from the blank sender customs number incident.",
        "evidence_ids": [
         "T-061",
         "T-084"
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "T-061 looks like a one-off (individual cause)",
+       "T-061 was moved by pass 5 (split); this changes it again"
+      ]
      }
     ]
    },
@@ -16795,9 +16840,9 @@
     "windowTickets": 108,
     "clustersShown": 57,
     "usage": {
-     "input_tokens": 18694,
-     "output_tokens": 1077,
-     "cost_usd": 0.0782958
+     "input_tokens": 18666,
+     "output_tokens": 1068,
+     "cost_usd": 0.0780938
     },
     "proposed": 3,
     "droppedMalformed": 0,
@@ -16811,7 +16856,7 @@
         "T-101"
        ],
        "to_cluster": "C4",
-       "reason": "Same GLS Italy tracking fault: the final depot relabels the parcel with a new ID, so our tracking stays in transit after delivery.",
+       "reason": "Same GLS Italy tracking fault: the final depot relabels the parcel with a second code, so delivery never shows and the parcel stays in transfer.",
        "evidence_ids": [
         "T-101",
         "T-017",
@@ -16831,16 +16876,19 @@
         "T-103"
        ],
        "to_cluster": "C9",
-       "reason": "Same problem: checkout still offers a Mondial Relay locker that the carrier has removed.",
+       "reason": "Same Mondial Relay problem: a locker the carrier has removed is still offered at checkout.",
        "evidence_ids": [
         "T-103",
-        "T-009",
+        "T-088",
         "T-020",
-        "T-088"
+        "T-009"
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "the target is a one-off (address_issue)",
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
      },
      {
       "pass": 7,
@@ -16850,8 +16898,8 @@
        "ticket_ids": [
         "T-099"
        ],
-       "to_cluster": "C44",
-       "reason": "Same Colissimo US DDP fault: an item inside a kit loses its customs tariff code, while the sender details are complete.",
+       "to_cluster": "C53",
+       "reason": "Same Colissimo US DDP kit fault: sender details are complete, but an item inside the kit loses its customs tariff code.",
        "evidence_ids": [
         "T-099",
         "T-061",
@@ -16859,7 +16907,9 @@
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "T-099 looks like a one-off (individual cause)"
+      ]
      }
     ]
    },
@@ -16870,9 +16920,9 @@
     "windowTickets": 110,
     "clustersShown": 56,
     "usage": {
-     "input_tokens": 19525,
-     "output_tokens": 1134,
-     "cost_usd": 0.08218980000000001
+     "input_tokens": 19497,
+     "output_tokens": 947,
+     "cost_usd": 0.0802078
     },
     "proposed": 2,
     "droppedMalformed": 0,
@@ -16886,35 +16936,41 @@
         "T-111"
        ],
        "to_cluster": "C1",
-       "reason": "Overweight parcel to Germany (31 kg plus 1.1 kg packaging) refused instantly by GLS while the small one shipped: this is the heavy-parcel limit, not the small-parcel label timeouts.",
+       "reason": "Heavy parcel (31 kg plus 1.1 kg packaging) refused instantly by GLS Germany at weight confirmation: this is the overweight refusal, not the small-parcel label timeout.",
        "evidence_ids": [
         "T-111",
+        "T-095",
         "T-082",
-        "T-031",
-        "T-041"
+        "T-031"
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "nothing in the fields separates T-111 from C31; only the model says so"
+      ]
      },
      {
       "pass": 8,
       "proposal": {
-       "op": "merge",
-       "cluster_ids": [
-        "C62",
-        "C68"
+       "op": "new_cluster",
+       "cluster_ids": [],
+       "ticket_ids": [
+        "T-107",
+        "T-117"
        ],
-       "ticket_ids": [],
        "to_cluster": null,
-       "reason": "Same fault: when a box is added after the first one is closed, the parent order stays in packing even though all boxes have shipped, so it misses the departure sheet and dispatch email.",
+       "reason": "Same fault: a box added after the first one was closed leaves the parent order stuck in packing although all parcels are scanned, so it misses the departure sheet and no dispatch email goes out.",
        "evidence_ids": [
         "T-107",
         "T-117"
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "symptom families disjoint (order_status_wrong vs notification_missing)",
+       "nothing in the requests’ fields ties them together; only the model says so",
+       "symptom families disjoint (notification_missing vs order_status_wrong)"
+      ]
      }
     ]
    },
@@ -16925,9 +16981,9 @@
     "windowTickets": 112,
     "clustersShown": 57,
     "usage": {
-     "input_tokens": 20107,
-     "output_tokens": 1168,
-     "cost_usd": 0.0848578
+     "input_tokens": 20091,
+     "output_tokens": 1294,
+     "cost_usd": 0.0860538
     },
     "proposed": 3,
     "droppedMalformed": 0,
@@ -16935,39 +16991,18 @@
      {
       "pass": 9,
       "proposal": {
-       "op": "merge",
-       "cluster_ids": [
-        "C62",
-        "C79"
+       "op": "move",
+       "cluster_ids": [],
+       "ticket_ids": [
+        "T-135"
        ],
-       "ticket_ids": [],
-       "to_cluster": null,
-       "reason": "Same fault: adding a carton after the first one is closed leaves the parent order open (still to pack, no dispatch email, stock still reserved) although the boxes have left.",
+       "to_cluster": "C65",
+       "reason": "Same Traverse Ocre print relay with no disk space: the test cannot be saved although slips still open on screen.",
        "evidence_ids": [
-        "T-107",
-        "T-117",
-        "T-134"
-       ]
-      },
-      "status": "applied",
-      "warnings": []
-     },
-     {
-      "pass": 9,
-      "proposal": {
-       "op": "merge",
-       "cluster_ids": [
-        "C64",
-        "C80"
-       ],
-       "ticket_ids": [],
-       "to_cluster": null,
-       "reason": "Same Traverse Ocre print relay with a full disk: the test page cannot be saved while documents still open on screen.",
-       "evidence_ids": [
+        "T-135",
         "T-110",
         "T-119",
-        "T-131",
-        "T-135"
+        "T-131"
        ]
       },
       "status": "applied",
@@ -16981,8 +17016,8 @@
        "ticket_ids": [
         "T-123"
        ],
-       "to_cluster": "C64",
-       "reason": "Follow-up from the same customer at Traverse Ocre, still waiting on the same page as the day before, when they reported the print relay test page stuck pending.",
+       "to_cluster": "C65",
+       "reason": "Follow-up from the same customer at Traverse Ocre, still waiting on the same page as yesterday, when they reported the print relay test page stuck pending.",
        "evidence_ids": [
         "T-123",
         "T-110"
@@ -16990,6 +17025,28 @@
       },
       "status": "applied",
       "warnings": []
+     },
+     {
+      "pass": 9,
+      "proposal": {
+       "op": "move",
+       "cluster_ids": [],
+       "ticket_ids": [
+        "T-134"
+       ],
+       "to_cluster": "C74",
+       "reason": "Same fault when a carton is added after the first one is closed: the parent order is not updated as shipped, so the stock stays reserved although the driver has both cartons.",
+       "evidence_ids": [
+        "T-134",
+        "T-107",
+        "T-117"
+       ]
+      },
+      "status": "applied",
+      "warnings": [
+       "symptom families disjoint (stock_mismatch vs order_status_wrong)",
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
      }
     ]
    },
@@ -17000,9 +17057,9 @@
     "windowTickets": 110,
     "clustersShown": 53,
     "usage": {
-     "input_tokens": 20016,
-     "output_tokens": 737,
-     "cost_usd": 0.0801838
+     "input_tokens": 20000,
+     "output_tokens": 605,
+     "cost_usd": 0.0787998
     },
     "proposed": 0,
     "droppedMalformed": 0,
@@ -17015,9 +17072,9 @@
     "windowTickets": 101,
     "clustersShown": 55,
     "usage": {
-     "input_tokens": 18920,
-     "output_tokens": 811,
-     "cost_usd": 0.07653979999999999
+     "input_tokens": 18916,
+     "output_tokens": 773,
+     "cost_usd": 0.07614380000000001
     },
     "proposed": 1,
     "droppedMalformed": 0,
@@ -17030,8 +17087,8 @@
        "ticket_ids": [
         "T-151"
        ],
-       "to_cluster": "C62",
-       "reason": "Same fault with reopened multi-box orders: a box was added after the first was closed, the parent order stays in packing and the buyer gets no dispatch email.",
+       "to_cluster": "C74",
+       "reason": "Same fault with reopened multi-parcel orders: a box added after the first was closed leaves the order stuck in packing and the buyer gets no dispatch email.",
        "evidence_ids": [
         "T-151",
         "T-117",
@@ -17040,7 +17097,9 @@
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "symptom families disjoint (notification_missing vs order_status_wrong)"
+      ]
      }
     ]
    },
@@ -17051,9 +17110,9 @@
     "windowTickets": 92,
     "clustersShown": 58,
     "usage": {
-     "input_tokens": 17826,
-     "output_tokens": 510,
-     "cost_usd": 0.0691538
+     "input_tokens": 17829,
+     "output_tokens": 558,
+     "cost_usd": 0.06964580000000001
     },
     "proposed": 0,
     "droppedMalformed": 0,
@@ -17066,9 +17125,9 @@
     "windowTickets": 90,
     "clustersShown": 62,
     "usage": {
-     "input_tokens": 17409,
-     "output_tokens": 382,
-     "cost_usd": 0.0662058
+     "input_tokens": 17412,
+     "output_tokens": 480,
+     "cost_usd": 0.0671978
     },
     "proposed": 0,
     "droppedMalformed": 0,
@@ -17082,8 +17141,8 @@
     "clustersShown": 65,
     "usage": {
      "input_tokens": 17020,
-     "output_tokens": 879,
-     "cost_usd": 0.0696198
+     "output_tokens": 782,
+     "cost_usd": 0.0686498
     },
     "proposed": 3,
     "droppedMalformed": 0,
@@ -17096,17 +17155,19 @@
        "ticket_ids": [
         "T-187"
        ],
-       "to_cluster": "C62",
-       "reason": "Same fault with reopened multi-box orders: both cartons delivered, but the parent order stays in packing and stock stays reserved.",
+       "to_cluster": "C74",
+       "reason": "Same fault with reopened multi-box orders: a closed box was reopened to add another, and the order stays in packing with stock still reserved after delivery.",
        "evidence_ids": [
         "T-187",
         "T-134",
         "T-145",
-        "T-117"
+        "T-151"
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
      },
      {
       "pass": 14,
@@ -17116,8 +17177,8 @@
        "ticket_ids": [
         "T-185"
        ],
-       "to_cluster": "C95",
-       "reason": "Same nightly wave gap: an order available at 23:59 was picked up by neither the evening wave nor the midnight one.",
+       "to_cluster": "C97",
+       "reason": "Same end-of-day wave gap: an order available at 23:59 was picked up by neither the previous wave nor the midnight one.",
        "evidence_ids": [
         "T-185",
         "T-159",
@@ -17125,19 +17186,21 @@
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "nothing in the requests’ fields ties them together; only the model says so"
+      ]
      },
      {
       "pass": 14,
       "proposal": {
        "op": "merge",
        "cluster_ids": [
-        "C111",
-        "C121"
+        "C113",
+        "C123"
        ],
        "ticket_ids": [],
        "to_cluster": null,
-       "reason": "Same portal fault: attachments in support replies with a '+' in the file name can't be opened because the portal turns it into a space.",
+       "reason": "Same portal attachment fault: a \"+\" in the filename of a support reply attachment turns into a space, so the portal can't find the file although the emailed copy opens.",
        "evidence_ids": [
         "T-179",
         "T-189"
@@ -17145,45 +17208,46 @@
       },
       "status": "applied",
       "warnings": [
-       "errors differ (attachment_link_broken vs attachment_file_missing)"
+       "errors differ (attachment_link_broken vs attachment_file_missing)",
+       "nothing in the requests’ fields ties them together; only the model says so"
       ]
      }
     ]
    }
   ],
   "projection": {
-   "inBase": 2329.5997375779534,
-   "inPerTicket": 159.2418263395073,
-   "outBase": 440.0085950591923,
-   "outPerTicket": 4.450294610519488,
+   "inBase": 2326.1071753264296,
+   "inPerTicket": 159.1237708180786,
+   "outBase": 440.4946459022354,
+   "outPerTicket": 4.287823911857644,
    "cadence": "every 24h",
    "rows": [
     {
      "perDay": 7,
      "windowTickets": 49,
      "passesPerDay": 1,
-     "inTokens": 10132,
-     "outTokens": 658,
-     "usdPerPass": 0.026844,
-     "usdPerDay": 0.026844
+     "inTokens": 10123,
+     "outTokens": 651,
+     "usdPerPass": 0.026756,
+     "usdPerDay": 0.026756
     },
     {
      "perDay": 50,
      "windowTickets": 350,
      "passesPerDay": 1,
-     "inTokens": 58064,
-     "outTokens": 1998,
-     "usdPerPass": 0.136108,
-     "usdPerDay": 0.136108
+     "inTokens": 58019,
+     "outTokens": 1941,
+     "usdPerPass": 0.135448,
+     "usdPerDay": 0.135448
     },
     {
      "perDay": 200,
      "windowTickets": 1400,
      "passesPerDay": 1,
-     "inTokens": 225268,
-     "outTokens": 6670,
-     "usdPerPass": 0.517236,
-     "usdPerDay": 0.517236
+     "inTokens": 225099,
+     "outTokens": 6443,
+     "usdPerPass": 0.514628,
+     "usdPerDay": 0.514628
     }
    ]
   }

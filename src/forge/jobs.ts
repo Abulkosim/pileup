@@ -9,7 +9,7 @@ import { InvocationError, InvocationErrorCode, Queue, type AsyncEvent } from '@f
 import { isTransientLlmError, TransientLlmError, type Llm } from '../core/index';
 import { now } from './clock';
 import { forgetRequest } from './forget';
-import { ingestRequest } from './ingest';
+import { ingestRequest, refreshRequest } from './ingest';
 import { JiraError } from './jira';
 import { forgeLlm } from './llm';
 import { runReconcile } from './passes';
@@ -22,6 +22,11 @@ export const WORK_QUEUE = 'pileup-llm';
 const CONCURRENCY = { key: 'pileup-engine', limit: 1 };
 const SEND_CONCURRENCY = { key: 'pileup-send', limit: 2 };
 export const MAX_RETRIES = 8;
+/**
+ * Ingest and forget have nothing else that would rediscover them (no stored row yet, or a row to remove): they keep
+ * retrying for about a day at the 900 s backoff cap, as long as Forge keeps the event.
+ */
+const MAX_RETRIES_UNRECOVERABLE = 100;
 /** The consumer has 900 s; no new model call starts after this much of it, and the job continues in a new run. */
 const LLM_BUDGET_MS = 540_000;
 
@@ -30,7 +35,8 @@ export type Job =
   | { kind: 'reply'; issueKey: string; atMs: number }
   | { kind: 'reconcile'; projectKey: string; now: number; after?: number }
   | { kind: 'send'; sendId: string }
-  | { kind: 'forget'; issueKey: string; issueId?: string };
+  | { kind: 'forget'; issueKey: string; issueId?: string }
+  | { kind: 'refresh'; issueKey: string };
 
 const queue = new Queue({ key: WORK_QUEUE });
 
@@ -77,12 +83,14 @@ export async function worker(event: AsyncEvent): Promise<InvocationError | void>
     } else if (job.kind === 'send') {
       const r = await runSend(job.sendId, { deadline: started + LLM_BUDGET_MS });
       if (r.state === 'more') await pushJob(job, (r.retryInMs ?? 0) / 1000);
+    } else if (job.kind === 'refresh') {
+      console.log(`refresh ${job.issueKey}: ${await refreshRequest(job.issueKey)}`);
     } else if (job.kind === 'forget') {
       console.log(`forget ${job.issueKey}: ${await forgetRequest(job.issueKey, job.issueId)}`);
     }
   } catch (e) {
     if (!transient(e)) throw e;
-    if (retry >= MAX_RETRIES) {
+    if (retry >= (job.kind === 'ingest' || job.kind === 'forget' ? MAX_RETRIES_UNRECOVERABLE : MAX_RETRIES)) {
       console.error(`${job.kind} gave up after ${retry} retries: ${String((e as Error)?.message ?? e).slice(0, 300)}`);
       return;
     }

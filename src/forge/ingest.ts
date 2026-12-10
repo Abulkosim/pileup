@@ -15,7 +15,7 @@ import * as repo from './repo';
 import { ensureSchema } from './schema';
 import { commit, loadEngine, signedFromRows, withEngineLock } from './state';
 
-export type IngestResult = 'ingested' | 'duplicate' | 'not_jsm' | 'incident';
+export type IngestResult = 'ingested' | 'duplicate' | 'not_jsm' | 'incident' | 'moved';
 
 /** "2026-12-10T08:00:00+0100" (JSM) -> "2026-12-10T08:00:00+01:00", the form the core and the eval use. */
 export function normalizeIso(s: string): string {
@@ -79,6 +79,8 @@ export async function ingestRequest(issueKey: string, projectKeyHint?: string, l
   if (!row) {
     const req = await getRequest(issueKey);
     if (!req) return 'not_jsm';
+    // A request moved before this job ran answers under its new key (and maybe another project): not this one.
+    if (req.issueKey && req.issueKey !== issueKey) return 'moved';
     let seed: ValidSeed | null = null;
     if (demoMode()) {
       seed = validSeed(await getSeedMeta(issueKey));
@@ -149,19 +151,40 @@ export async function ingestRequest(issueKey: string, projectKeyHint?: string, l
       const fresh = await repo.getTicket(issueKey);
       if (!fresh) return 'duplicate' as const; // deleted meanwhile
       if (fresh.ingest_seq !== null && fresh.ingest_seq !== undefined) return 'duplicate' as const;
-      const loaded = await loadEngine(projectKey, ticketRow.created_ms);
+      const loaded = await loadEngine(projectKey, ticketRow.created_ms, { tickets: [issueKey] });
+      const n = Number(loaded.meta.ingest_seq ?? 0) + 1;
       if (loaded.state.clusters.some((c) => c.members.some((m) => m.ticket.id === issueKey))) {
-        // Placed by an earlier run whose ingest number was lost: impossible with the journal, but never place twice.
+        // Placed before ingest numbers existed (an upgraded install): give it its number, never place it twice.
+        await commit(projectKey, null, repo.ingestedStmts(projectKey, issueKey, n, ticketRow.created_ms), now());
         return 'duplicate' as const;
       }
       // A transient adjudication failure throws here, before anything is committed.
       await addTicket(loaded.state, signed, { adjudicate: llmAdjudicator(llm) });
-      const n = Number(loaded.meta.ingest_seq ?? 0) + 1;
       await commit(projectKey, loaded, repo.ingestedStmts(projectKey, issueKey, n, ticketRow.created_ms), now());
       return 'ingested' as const;
     },
     { waitMs: 20_000 },
   );
+}
+
+/**
+ * A request edited in Jira (summary, description, reporter): the stored copy follows, so a redacted text is not
+ * kept and the portal checks the current requester. The signature and the grouping stay as they are.
+ */
+export async function refreshRequest(issueKey: string): Promise<'refreshed' | 'unknown' | 'gone'> {
+  const row = await repo.getTicket(issueKey);
+  if (!row) return 'unknown';
+  const req = await getRequest(issueKey);
+  if (!req || (req.issueKey && req.issueKey !== issueKey)) return 'gone';
+  await repo.refreshTicket(issueKey, {
+    summary: plainText(field(req, 'summary')).slice(0, 512),
+    description: plainText(field(req, 'description')),
+    requester_name: req.reporter?.displayName ?? 'Unknown',
+    requester_email: (req.reporter?.emailAddress ?? '').toLowerCase(),
+    requester_account: req.reporter?.accountId ?? null,
+  });
+  if (!row.issue_id && req.issueId) await repo.setIssueId(issueKey, String(req.issueId));
+  return 'refreshed';
 }
 
 export { TransientLlmError };

@@ -9,8 +9,8 @@
 //   ON CONFLICT DO UPDATE SET c = excluded.c; the self-assign no-op form becomes ON CONFLICT DO NOTHING.
 // - Results: SELECT rows as plain objects; DML as UpdateQueryResponse { affectedRows, insertId, ... }.
 // - Missing tables raise "Table '...' doesn't exist", as TiDB does.
-// Known difference: for a plain UPDATE that changes nothing, MySQL reports 0 affected rows and SQLite 1.
-// The app never relies on that (every conditional UPDATE it runs writes a new value).
+// - UPDATE reports MySQL's affected rows: rows whose values changed (not rows matched, which is SQLite's count).
+//   A fenced UPDATE that writes the values a row already has reports 0, as TiDB/MySQL do without CLIENT_FOUND_ROWS.
 import { DatabaseSync } from 'node:sqlite';
 import pkg from 'node-sql-parser';
 
@@ -92,6 +92,8 @@ export class FakeForgeSql {
     try {
       const stmt = this.db.prepare(toSqlite(query));
       if (!write) return { rows: stmt.all(...bound).map((r) => ({ ...r })) };
+      const changed = this.changedRows(query, bound, () => stmt.run(...bound));
+      if (changed !== null) return { rows: { affectedRows: changed, insertId: 0, fieldCount: 0, info: '', serverStatus: 0, warningStatus: 0 } };
       const r = stmt.run(...bound);
       return { rows: { affectedRows: Number(r.changes), insertId: Number(r.lastInsertRowid), fieldCount: 0, info: '', serverStatus: 0, warningStatus: 0 } };
     } catch (e) {
@@ -99,6 +101,25 @@ export class FakeForgeSql {
       if (m) throw new FakeSqlError('SQL_EXECUTION_ERROR', `Table 'forge.${m[1]}' doesn't exist`);
       throw new FakeSqlError('SQL_EXECUTION_ERROR', `${(e as Error).message}\n${query}`);
     }
+  }
+
+  /** For an UPDATE: runs it and counts the rows whose values changed (MySQL semantics). Null for other statements. */
+  private changedRows(query: string, bound: (string | number | null)[], runIt: () => unknown): number | null {
+    const m = /^\s*UPDATE\s+(\w+)\s+SET\s+([\s\S]+?)\s+WHERE\s+([\s\S]+)$/i.exec(query);
+    if (!m) return null;
+    const [, table, set, where] = m as unknown as [string, string, string, string];
+    const nSet = (set.match(/\?/g) ?? []).length;
+    const whereParams = bound.slice(nSet);
+    const before = new Map<number, string>(
+      (this.db.prepare(`SELECT rowid AS __rid, * FROM ${table} WHERE ${where}`).all(...whereParams) as Record<string, unknown>[]).map((r) => [Number(r.__rid), JSON.stringify(r)]),
+    );
+    runIt();
+    let changed = 0;
+    for (const [rid, was] of before) {
+      const now = this.db.prepare(`SELECT rowid AS __rid, * FROM ${table} WHERE rowid = ?`).get(rid);
+      if (JSON.stringify(now) !== was) changed++;
+    }
+    return changed;
   }
 
   /** Rows of a table, bypassing the log (for assertions). */

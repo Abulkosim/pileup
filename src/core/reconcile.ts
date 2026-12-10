@@ -175,7 +175,9 @@ function shapeProblem(p: Proposal): string | null {
  * PROPOSAL_LIMITS.proposals proposals is dropped entirely. `problems` says why, for the audit.
  */
 export function sanitizeProposals(raw: unknown): { proposals: Proposal[]; dropped: number; problems: string[] } {
-  const items = raw && typeof raw === 'object' && Array.isArray((raw as { proposals?: unknown }).proposals) ? ((raw as { proposals: unknown[] }).proposals) : [];
+  // Only an explicit array is a review. A missing or malformed envelope is a failed call, never "no change".
+  if (!raw || typeof raw !== 'object' || !Array.isArray((raw as { proposals?: unknown }).proposals)) throw new Error('malformed response: proposals is not an array');
+  const items = (raw as { proposals: unknown[] }).proposals;
   if (items.length > PROPOSAL_LIMITS.proposals) {
     return { proposals: [], dropped: items.length, problems: [`${items.length} proposals is more than ${PROPOSAL_LIMITS.proposals}: all rejected`] };
   }

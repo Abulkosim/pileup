@@ -117,8 +117,8 @@ describe('applyProposals', () => {
 
   it('flags splitting a ticket that was joined by the same order', async () => {
     const st = newEngineState();
-    const a = tk(0, { carrier: 'GLS', error_signature: 'http_5xx', order_refs: ['AB-1234'] });
-    const b = tk(1, { symptom: 'order_blocked', is_followup: true, order_refs: ['AB-1234'] }, {});
+    const a = tk(0, { carrier: 'GLS', error_signature: 'http_5xx', order_refs: ['AB-1234'] }, { org: 'Brand A' });
+    const b = tk(1, { symptom: 'order_blocked', is_followup: true, order_refs: ['AB-1234'] }, { org: 'Brand A' });
     await addTicket(st, a);
     await addTicket(st, b, { adjudicate: async () => ({ same_cause: 'yes', reason: 'same order' }) });
     expect(members(st)).toEqual([[a.ticket.id, b.ticket.id]]);

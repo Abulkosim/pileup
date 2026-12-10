@@ -49,6 +49,7 @@ const CASES = [
 	['pile-verifying', 'pile=G-gls-de-labels'],
 	['pile-cleared', 'pile=G-shopify-orders&theme=dark'],
 	['error-dark', 'state=error&theme=dark'],
+	['denied', 'denied=1'],
 ];
 // The two smaller surfaces, at the width Jira gives them.
 const SMALL = [
@@ -60,6 +61,8 @@ const SMALL = [
 	['portal-told-fr', 'surface=portal&request=T-081&lang=fr', [600, 460]],
 	['portal-told-es-dark', 'surface=portal&request=T-058&lang=es&theme=dark', [600, 460]],
 	['portal-own', 'surface=portal&request=T-091', [600, 460]],
+	['panel-denied', 'surface=panel&issue=T-090&denied=1', [400, 640]],
+	['portal-denied-fr', 'surface=portal&request=T-090&denied=1&lang=fr', [600, 460]],
 ];
 
 const filter = process.argv[2];

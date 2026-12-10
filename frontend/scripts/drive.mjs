@@ -151,6 +151,17 @@ try {
 	await wait(500);
 	await check('two orders verified', `document.body.textContent.includes('2 of 9 requests have a moving order')`);
 	await shot('2-verifying');
+	// Clear stays off until every order is verified; then clearPile closes the pile.
+	await check('Clear is disabled while orders wait', `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Clear the pile')?.disabled === true`);
+	await evaluate(`[...document.querySelectorAll('input[type=checkbox]')].filter(b => !b.checked).forEach(b => b.click())`);
+	await wait(400);
+	await clickText('Clear the pile');
+	await check('clearPile closes the verified pile', `document.querySelector('#pile-title').parentElement.parentElement.textContent.includes('Cleared') && document.body.textContent.includes('Pile cleared')`);
+
+	// A summary opens the request's full text (getRequest when the view cut it).
+	await clickText('RE FB-4902 toujours en attente', 'button');
+	await check('summary reveals the full request text', `document.querySelector('[data-desc-for="T-090"]')?.textContent.includes('sender customs ID: missing')`);
+	await clickText('RE FB-4902 toujours en attente', 'button');
 
 	// 2b. j to GLS Italy: its 8 untold requesters get a follow-up draft.
 	await evaluate(`document.activeElement?.blur()`);
@@ -167,6 +178,9 @@ try {
 	await key('f');
 	await check('f folds it into an incident', `document.querySelector('#pile-title').parentElement.parentElement.textContent.includes('Incident')`);
 	await shot('3-folded');
+	await clickText('Unfold');
+	await check('Unfold (resolver) makes it a proposed pile again', `document.querySelector('#pile-title').parentElement.parentElement.textContent.includes('Forming') && document.body.textContent.includes('Unfolded')`);
+	await key('f');
 
 	// 4. j twice to the GLS Germany pile, focus a request and pull it out with x.
 	await key('j');
@@ -242,6 +256,37 @@ try {
 	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=portal&request=T-091` });
 	await wait(1500);
 	await check('portal: a one-off gets no pile buttons', `document.body.textContent.includes('handled on its own') && !document.body.textContent.includes('My orders are moving')`);
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=portal&request=T-058` });
+	await wait(1500);
+	await evaluate(`(() => { const t = document.querySelector('textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'PS-2370 still on the dock'); t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+	await clickText('Still blocked');
+	await wait(700);
+	await check('portal: "still blocked" with a note is recorded', `document.body.textContent.includes('still blocked. Your request stays open')`);
+
+	// 5e. Not an agent: a designed refusal on every surface, never a stack trace.
+	await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?denied=1` });
+	await wait(1500);
+	await check('queue page: non-agent sees who Pileup is for', `!!document.querySelector('[data-state="denied"]') && document.body.textContent.includes('Pileup is for SUP agents') && document.body.textContent.includes('Only agents of SUP can use Pileup here.')`);
+	await shot('9-denied-queue');
+	await s('Emulation.setDeviceMetricsOverride', { width: 400, height: 640, deviceScaleFactor: 1, mobile: false });
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=panel&issue=T-090&denied=1` });
+	await wait(1500);
+	await check('panel: non-agent sees the same refusal, compact', `!!document.querySelector('[data-state="denied"]') && document.body.textContent.includes('Pileup is for SUP agents')`);
+	await s('Emulation.setDeviceMetricsOverride', { width: 600, height: 460, deviceScaleFactor: 1, mobile: false });
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=portal&request=T-090&denied=1&lang=es` });
+	await wait(1500);
+	await check('portal: someone else sees a customer-worded refusal (ES)', `!!document.querySelector('[data-state="denied"]') && document.body.textContent.includes('solo para quien hizo la solicitud')`);
+
+	// 5f. The server refuses to clear: its words show next to the button.
+	await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?pile=G-gls-de-labels&clear=refuse` });
+	await wait(1800);
+	await clickText('Show 16 more', 'button');
+	await evaluate(`[...document.querySelectorAll('input[type=checkbox]')].filter(b => !b.checked).forEach(b => b.click())`);
+	await wait(400);
+	await clickText('Clear the pile');
+	await check('clear refusal is shown where Clear is', `document.body.textContent.includes('Not cleared: Update 2 is still being sent.') && document.querySelector('#pile-title').parentElement.parentElement.textContent.includes('Verifying')`);
 
 	// 6. Truncation class: every state, both sizes, light and dark.
 	const STATES = ['', 'theme=dark', 'state=empty', 'state=error', 'state=long', 'state=long&theme=dark', 'pile=G-dpd-parcel-count', 'pile=G-gls-it-events', 'pile=G-gls-de-labels', 'pile=G-shopify-orders'];
@@ -261,6 +306,9 @@ try {
 		['surface=panel&issue=T-091', 400, 640],
 		['surface=portal&request=T-081&lang=fr', 600, 460],
 		['surface=portal&request=T-058&lang=es&theme=dark', 600, 460],
+		['denied=1', 1024, 768],
+		['surface=panel&issue=T-090&denied=1', 400, 640],
+		['surface=portal&request=T-090&denied=1&lang=fr', 600, 460],
 	]) {
 		await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
 		await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?${q}` });

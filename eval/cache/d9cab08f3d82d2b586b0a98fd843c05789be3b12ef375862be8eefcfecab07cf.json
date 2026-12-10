@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same GLS Germany label failure in the TMS, same site and day, with no sign of another cause. Lübeck is another German destination; the weight-step loop matches the cluster's silent label failures."},"usage":{"input_tokens":3511,"output_tokens":376,"cost_usd":0.0006259}}

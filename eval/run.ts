@@ -1,4 +1,9 @@
-// Usage: npx tsx eval/run.ts --set dev|fixture --method core|baseline|twin [--variant normal|stripped]
+// Usage: npx tsx eval/run.ts --set dev|fixture --method core|baseline|twin|tiered [--variant normal|stripped]
+//        tiered: [--reconcile-model claude-sonnet-5-5|claude-haiku-5-5|claude-opus-5-5] [--cadence-hours 24] [--window-days 7]
+//                [--salt x: a fresh sample of the reconcile calls only; the instant tier stays cached]
+//                [--accept all|safe: safe declines proposals that carry a warning; all is the default]
+//                [--cadence end|tickets:N: one pass at the end, or a pass every N tickets; default every --cadence-hours]
+//                [--instant core|baseline: the instant tier under review; baseline is a stress test for splits]
 //        [--join N] [--ask N] [--label name] [--cache subdir-of-eval/cache, for a cold-cache repeat]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,6 +18,8 @@ import { cachedLlm, newLedger } from './cached-llm.js';
 import { computeMetrics, type Metrics, type Truth } from './metrics.js';
 import { runTwin } from './twin.js';
 import { stripTicket } from './strip.js';
+import { project, runTiered, tieredSection } from './tiered.js';
+import type { ReconcilePass } from '../src/core/reconcile.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -43,7 +50,14 @@ async function main() {
   const method = arg('method') ?? 'baseline';
   const label = arg('label');
   const variant = arg('variant') ?? 'normal';
-  if (!['core', 'baseline', 'twin'].includes(method)) throw new Error(`unknown method ${method}`);
+  if (!['core', 'baseline', 'twin', 'tiered'].includes(method)) throw new Error(`unknown method ${method}`);
+  const reconcileModel = arg('reconcile-model') ?? 'claude-sonnet-5-5';
+  const cadenceH = Number(arg('cadence-hours') ?? 24);
+  const windowDays = Number(arg('window-days') ?? 7);
+  const cadenceArg = arg('cadence'); // "end", "tickets:25", or unset for every --cadence-hours
+  const cadenceTickets = cadenceArg?.startsWith('tickets:') ? Number(cadenceArg.slice(8)) : undefined;
+  const endOnly = cadenceArg === 'end';
+  const instant = arg('instant') ?? 'core'; // tiered: the instant tier under review, core or baseline (a stress test)
   if (!['normal', 'stripped'].includes(variant)) throw new Error(`unknown variant ${variant}`);
   const data = loadSet(set);
   let tickets = data.tickets;
@@ -62,7 +76,7 @@ async function main() {
   };
 
   const ledger = newLedger();
-  const llm = cachedLlm(cliLlm({ concurrency: 6, timeoutMs: method === 'twin' ? 900_000 : 180_000, onFailedCost: (usd) => (ledger.failedCostUsd += usd) }), join(ROOT, 'eval/cache', arg('cache') ?? ''), ledger);
+  const llm = cachedLlm(cliLlm({ concurrency: 6, timeoutMs: method === 'twin' || method === 'tiered' ? 900_000 : 180_000, onFailedCost: (usd) => (ledger.failedCostUsd += usd) }), join(ROOT, 'eval/cache', arg('cache') ?? ''), ledger, arg('salt') ? { value: arg('salt')!, tools: ['propose_changes'] } : undefined);
   const t0 = Date.now();
 
   let clusters: string[][];
@@ -70,11 +84,12 @@ async function main() {
   let signed: SignedTicket[] = [];
   let causes: string[] = [];
   let engineClusters = new Map<string, string[]>();
+  let passes: ReconcilePass[] = [];
 
   if (method === 'twin') {
     ({ clusters, causes } = await runTwin(llm, tickets));
   } else {
-    if (method === 'baseline') {
+    if (method === 'baseline' || (method === 'tiered' && instant === 'baseline')) {
       signed = await Promise.all(tickets.map(baselineExtractor));
     } else {
       const extract = llmSignatureExtractor(llm, { onError: (t, e) => console.error(`signature ${t.id}: ${String(e).slice(0, 200)}`) });
@@ -90,14 +105,27 @@ async function main() {
         ),
       );
     }
-    const res = await groupTickets(signed, { params, adjudicate: method === 'core' ? llmAdjudicator(llm) : undefined });
+    const adjudicate = method === 'core' || (method === 'tiered' && instant === 'core') ? llmAdjudicator(llm) : undefined;
+    let res;
+    if (method === 'tiered') {
+      // --accept safe: decline any proposal that carries a warning (hard-rule conflict, flip-flop, or undoing hard evidence).
+      const accept = arg('accept') === 'safe' ? (_p: unknown, w: string[]) => w.length === 0 : undefined;
+      ({ result: res, passes } = await runTiered(signed, { params, adjudicate, llm, model: reconcileModel, cadenceH, cadenceTickets, endOnly, windowDays, accept }));
+    } else {
+      res = await groupTickets(signed, { params, adjudicate });
+    }
     clusters = res.clusters.map((c) => c.members);
     decisions = res.decisions;
     engineClusters = new Map(res.clusters.map((c) => [c.id, c.members]));
   }
 
   const m = computeMetrics(clusters, truth);
-  const name = `${set}-${variant === 'stripped' ? 'stripped-' : ''}${method}${label ? `-${label}` : ''}`;
+  const modelTag =
+    method === 'tiered'
+      ? `-${reconcileModel.replace(/^claude-/, '').replace(/-\d.*$/, '')}${instant !== 'core' ? `-on-${instant}` : ''}${endOnly ? '-end' : cadenceTickets ? `-every${cadenceTickets}` : ''}`
+      : '';
+  const name = `${set}-${variant === 'stripped' ? 'stripped-' : ''}${method}${modelTag}${label ? `-${label}` : ''}`;
+  const proj = method === 'tiered' ? project(passes, reconcileModel, cadenceTickets ? { tickets: cadenceTickets } : { hours: cadenceH }, windowDays) : undefined;
   const bar = barCheck(m, variant);
   const groupInfo = groupStats(m, tickets, truth);
   const outDir = join(ROOT, 'eval/results');
@@ -120,12 +148,15 @@ async function main() {
         causes: method === 'twin' ? causes.filter(Boolean) : undefined,
         decisions,
         signatures: method === 'twin' ? undefined : sigById,
+        reconcile: method === 'tiered' ? { model: reconcileModel, instant, cadence: cadenceArg ?? `hours:${cadenceH}`, windowDays, passes, projection: proj } : undefined,
       },
       null,
       1,
     ),
   );
-  writeFileSync(join(outDir, `${name}.md`), report(name, method, params, m, clusters, decisions, causes, data, byId, sigById, ledger, engineClusters, bar, groupInfo));
+  let md = report(name, method, params, m, clusters, decisions, causes, data, byId, sigById, ledger, engineClusters, bar, groupInfo);
+  if (method === 'tiered') md += `\n${tieredSection(passes, proj!, reconcileModel, (id) => data.labels[id]?.group ?? (id.startsWith('C') ? '' : 'one-off'))}\n`;
+  writeFileSync(join(outDir, `${name}.md`), md);
   console.log(
     `${name}: B3 P ${pct(m.bcubed.precision)} R ${pct(m.bcubed.recall)} F1 ${pct(m.bcubed.f1)} | pair P ${pct(m.pairwise.precision)} R ${pct(m.pairwise.recall)} | groups ${m.groupsRecovered}/${m.groupsTotal} | false merges ${m.falseMerges.length} (cross ${m.crossGroupMerges}, severe ${m.severeMerges}, one-offs in incidents ${m.oneOffsMerged}) | one-off purity ${pct(m.oneOffPurity)} | missed joins ${m.missedJoins.length} | cost fresh $${ledger.freshCostUsd.toFixed(4)} total $${ledger.totalCostUsd.toFixed(4)} (${ledger.freshCalls} fresh, ${ledger.cachedCalls} cached; failed calls $${ledger.failedCostUsd.toFixed(4)})`,
   );

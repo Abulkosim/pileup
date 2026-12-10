@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same org and site as the cluster, a Berlin (DE) parcel stuck at packing, and repeated label relaunch attempts, matching the GLS Germany label failure. No sign of a different cause."},"usage":{"input_tokens":3497,"output_tokens":444,"cost_usd":0.0006571000000000001}}

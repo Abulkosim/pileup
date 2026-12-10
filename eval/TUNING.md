@@ -69,3 +69,39 @@ Remaining errors on the main cache (all misses, no merges):
 - T-050 (GLS Germany pile): "pas eu le papier" (did not get the label) is read as "out of paper"; flagged individual. Its org has two open threads, so the follow-up is not linked by org alone (by design).
 - T-055 (Colissimo US pile): extracted as `how_to` ("I don't see which box it wants"), so the one-off veto applies.
 - Stripped only, T-140 (PrestaShop pile): see above.
+
+## Reconcile tier (tiered = instant + reconcile), dev only
+
+`src/core/reconcile.ts`. A pass shows the model every cluster with members in the open window (7 days), one line per ticket: fields, refs, flags, how the instant tier placed it ("joined via"), summary, gist, 200 chars of description. Members before the window are counted and up to 3 are summarised. The model returns proposals (merge, move, split, new_cluster) with a one-line reason and evidence ids. `applyProposals` in the engine applies them in order and lists every one as applied, rejected (invalid, conflicting, names ids it was not shown) or declined (accept policy). Each one carries warnings: hard-rule conflicts, a ticket an earlier pass already moved, a split that undoes a same-order or same-requester link. The instant tier stays the source of truth: it keeps adding tickets to the reconciled state, and each ticket's `why` survives merges, with `reconciled` notes and cluster `history` added. Eval accepts all proposals unless `--accept safe`, which declines anything that carries a warning.
+
+Prompt versions (all on dev; snapshots `dev-tiered-*-p1`, `-p2`, final unsuffixed):
+- p1: first prompt. Sonnet 100 / 100 / 100 (3 samples). Haiku 96.4 and 97.0: it split vague follow-ups and an order-linked ticket out of their pile. Opus 99.4: pass 3 moved T-050 in, pass 9 split it out again. Opus with `--accept safe`: 100.
+- p2: splits made first-class (the instant tier's wrong links are named as a mistake to fix; new_cluster is the way to take a second cause out of a mixed cluster), plus "joined via" per ticket. A new stress test, `--instant baseline`, runs reconcile over the rule-only instant tier (B3 F1 67.9, 5 merges across causes). Sonnet on that instant tier scored 98.0 with one merge across causes. Root cause: reconcile moved new stock-sync tickets into an old Shopify order-import cluster, because it saw only the old cluster's one in-window member.
+- p3 (final): clusters with older members show a few of them under "before the window", plus a rule not to move tickets into a cluster whose earlier members show a different cause.
+
+Final (p3), dev, B-cubed P / R / F1:
+
+| instant tier | reconcile | cadence | P | R | F1 | cross-cause merges | passes | proposals applied (warnings) |
+|---|---|---|---|---|---|---|---|---|
+| core | none | - | 100 | 95.2 | 97.5 | 0 | 0 | - |
+| core | Sonnet 5.5 | daily | 100 | 100 | 100 | 0 | 10 | 3 moves (0) |
+| core | Sonnet 5.5, 2nd sample | daily | 100 | 100 | 100 | 0 | 10 | |
+| core | Sonnet 5.5 | every 25 tickets | 100 | 100 | 100 | 0 | 6 | 1 merge, 2 moves (0) |
+| core | Sonnet 5.5 | once at the end | 100 | 97.5 | 98.8 | 0 | 1 | 2 moves; T-032/T-044 are older than the 7-day window by then |
+| core | Haiku 5.5 | daily | 100 | 93.1 | 96.4 | 0 | 10 | 3 splits, 2 moves, 1 new (4) |
+| core | Opus 5.5 | daily | 100 | 98.7 | 99.4 | 0 | 10 | 3 moves, 1 split (1: the flip-flop) |
+| baseline | none | - | 94.3 | 53.0 | 67.9 | 5 | 0 | - |
+| baseline | Sonnet 5.5 | daily | 100 | 100 | 100 | 0 | 10 | 27 merges/moves/new + 1 split; 2 rejected |
+| baseline | Sonnet 5.5 | every 25 tickets | 100 | 100 | 100 | 0 | 6 | |
+| baseline | Haiku 5.5 | daily | 96.1 | 100 | 98.0 | 1 | 10 | |
+| baseline | Opus 5.5 | daily | 100 | 100 | 100 | 0 | 10 | |
+
+Tokens per pass grow linearly with the tickets in the window: about 2,500 + 175 per ticket in. Out is about 360 + 2 per ticket for Sonnet and 610 + 6 for Opus. Haiku is 920 + 39 per ticket: the CLI's Haiku thinks out loud, which a Forge call without extended thinking may not. At Forge prices, one pass a day over a full 7-day window:
+
+| requests/day | tickets in window | in tokens/pass | Haiku $/day | Sonnet $/day | Opus $/day |
+|---|---|---|---|---|---|
+| 7 | 49 | ~11k | 0.013 | 0.027 | 0.062 |
+| 50 | 350 | ~64k | 0.069 | 0.137 | 0.308 |
+| 200 | 1400 | ~247k (over Haiku's 200K context) | n/a | 0.524 | 1.165 |
+
+A pass every 25 tickets costs rate/25 passes a day: Sonnet $0.008/day at 7/day (one pass every 3.5 days), $0.27 at 50/day, $4.14 at 200/day.

@@ -93,9 +93,15 @@ export async function myProjectPermissions(projectKey: string, keys: string[]): 
   }
 }
 
+/** Jira could not answer a permission check (rate limit, outage). Never read as "no access" for part of a list. */
+export class PermissionCheckUnavailable extends Error {
+  readonly transient = true;
+}
+
 /**
  * The issues (by id) on which the calling user holds every one of `permissions`: Jira's issue-level check, issue
- * security included. Any failure counts as no access.
+ * security included. An answered check is definitive; an unanswered batch throws PermissionCheckUnavailable, so a
+ * caller never acts on a partial list (a send would otherwise freeze a partial audience).
  */
 export async function permittedIssues(issueIds: string[], permissions: string[]): Promise<Set<string>> {
   const ids = [...new Set(issueIds.filter((x) => /^\d+$/.test(x)))];
@@ -108,12 +114,14 @@ export async function permittedIssues(issueIds: string[], permissions: string[])
         headers: JSON_HEADERS,
         body: JSON.stringify({ projectPermissions: permissions.map((p) => ({ permissions: [p], issues: part.map(Number) })) }),
       });
-      if (!res.ok) continue;
+      if (res.status === 401 || res.status === 403) return new Set(); // the caller has no access at all (or no consent)
+      if (!res.ok) throw new PermissionCheckUnavailable(`Jira could not check permissions (${res.status}). Try again in a minute.`);
       const r = (await res.json()) as { projectPermissions?: { permission: string; issues?: number[] }[] };
       const per = permissions.map((p) => new Set((r.projectPermissions ?? []).filter((x) => x.permission === p).flatMap((x) => (x.issues ?? []).map(String))));
       for (const id of part) if (per.every((s) => s.has(id))) ok.add(id);
-    } catch {
-      // no answer: no access
+    } catch (e) {
+      if (e instanceof PermissionCheckUnavailable) throw e;
+      throw new PermissionCheckUnavailable(`Jira could not check permissions (${String((e as Error)?.message ?? e).slice(0, 100)}). Try again in a minute.`);
     }
   }
   return ok;
@@ -124,19 +132,50 @@ export interface IssueBrief {
   key: string;
   projectKey: string;
   issueType: { name: string; subtask: boolean };
+  /** The reporter's account (the requester of a JSM request). */
+  reporter: string | null;
+  /** The issue security level id, null when none. */
+  security: string | null;
 }
+
+type RawIssue = { id: string; key: string; fields?: { project?: { key?: string }; issuetype?: { name?: string; subtask?: boolean }; reporter?: { accountId?: string } | null; security?: { id?: string } | null } };
+const BRIEF_FIELDS = 'project,issuetype,reporter,security';
+
+const toBrief = (r: RawIssue): IssueBrief => ({
+  id: String(r.id),
+  key: r.key,
+  projectKey: r.fields?.project?.key ?? '',
+  issueType: { name: r.fields?.issuetype?.name ?? '', subtask: r.fields?.issuetype?.subtask === true },
+  reporter: r.fields?.reporter?.accountId ?? null,
+  security: r.fields?.security?.id ? String(r.fields.security.id) : null,
+});
 
 async function briefOf(res: JiraResponse): Promise<IssueBrief | null> {
   if (res.status === 404 || res.status === 403 || res.status === 401) return null;
-  const r = await read<{ id: string; key: string; fields?: { project?: { key?: string }; issuetype?: { name?: string; subtask?: boolean } } }>(res, 'GET issue');
-  if (!r) return null;
-  return { id: String(r.id), key: r.key, projectKey: r.fields?.project?.key ?? '', issueType: { name: r.fields?.issuetype?.name ?? '', subtask: r.fields?.issuetype?.subtask === true } };
+  const r = await read<RawIssue>(res, 'GET issue');
+  return r ? toBrief(r) : null;
+}
+
+/** Up to 100 issues per call as the app, by key or id; missing ones are absent from the map (keyed by the given id or key). */
+export async function issuesAsApp(idsOrKeys: string[]): Promise<Map<string, IssueBrief>> {
+  const out = new Map<string, IssueBrief>();
+  for (let i = 0; i < idsOrKeys.length; i += 100) {
+    const part = idsOrKeys.slice(i, i + 100);
+    const res = await api.asApp().requestJira(route`/rest/api/3/issue/bulkfetch`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ issueIdsOrKeys: part, fields: BRIEF_FIELDS.split(',') }) });
+    const r = await read<{ issues?: RawIssue[] }>(res, 'POST issue bulkfetch');
+    for (const raw of r?.issues ?? []) {
+      const b = toBrief(raw);
+      const asked = part.find((x) => x === b.id || x === b.key);
+      out.set(asked ?? b.key, b);
+    }
+  }
+  return out;
 }
 
 /** An issue as the calling user sees it; null when it does not exist or they cannot open it. */
 export async function issueAsUser(key: string): Promise<IssueBrief | null> {
   try {
-    return await briefOf(await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=${'project,issuetype'}`, { method: 'GET', headers: JSON_HEADERS }));
+    return await briefOf(await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=${BRIEF_FIELDS}`, { method: 'GET', headers: JSON_HEADERS }));
   } catch {
     return null;
   }
@@ -144,7 +183,7 @@ export async function issueAsUser(key: string): Promise<IssueBrief | null> {
 
 /** An issue as the app sees it; null when it no longer exists. */
 export async function issueAsApp(key: string): Promise<IssueBrief | null> {
-  return briefOf(await api.asApp().requestJira(route`/rest/api/3/issue/${key}?fields=${'project,issuetype'}`, { method: 'GET', headers: JSON_HEADERS }));
+  return briefOf(await api.asApp().requestJira(route`/rest/api/3/issue/${key}?fields=${BRIEF_FIELDS}`, { method: 'GET', headers: JSON_HEADERS }));
 }
 
 // ---------------------------------------------------------------- comments
@@ -164,19 +203,42 @@ const adf = (text: string) => ({
 });
 
 /**
- * POSTs a comment the customer sees (a JSM comment without the `sd.public.comment` internal flag is public). The
- * delivery reference rides on the comment as an entity property, written in the same call, so a retry can find
- * exactly this comment. The app account is the author.
+ * POSTs a comment the customer sees. Visibility is set explicitly (`sd.public.comment` with internal: false): JSM has
+ * shown app-authored comments as internal without it. The delivery reference rides on the same comment as an entity
+ * property, so a retry can find exactly this comment. The app account is the author. Confirm with commentIsPublic.
  */
 export async function postPublicComment(issueKey: string, body: string, ref: string): Promise<PostedComment> {
   const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ body: adf(body), properties: [{ key: DELIVERY_PROPERTY, value: { ref } }] }),
+    body: JSON.stringify({
+      body: adf(body),
+      properties: [
+        { key: 'sd.public.comment', value: { internal: false } },
+        { key: DELIVERY_PROPERTY, value: { ref } },
+      ],
+    }),
   });
   const r = await read<{ id: string; author?: { accountId?: string } }>(res, 'POST comment');
   if (!r?.id) throw new Error(`comment on ${issueKey} returned no id`);
   return { id: String(r.id), authorId: r.author?.accountId ?? null };
+}
+
+/** Whether JSM shows the comment to the customer: true, false, or null when JSM could not be asked. */
+export async function commentIsPublic(issueKey: string, commentId: string): Promise<boolean | null> {
+  try {
+    const res = await api.asApp().requestJira(route`/rest/servicedeskapi/request/${issueKey}/comment/${commentId}`, { method: 'GET', headers: JSON_HEADERS });
+    if (!res.ok) return null;
+    const r = (await res.json()) as { public?: boolean };
+    return typeof r.public === 'boolean' ? r.public : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether `key` is a JSM customer request (as the app sees it). */
+export async function isCustomerRequest(key: string): Promise<boolean> {
+  return (await getRequest(key)) !== null;
 }
 
 export type FindResult = { found: string } | { absent: true } | { incomplete: string };
@@ -295,21 +357,28 @@ export async function createIncident(projectKey: string, issueTypeId: string, su
   return r.key;
 }
 
-/** The incident this app created with `token`, at any age (JQL on the indexed property). Oldest first if several. */
-export async function findIncidentByToken(projectKey: string, token: string): Promise<string | null> {
+/**
+ * The incident this app created with `token`, at any age (JQL on the indexed property), oldest first. A candidate
+ * counts only if the app created it, in this project, as a non-request, non-subtask issue (the property is editable).
+ */
+export async function findIncidentByToken(projectKey: string, token: string, appAccountId: string | null = null): Promise<string | null> {
   const safe = token.replace(/[^0-9a-f-]/gi, '');
   const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({
       jql: `project = "${projectKey.replace(/"/g, '')}" AND issue.property[${INCIDENT_PROPERTY}].token = "${safe}" ORDER BY created ASC`,
-      fields: ['summary'],
+      fields: ['summary', 'creator', 'project', 'issuetype'],
       properties: [INCIDENT_PROPERTY],
       maxResults: 10,
     }),
   });
-  const r = await read<{ issues?: { key: string; properties?: Record<string, { token?: string }> }[] }>(res, 'POST search/jql');
-  return r?.issues?.find((i) => i.properties?.[INCIDENT_PROPERTY]?.token === token)?.key ?? null;
+  type Hit = { key: string; fields?: { creator?: { accountId?: string; accountType?: string }; project?: { key?: string }; issuetype?: { subtask?: boolean } }; properties?: Record<string, { token?: string }> };
+  const r = await read<{ issues?: Hit[] }>(res, 'POST search/jql');
+  const byApp = (h: Hit) => (appAccountId ? h.fields?.creator?.accountId === appAccountId : h.fields?.creator?.accountType === 'app');
+  return (
+    r?.issues?.find((i) => i.properties?.[INCIDENT_PROPERTY]?.token === token && byApp(i) && i.fields?.project?.key === projectKey && i.fields?.issuetype?.subtask !== true)?.key ?? null
+  );
 }
 
 /** Posts a public comment on a request as the calling user (the customer answering in the portal). */

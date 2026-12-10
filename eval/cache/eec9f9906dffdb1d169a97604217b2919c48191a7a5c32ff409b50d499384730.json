@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"no","reason":"Cluster is GLS Germany label generation timing out or being unavailable. The new ticket describes an immediate weight-validation rejection at 31.8 kg after a 31.4 draft, a different mechanism."},"usage":{"input_tokens":3454,"output_tokens":502,"cost_usd":0.0006775}}

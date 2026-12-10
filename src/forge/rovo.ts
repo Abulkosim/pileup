@@ -103,19 +103,18 @@ export const explainRequest = (payload: ActionPayload, context?: ActionContext) 
     const s = await loadSnapshot(m.project_key, now(), callerVisibility, { clusters: [m.cluster_id] });
     const sig = s.sigs.get(key);
     const [d] = await repo.engineDecisions([key]);
-    const decision = d ? (JSON.parse(d.payload) as { why: string | null; note?: string; reconciled?: { op: string; reason: string }[] }) : null;
+    const decision = d ? (JSON.parse(d.payload) as { reconciled?: { op: string; pass: number }[] }) : null;
     const read = sig
       ? { symptom: sig.symptom, carrier: sig.carrier, country: sig.carrier_country, system: sig.system, error: sig.error_signature, orders: sig.order_refs, gist: sig.gist_en }
       : 'Pileup could not read this request; it is listed for a person to look at and is never grouped silently.';
     if (!isPile(s, m.cluster_id)) {
-      return { requestKey: key, inPile: false, read, note: decision?.note ?? 'No other request you can see shares its cause so far.' };
+      return { requestKey: key, inPile: false, read, note: 'No other request you can see shares its cause so far.' };
     }
     const p = pileDetail(s, m.cluster_id).view;
-    // Model-written reasons (the adjudicator's, a reconcile pass's) may describe other members. They are shown only
-    // to someone who can open every member of the pile; otherwise only the code's own facts are.
-    const all = await loadSnapshot(m.project_key, now(), null, { clusters: [m.cluster_id] });
-    const complete = (all.members.get(m.cluster_id)?.length ?? 0) === (s.members.get(m.cluster_id)?.length ?? 0);
-    const why = decision?.why ?? 'It opened the pile; the others joined it.';
+    // Built now, from the code's facts over the requests the caller can open. Stored explanations (the instant
+    // tier's "why", an adjudicator's or a pass's reason) are never returned: they can name or describe requests that
+    // are restricted, or that were in the pile when they were written.
+    const mine = p.why.filter((w) => w.matches.includes(key) && (w.kind !== 'quote' || w.quote?.requestId === key));
     return {
       requestKey: key,
       inPile: true,
@@ -124,8 +123,8 @@ export const explainRequest = (payload: ActionPayload, context?: ActionContext) 
       state: p.state,
       pileSize: p.blast.requests,
       read,
-      whyThisRequest: complete ? why : why.replace(/; adjudicated: .*$/, ''),
-      laterChanges: decision?.reconciled?.map((r) => (complete ? `${r.op}: ${r.reason}` : r.op)) ?? [],
+      whyThisRequest: mine.length ? `It shares ${mine.filter((w) => w.kind !== 'quote').map((w) => `${w.title.toLowerCase()} ${w.label}`).join(', ')} with other requests in the pile.` : 'It shares the pile’s pattern; Pileup or an agent placed it there.',
+      laterChanges: decision?.reconciled?.map((r) => (r.pass === 0 ? `${r.op} by an agent` : `${r.op} by review pass ${r.pass}`)) ?? [],
       sharedFacts: whyLines(p),
     };
   });

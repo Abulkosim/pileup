@@ -2,6 +2,7 @@
 // event), finishes engine changes a crash cut short, requests a reconcile pass for each project that is due, and re-queues work that never finished: ingests
 // whose job was dropped, and sends that stopped. The work itself runs in the consumer.
 import { now } from './clock';
+import { getRequest } from './jira';
 import { pushJob } from './jobs';
 import { passDue } from './passes';
 import * as repo from './repo';
@@ -34,6 +35,11 @@ export async function sweep(): Promise<{ requested: string[]; requeued: number }
       await pushJob({ kind: 'ingest', issueKey: s.issue_key, projectKey: m.project_key });
       requeued++;
     }
+  }
+  // Upgrade backfill, a few per sweep: rows stored before issue ids were kept get theirs (visibility needs them).
+  for (const r of await repo.ticketsWithoutIssueId(20)) {
+    const req = await getRequest(r.issue_key).catch(() => null);
+    if (req?.issueId) await repo.setIssueId(r.issue_key, String(req.issueId));
   }
   for (const p of await repo.unfinishedPlans(t - STUCK_AFTER_MS)) {
     await pushJob({ kind: 'send', sendId: p.send_id });

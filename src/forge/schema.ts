@@ -236,11 +236,15 @@ export const MIGRATIONS: ReadonlyArray<readonly [name: string, ddl: string]> = [
   ['v044_replies', 'CREATE TABLE IF NOT EXISTS replies (issue_key VARCHAR(32) NOT NULL PRIMARY KEY, last_ms BIGINT NOT NULL)'],
   ['v045_clusters_cleared', 'ALTER TABLE clusters ADD COLUMN cleared_ms BIGINT'],
   ['v046_verifs_source', "ALTER TABLE verifs ADD COLUMN source VARCHAR(16) NOT NULL DEFAULT 'agent'"],
+  // Round 2: link outcomes per request; verifications recorded before v041 carried over (upgrade).
+  ['v047_plans_link_results', 'ALTER TABLE send_plans ADD COLUMN link_results MEDIUMTEXT'],
+  [
+    'v048_verifs_backfill',
+    "INSERT INTO verifs (project_key, cluster_id, issue_key, verified, actor_id, at_ms, source) SELECT project_key, cluster_id, issue_key, verified, actor_id, at_ms, 'agent' FROM verifications WHERE 1 = 1 ON DUPLICATE KEY UPDATE verified = verified",
+  ],
 ];
 
 for (const [name, ddl] of MIGRATIONS) migrationRunner.enqueue(name, ddl);
-
-let applied: Promise<void> | undefined;
 
 /**
  * Apply pending migrations. Idempotent: the runner skips names it already ran on this install.
@@ -261,19 +265,14 @@ export async function runMigrations(opts: { deadlineMs?: number; sleep?: (ms: nu
   throw last;
 }
 
-/** Once per runtime instance. A failure is not cached, so the next call tries again. */
-export function ensureSchema(): Promise<void> {
-  applied ??= runMigrations().then(
-    () => undefined,
-    (e) => {
-      applied = undefined;
-      throw e;
-    },
-  );
-  return applied;
+/**
+ * Makes sure this installation's schema is current. Checked on every invocation (one read of the runner's list when
+ * nothing is pending), never cached in memory: a warm runtime can serve another installation whose migrations have
+ * not run yet.
+ */
+export async function ensureSchema(): Promise<void> {
+  await runMigrations();
 }
 
-/** Tests only: forget that this runtime instance already migrated. */
-export function resetSchemaCache(): void {
-  applied = undefined;
-}
+/** Tests only: kept for the harness; there is no cache to forget. */
+export function resetSchemaCache(): void {}

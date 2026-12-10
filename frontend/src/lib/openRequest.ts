@@ -12,3 +12,14 @@ export async function openRequest(key: string): Promise<boolean> {
 		return false;
 	}
 }
+
+/** Open the Pileup queue page (module pileup-queue) of a project. False in the local preview. */
+export async function openQueuePage(projectKey?: string): Promise<boolean> {
+	try {
+		const { router } = await import('@forge/bridge');
+		await router.navigate({ target: 'module', moduleKey: 'pileup-queue', ...(projectKey ? { projectKey } : {}) });
+		return true;
+	} catch {
+		return false;
+	}
+}

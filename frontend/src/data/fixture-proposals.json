@@ -1,0 +1,18 @@
+[
+	{
+		"id": "demo-p1",
+		"pass": 2,
+		"source": "reconcile",
+		"op": "move",
+		"reason": "Names GLS and a label it cannot use, like the requests in this pile.",
+		"ticketIds": [
+			"T-085"
+		],
+		"clusterIds": [],
+		"toCluster": "G-gls-de-labels",
+		"warnings": [
+			"countries differ (DE vs GB)"
+		],
+		"createdAt": "2026-12-06T08:47:00.000Z"
+	}
+]

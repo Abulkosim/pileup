@@ -137,7 +137,12 @@ try {
 	await shot('0-sending');
 	await clickText('Send now');
 	await check('pile moves to Update sent', `document.querySelector('#pile-title').parentElement.parentElement.textContent.includes('Update sent')`);
-	await check('flag confirms languages', `document.body.textContent.includes('Each in their own language: FR 5 · EN 1 · ES 1')`);
+	// The send runs in the background: progress comes from getSendStatus, polled every 2 s.
+	await check('send shows real progress', `/Update 1 queued|Posting update 1: \\d of 7/.test(document.body.textContent)`);
+	await shot('1a-send-progress');
+	await wait(6500);
+	await check('send finishes: posted to 7 of 7', `document.body.textContent.includes('Update 1 posted to 7 of 7 requesters')`);
+	await check('flag confirms the send', `document.body.textContent.includes('Update 1 sent to 7 requesters')`);
 	await shot('1-sent');
 
 	// 2. Verify orders: tick two requests as moving; slivers turn green.
@@ -191,6 +196,53 @@ try {
 	console.log(`${afterStory.length ? 'FAIL' : 'ok  '} no clipped text after the story${afterStory.length ? `: ${afterStory.join(' | ')}` : ''}`);
 	if (afterStory.length) process.exitCode = 1;
 
+	// 5b. Held proposals sit on the pile they would change, quiet, with the reason and Accept/Decline.
+	await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html` });
+	await wait(2000);
+	await check('title row says a proposal waits', `document.body.textContent.includes('1 proposal to review')`);
+	await check('no proposal note on an unrelated pile', `!document.querySelector('[data-proposal-id]')`);
+	await clickText('1 proposal to review');
+	await check('the link opens the pile it would change', `document.querySelector('#pile-title').textContent.includes('GLS Germany')`);
+	await check('note names the move, the reason and why it was held', `(() => { const n = document.querySelector('[data-proposal-id="demo-p1"]'); return !!n && n.textContent.includes('Move T-085') && n.textContent.includes('Names GLS') && n.textContent.includes('Held for you: countries differ (DE vs GB)'); })()`);
+	await shot('6-proposal');
+	await clickText('Decline');
+	await check('decline removes the note and says so', `!document.querySelector('[data-proposal-id]') && document.body.textContent.includes('Proposal declined') && !document.body.textContent.includes('proposal to review')`);
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?pile=G-gls-de-labels` });
+	await wait(2000);
+	await clickText('Accept');
+	await check('accept removes the note and says so', `!document.querySelector('[data-proposal-id]') && document.body.textContent.includes('Proposal accepted')`);
+
+	// 5c. Issue-context panel, about 400 px wide.
+	await s('Emulation.setDeviceMetricsOverride', { width: 400, height: 640, deviceScaleFactor: 1, mobile: false });
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=panel&issue=T-090` });
+	await wait(1500);
+	await check('panel: pile, size and why for this request', `(() => { const t = document.body.textContent; return t.includes('This request is in a pile') && t.includes('Colissimo refuses US DDP') && t.includes('9 requests from 6 clients') && t.includes('sender customs ID: missing') && t.includes('has not been told yet'); })()`);
+	await clickText('Open Pileup');
+	await check('panel: Open Pileup goes to the queue page (preview says so)', `document.body.textContent.includes('this opens the Pileup queue page')`);
+	await shot('7-panel');
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=panel&issue=T-091` });
+	await wait(1500);
+	await check('panel: a one-off says it is not in a pile', `document.body.textContent.includes('Not in a pile') && document.body.textContent.includes('T-091')`);
+
+	// 5d. Customer portal action, about 600 px wide.
+	await s('Emulation.setDeviceMetricsOverride', { width: 600, height: 460, deviceScaleFactor: 1, mobile: false });
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=portal&request=T-081` });
+	await wait(1500);
+	await check('portal: plain status with the updates received', `document.body.textContent.includes('part of a known problem') && document.body.textContent.includes('one update from us')`);
+	await clickText('My orders are moving');
+	await wait(700);
+	await check('portal: "moving" is acknowledged', `document.body.textContent.includes('Thank you, the team knows. They check your orders')`);
+	await shot('8-portal-answered');
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=portal&request=T-081&portal=fail&lang=fr` });
+	await wait(1500);
+	await clickText('Toujours bloqué');
+	await wait(700);
+	await check('portal: a failed answer says how to reach the team (FR)', `document.body.textContent.includes('Le message n’est pas parti')`);
+	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=portal&request=T-091` });
+	await wait(1500);
+	await check('portal: a one-off gets no pile buttons', `document.body.textContent.includes('handled on its own') && !document.body.textContent.includes('My orders are moving')`);
+
 	// 6. Truncation class: every state, both sizes, light and dark.
 	const STATES = ['', 'theme=dark', 'state=empty', 'state=error', 'state=long', 'state=long&theme=dark', 'pile=G-dpd-parcel-count', 'pile=G-gls-it-events', 'pile=G-gls-de-labels', 'pile=G-shopify-orders'];
 	for (const [w, h] of [[1440, 900], [1024, 768]]) {
@@ -202,6 +254,20 @@ try {
 			console.log(`${bad.length ? 'FAIL' : 'ok  '} no clipped text · ${w}x${h} · ${q || 'main'}${bad.length ? `: ${bad.join(' | ')}` : ''}`);
 			if (bad.length) process.exitCode = 1;
 		}
+	}
+	for (const [q, w, h] of [
+		['surface=panel&issue=T-090', 400, 640],
+		['surface=panel&issue=T-058&theme=dark', 400, 640],
+		['surface=panel&issue=T-091', 400, 640],
+		['surface=portal&request=T-081&lang=fr', 600, 460],
+		['surface=portal&request=T-058&lang=es&theme=dark', 600, 460],
+	]) {
+		await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+		await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?${q}` });
+		await wait(1500);
+		const bad = await evaluate(CLIPPED);
+		console.log(`${bad.length ? 'FAIL' : 'ok  '} no clipped text · ${w}x${h} · ${q}${bad.length ? `: ${bad.join(' | ')}` : ''}`);
+		if (bad.length) process.exitCode = 1;
 	}
 } finally {
 	chrome.kill();

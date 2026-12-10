@@ -292,6 +292,30 @@ const fixture = {
 
 writeFileSync(OUT, JSON.stringify(fixture, null, '\t') + '\n');
 
+/*
+ * Demo proposal (hand-written, same shape as listProposals in src/forge/resolvers.ts):
+ * a reconcile pass wants to move a one-off that names GLS into the GLS Germany pile, and the
+ * hard-rule check holds it for an agent because the countries differ. It is the dev set's hard
+ * case "a one-off that mentions a carrier with an outage that week, but has its own cause".
+ */
+const held = tickets.find((t) => t.id === 'T-085');
+if (!held || held.group !== null) throw new Error('T-085 must be a one-off before now');
+const proposals = [
+	{
+		id: 'demo-p1',
+		pass: 2,
+		source: 'reconcile',
+		op: 'move',
+		reason: 'Names GLS and a label it cannot use, like the requests in this pile.',
+		ticketIds: [held.id],
+		clusterIds: [],
+		toCluster: 'G-gls-de-labels',
+		warnings: ['countries differ (DE vs GB)'],
+		createdAt: new Date(Date.parse(held.created) + 20 * 60e3).toISOString(),
+	},
+];
+writeFileSync(resolve(HERE, '..', 'src/data/fixture-proposals.json'), JSON.stringify(proposals, null, '\t') + '\n');
+
 // Short report so the choice of "now" can be checked at a glance.
 console.log(`now ${NOW} · read ${tickets.length} requests since ${tickets[0].created} · ${piles.length} piles · ${oneOffs.length} one-offs`);
 for (const p of piles) {

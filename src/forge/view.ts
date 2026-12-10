@@ -1,11 +1,18 @@
 // Read-only snapshot of one project's stored state, and the queue view built from it.
 // Nothing here writes: the Rovo actions and the portal use the same reads.
+//
+// Every snapshot is built for one caller: requests they cannot open are dropped before anything is counted, quoted
+// or aggregated, so a pile shows only what that person could see in Jira. Reads are bounded: tickets are paged by
+// cursor with their descriptions cut to DESC_VIEW, update rows come without bodies and only for the piles shown.
 import type { Signature } from '../core/index';
+import type { Visibility } from './auth';
 import type { Lang, MemberView, OneOffView, PileState, PileView, QueueView, SentUpdate } from './contract';
 import * as repo from './repo';
 import { drafts, headline, pileFacts, toLang, whyFacts, type PileFacts } from './words';
 
 export const VIEW_WINDOW_MS = 30 * 86_400_000;
+/** The UI response limit is 5 MB; the view stays under this. */
+export const VIEW_MAX_CHARS = 4_000_000;
 
 export interface Snapshot {
   projectKey: string;
@@ -14,48 +21,75 @@ export interface Snapshot {
   needsLook: Set<string>;
   clusterOf: Map<string, string>;
   clusters: Map<string, repo.ClusterRow>;
-  members: Map<string, string[]>; // cluster id -> issue keys in engine order
-  updates: repo.UpdateRow[];
-  verified: Set<string>;
+  members: Map<string, string[]>; // cluster id -> visible issue keys in engine order
+  updates: repo.UpdateSummary[];
+  /** cluster id -> issue keys verified in that incident. */
+  verified: Map<string, Set<string>>;
 }
 
-export async function loadSnapshot(projectKey: string, nowMs: number): Promise<Snapshot> {
-  const recent = await repo.ticketsSince(projectKey, nowMs - VIEW_WINDOW_MS);
-  const recentKeys = recent.map((t) => t.issue_key);
-  const ms1 = recentKeys.length ? await repo.membershipsByKeys(recentKeys) : [];
-  const clusterIds = [...new Set(ms1.map((m) => m.cluster_id))];
+export interface SnapshotScope {
+  /** Only requests created since then (and the other members of their piles). Default: the 30-day view window. */
+  sinceMs?: number;
+  /** Instead of a window: exactly these piles. */
+  clusters?: string[];
+}
+
+/**
+ * Loads one project's state as `visible` allows (null: everything, for the app's own background work).
+ */
+export async function loadSnapshot(projectKey: string, nowMs: number, visible: Visibility | null, scope: SnapshotScope = {}): Promise<Snapshot> {
+  let recent: repo.TicketRow[] = [];
+  let clusterIds: string[];
+  if (scope.clusters) {
+    clusterIds = [...new Set(scope.clusters)];
+  } else {
+    recent = await repo.ticketsSince(projectKey, scope.sinceMs ?? nowMs - VIEW_WINDOW_MS);
+    const ms1 = recent.length ? await repo.membershipsByKeys(recent.map((t) => t.issue_key)) : [];
+    clusterIds = [...new Set(ms1.filter((m) => m.project_key === projectKey).map((m) => m.cluster_id))];
+  }
   const ms = clusterIds.length ? await repo.membershipsOfClusters(projectKey, clusterIds) : [];
-  const allKeys = [...new Set([...recentKeys, ...ms.map((m) => m.issue_key)])];
-  const older = allKeys.filter((k) => !recentKeys.includes(k));
-  const [olderRows, sigRows, clusterRows, updates, verifs] = await Promise.all([
-    older.length ? repo.ticketsByKeys(older) : Promise.resolve([]),
-    allKeys.length ? repo.signaturesByKeys(allKeys) : Promise.resolve([]),
+  const recentKeys = new Set(recent.map((t) => t.issue_key));
+  const older = [...new Set(ms.map((m) => m.issue_key))].filter((k) => !recentKeys.has(k));
+  const all = [...recent, ...(older.length ? await repo.ticketsByKeys(older, repo.DESC_VIEW) : [])];
+  const allowed = visible ? await visible(all) : null;
+  const rows = allowed ? all.filter((t) => allowed.has(t.issue_key)) : all;
+  const keys = rows.map((t) => t.issue_key);
+  const [sigRows, clusterRows, updates, verifs] = await Promise.all([
+    keys.length ? repo.signaturesByKeys(keys) : Promise.resolve([]),
     repo.clustersByIds(projectKey, clusterIds),
-    repo.updatesOfProject(projectKey),
-    repo.verificationsOfProject(projectKey),
+    clusterIds.length ? repo.updatesOfClusters(projectKey, clusterIds) : Promise.resolve([]),
+    clusterIds.length ? repo.verifsOfClusters(projectKey, clusterIds) : Promise.resolve([]),
   ]);
-  const tickets = new Map([...recent, ...olderRows].map((t) => [t.issue_key, t]));
+  const tickets = new Map(rows.map((t) => [t.issue_key, t]));
   const sigs = new Map<string, Signature | null>();
-  const needsLook = new Set<string>();
+  const needsLook = new Set<string>(keys);
   for (const s of sigRows) {
     sigs.set(s.issue_key, s.sig ? (JSON.parse(s.sig) as Signature) : null);
-    if (Number(s.needs_look) === 1 || !s.sig) needsLook.add(s.issue_key);
+    if (Number(s.needs_look) !== 1 && s.sig) needsLook.delete(s.issue_key);
   }
   const members = new Map<string, string[]>();
+  const clusterOf = new Map<string, string>();
   for (const m of [...ms].sort((a, b) => a.position - b.position)) {
     if (!tickets.has(m.issue_key)) continue;
+    clusterOf.set(m.issue_key, m.cluster_id);
     (members.get(m.cluster_id) ?? members.set(m.cluster_id, []).get(m.cluster_id)!).push(m.issue_key);
+  }
+  const verified = new Map<string, Set<string>>();
+  for (const v of verifs) {
+    // Verification counts only for a request that is in that incident now, and is visible.
+    if (Number(v.verified) !== 1 || clusterOf.get(v.issue_key) !== v.cluster_id) continue;
+    (verified.get(v.cluster_id) ?? verified.set(v.cluster_id, new Set()).get(v.cluster_id)!).add(v.issue_key);
   }
   return {
     projectKey,
     tickets,
     sigs,
     needsLook,
-    clusterOf: new Map(ms.map((m) => [m.issue_key, m.cluster_id])),
+    clusterOf,
     clusters: new Map(clusterRows.map((c) => [c.cluster_id, c])),
     members,
-    updates,
-    verified: new Set(verifs.filter((v) => Number(v.verified) === 1).map((v) => v.issue_key)),
+    updates: updates.filter((u) => tickets.has(u.issue_key)),
+    verified,
   };
 }
 
@@ -71,6 +105,9 @@ export function factsOf(s: Snapshot, clusterId: string): PileFacts {
   return pileFacts(sigs);
 }
 
+/** A requester is their Jira account; the email, then the request, only when no account is stored. */
+export const requesterId = (t: repo.TicketRow) => (t.requester_account || t.requester_email || t.issue_key).toLowerCase();
+
 /** Each requester once, in the language of their latest request in the pile. */
 function requesterLangs(s: Snapshot, keys: string[]): Map<string, Lang> {
   const out = new Map<string, Lang>();
@@ -78,9 +115,6 @@ function requesterLangs(s: Snapshot, keys: string[]): Map<string, Lang> {
   for (const k of sorted) out.set(requesterId(s.tickets.get(k)!), toLang(s.sigs.get(k)?.lang));
   return out;
 }
-
-/** A requester is their email, or their account when the email is hidden. */
-export const requesterId = (t: repo.TicketRow) => (t.requester_email || t.requester_account || t.issue_key).toLowerCase();
 
 export interface PileDetail {
   view: PileView;
@@ -95,12 +129,14 @@ export function pileDetail(s: Snapshot, clusterId: string): PileDetail {
   const rows = keys.map((k) => s.tickets.get(k)!);
   const facts = factsOf(s, clusterId);
   const folded = c?.folded_ms !== null && c?.folded_ms !== undefined;
+  const cleared = folded && c?.cleared_ms !== null && c?.cleared_ms !== undefined;
   const ups = s.updates.filter((u) => u.cluster_id === clusterId);
   const posted = ups.filter((u) => u.state === 'posted');
   const toldReq = new Set(posted.map((u) => u.requester_email));
   const langs = requesterLangs(s, keys);
-  const verified = keys.filter((k) => s.verified.has(k)).length;
-  const state: PileState = !folded ? 'forming' : verified > 0 ? 'verifying' : posted.length ? 'update_sent' : 'incident';
+  const verifiedSet = s.verified.get(clusterId) ?? new Set<string>();
+  const verified = keys.filter((k) => verifiedSet.has(k)).length;
+  const state: PileState = !folded ? 'forming' : cleared ? 'cleared' : verified > 0 ? 'verifying' : posted.length ? 'update_sent' : 'incident';
 
   const updates: SentUpdate[] = [...new Set(posted.map((u) => Number(u.n)))]
     .sort((a, b) => a - b)
@@ -124,17 +160,18 @@ export function pileDetail(s: Snapshot, clusterId: string): PileDetail {
       id: t.issue_key,
       at: t.created,
       summary: t.summary,
-      description: t.description,
+      description: t.description ?? '',
       requester: { name: t.requester_name, org: t.requester_org },
       site: t.site,
       channel: t.channel === 'email' ? 'email' : 'portal',
       lang: toLang(s.sigs.get(t.issue_key)?.lang),
       orders: s.sigs.get(t.issue_key)?.order_refs ?? [],
-      state: !folded ? 'proposed' : s.verified.has(t.issue_key) ? 'verified' : 'waiting',
+      state: !folded ? 'proposed' : verifiedSet.has(t.issue_key) ? 'verified' : 'waiting',
       told: toldReq.has(requesterId(t)),
     }));
   const byTime = [...rows].sort((a, b) => a.created_ms - b.created_ms);
   const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort();
+  const requesters = new Set(rows.map(requesterId)).size;
   const view: PileView = {
     id: clusterId,
     headline: headline(facts),
@@ -148,7 +185,7 @@ export function pileDetail(s: Snapshot, clusterId: string): PileDetail {
     ),
     blast: {
       requests: rows.length,
-      requesters: new Set(rows.map(requesterId)).size,
+      requesters,
       clients: uniq(rows.map((t) => t.requester_org)),
       sites: uniq(rows.map((t) => t.site)),
       orders: uniq(keys.flatMap((k) => s.sigs.get(k)?.order_refs ?? [])),
@@ -158,7 +195,7 @@ export function pileDetail(s: Snapshot, clusterId: string): PileDetail {
     foldedAt: folded ? iso(Number(c!.folded_ms)) : null,
     updates,
     untold,
-    drafts: folded && Object.keys(untold).length ? drafts(facts, untold) : null,
+    drafts: folded && !cleared && Object.keys(untold).length ? drafts(facts, untold, { requesters }) : null,
   };
   return { view, facts, untoldRequests };
 }
@@ -173,17 +210,18 @@ function validTimeZone(tz: string | undefined): string {
   }
 }
 
+export const oneOffView = (s: Snapshot, t: repo.TicketRow): OneOffView => ({ id: t.issue_key, at: t.created, summary: t.summary, org: t.requester_org, lang: toLang(s.sigs.get(t.issue_key)?.lang) });
+
 export function queueView(s: Snapshot, nowMs: number, timeZone?: string): QueueView {
   const placed = [...s.tickets.values()].filter((t) => s.clusterOf.has(t.issue_key) && t.created_ms >= nowMs - VIEW_WINDOW_MS && t.created_ms <= nowMs);
   const read = placed.filter((t) => !s.needsLook.has(t.issue_key)).sort((a, b) => a.created_ms - b.created_ms);
   const unread = placed.filter((t) => s.needsLook.has(t.issue_key));
-  const oneOff = (t: repo.TicketRow): OneOffView => ({ id: t.issue_key, at: t.created, summary: t.summary, org: t.requester_org, lang: toLang(s.sigs.get(t.issue_key)?.lang) });
   const pileIds = [...new Set(read.map((t) => s.clusterOf.get(t.issue_key)!))].filter((id) => isPile(s, id));
   const piles = pileIds
     .map((id) => pileDetail(s, id).view)
     .sort((a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state) || Date.parse(b.last) - Date.parse(a.last));
   const inPile = (t: repo.TicketRow) => isPile(s, s.clusterOf.get(t.issue_key)!);
-  return {
+  const view: QueueView = {
     source: { kind: 'core', note: 'Grouped by Pileup from the requests in this project.' },
     now: iso(nowMs),
     timeZone: validTimeZone(timeZone),
@@ -191,10 +229,33 @@ export function queueView(s: Snapshot, nowMs: number, timeZone?: string): QueueV
     readCount: read.length,
     arrivals: read.map((t) => ({ requestId: t.issue_key, at: t.created, pileId: inPile(t) ? s.clusterOf.get(t.issue_key)! : null })),
     piles,
-    oneOffs: read.filter((t) => !inPile(t)).reverse().map(oneOff),
+    oneOffs: read
+      .filter((t) => !inPile(t))
+      .reverse()
+      .map((t) => oneOffView(s, t)),
     selectedPileId: piles[0]?.id ?? null,
-    unreadDemo: unread.sort((a, b) => b.created_ms - a.created_ms).map(oneOff),
+    unreadDemo: unread.sort((a, b) => b.created_ms - a.created_ms).map((t) => oneOffView(s, t)),
   };
+  return boundView(view);
+}
+
+/**
+ * Keeps the view under VIEW_MAX_CHARS: first member descriptions go (getRequest loads one on demand), then the
+ * oldest one-offs and arrivals, with a note saying so.
+ */
+export function boundView(v: QueueView, max = VIEW_MAX_CHARS): QueueView {
+  const size = () => JSON.stringify(v).length;
+  if (size() <= max) return v;
+  for (const p of v.piles) for (const m of p.members) m.description = '';
+  let trimmed = 0;
+  while (size() > max && (v.oneOffs.length || v.arrivals.length)) {
+    const n = Math.max(1, Math.ceil(v.oneOffs.length / 10));
+    trimmed += Math.min(n, v.oneOffs.length);
+    v.oneOffs = v.oneOffs.slice(0, Math.max(0, v.oneOffs.length - n));
+    if (!v.oneOffs.length) v.arrivals = v.arrivals.slice(Math.ceil(v.arrivals.length / 10));
+  }
+  v.source = { ...v.source, note: `${v.source.note} The queue is too large to show whole: descriptions open per request${trimmed ? `, and the ${trimmed} oldest one-offs are not listed` : ''}.` };
+  return v;
 }
 
 /** The empty view while the schema is still being created on a fresh install. */

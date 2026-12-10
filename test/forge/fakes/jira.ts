@@ -8,11 +8,12 @@ export interface FakeIssue {
   summary: string;
   description: string;
   reporter: string; // accountId
+  creator?: string;
   createdMs: number;
   isRequest: boolean;
   issueTypeId: string;
   properties: Map<string, unknown>;
-  comments: { id: string; body: string; public: boolean; author: string }[];
+  comments: { id: string; body: string; public: boolean; author: string; authorType?: string; created?: string; properties?: Map<string, unknown> }[];
 }
 
 export interface Customer {
@@ -23,7 +24,7 @@ export interface Customer {
 
 export interface OutboxEvent {
   eventType: string;
-  issue: { key: string; fields: { project: { key: string; projectTypeKey: string }; reporter: { accountId: string } } };
+  issue: { id?: string; key: string; fields: { project: { key: string; projectTypeKey: string }; reporter: { accountId: string } } };
   comment?: { jsdPublic: boolean; author: { accountId: string; accountType: string }; created: string };
   selfGenerated: boolean;
 }
@@ -43,8 +44,52 @@ export class FakeJiraSite {
   calls: { method: string; path: string; as: 'app' | 'user' }[] = [];
   private seq = 0;
   private ids = 0;
-  /** Users who may browse the project (asUser mypermissions). Default: everyone. */
+  /** Users who may not browse the project (asUser mypermissions). Default: everyone may. */
   browseDenied = new Set<string>();
+  /** Users who are not agents of the service desk (SERVICEDESK_AGENT). Default: everyone is. */
+  notAgents = new Set<string>();
+  /** Users who may not create issues in the project. */
+  cannotCreate = new Set<string>();
+  /** Per user, issue keys they cannot open (issue security). */
+  hidden = new Map<string, Set<string>>();
+  /** Per user and permission (ADD_COMMENTS, LINK_ISSUES), issue keys where they lack it. */
+  denied = new Map<string, Map<string, Set<string>>>();
+  /** Link types on the site. */
+  linkTypes = [
+    { id: '1', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' },
+    { id: '2', name: 'Relates', inward: 'relates to', outward: 'relates to' },
+    { id: '3', name: 'Problem/Incident', inward: 'is caused by', outward: 'causes' },
+  ];
+  issueTypeNames: Record<string, { name: string; subtask: boolean }> = {
+    '10': { name: 'Service request', subtask: false },
+    '12': { name: 'Incident', subtask: false },
+    '13': { name: 'Sub-task', subtask: true },
+    '14': { name: 'Task', subtask: false },
+  };
+  /** Async hook before every call (interleaving injection). */
+  hook: ((method: string, path: string, as: 'app' | 'user') => Promise<void> | void) | null = null;
+  private clock = Date.parse('2026-01-01T00:00:00Z');
+  /** Strictly increasing comment times, so "newest first" is well defined. */
+  private tick() {
+    this.clock = Math.max(this.clock + 1000, Date.now());
+    return new Date(this.clock).toISOString();
+  }
+  private canSee(user: string, key: string) {
+    return !this.hidden.get(user)?.has(key);
+  }
+  hide(user: string, key: string) {
+    (this.hidden.get(user) ?? this.hidden.set(user, new Set()).get(user)!).add(key);
+  }
+  deny(user: string, perm: string, key: string) {
+    const m = this.denied.get(user) ?? this.denied.set(user, new Map()).get(user)!;
+    (m.get(perm) ?? m.set(perm, new Set()).get(perm)!).add(key);
+  }
+  /** Deletes an issue and emits the event Jira would. */
+  deleteIssue(key: string) {
+    const is = this.issues.get(key)!;
+    this.issues.delete(key);
+    this.outbox.push({ eventType: 'avi:jira:deleted:issue', issue: { id: is.id, ...this.payload(is) } as OutboxEvent['issue'], selfGenerated: false });
+  }
   /** Inject failures: return `status` for the next call that matches (once each). */
   failures: { method: string; re: RegExp; status: number; afterEffect?: boolean }[] = [];
 
@@ -62,7 +107,7 @@ export class FakeJiraSite {
   }
 
   writes() {
-    return this.calls.filter((c) => c.method !== 'GET' && !(c.method === 'POST' && c.path.startsWith('/rest/api/3/search/jql')));
+    return this.calls.filter((c) => c.method !== 'GET' && !(c.method === 'POST' && (c.path.startsWith('/rest/api/3/search/jql') || c.path.startsWith('/rest/api/3/permissions/check'))));
   }
 
   handle(method: string, fullPath: string, body: any, as: 'app' | 'user'): Res {
@@ -106,7 +151,11 @@ export class FakeJiraSite {
       for (const id of body.accountIds) this.deskCustomers.add(id);
       return res(204);
     }
-    if (method === 'GET' && path === '/rest/servicedeskapi/organization') return res(200, { values: this.orgs.map((o) => ({ id: o.id, name: o.name })), isLastPage: true });
+    if (method === 'GET' && path === '/rest/servicedeskapi/organization') {
+      const acc = q.get('accountId');
+      const list = acc ? this.orgs.filter((o) => o.members.has(acc)) : this.orgs;
+      return res(200, { values: list.map((o) => ({ id: o.id, name: o.name })), isLastPage: true });
+    }
     if (method === 'POST' && path === '/rest/servicedeskapi/organization') {
       const o = { id: String(100 + this.orgs.length), name: body.name, members: new Set<string>() };
       this.orgs.push(o);
@@ -134,6 +183,7 @@ export class FakeJiraSite {
         summary: body.requestFieldValues.summary,
         description: body.requestFieldValues.description ?? '',
         reporter: reporter.accountId,
+        creator: as === 'user' ? this.currentUser : this.appAccount,
         createdMs: Date.now(),
         isRequest: true,
         issueTypeId: '10',
@@ -146,7 +196,7 @@ export class FakeJiraSite {
     }
     if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/request\/([A-Z0-9_]+-\d+)$/))) {
       const is = this.issues.get(r[1]!);
-      if (!is || !is.isRequest) return res(404, { errorMessage: 'Request does not exist' });
+      if (!is || !is.isRequest || (as === 'user' && !this.canSee(this.currentUser, is.key))) return res(404, { errorMessage: 'Request does not exist' });
       const c = [...this.customers.values()].find((x) => x.accountId === is.reporter);
       return res(200, {
         issueId: is.id,
@@ -171,7 +221,7 @@ export class FakeJiraSite {
         return res(200, { values, start, size: values.length, isLastPage: start + limit >= all.length });
       }
       if (method === 'POST') {
-        const c = { id: String(5000 + this.ids++), body: String(body.body), public: body.public !== false, author: as === 'app' ? this.appAccount : 'admin' };
+        const c = { id: String(5000 + this.ids++), body: String(body.body), public: body.public !== false, author: as === 'app' ? this.appAccount : this.currentUser, authorType: as === 'app' ? 'app' : 'customer', created: this.tick() };
         is.comments.push(c);
         this.outbox.push({
           eventType: 'avi:jira:commented:issue',
@@ -185,8 +235,53 @@ export class FakeJiraSite {
 
     // ---- Jira platform API
     if (method === 'GET' && path === '/rest/api/3/mypermissions') {
-      const have = as === 'user' && !this.browseDenied.has(this.currentUser) && q.get('projectKey') === this.projectKey;
-      return res(200, { permissions: { BROWSE_PROJECTS: { id: '10', key: 'BROWSE_PROJECTS', havePermission: have } } });
+      const u = this.currentUser;
+      const inProject = as === 'user' && !this.browseDenied.has(u) && q.get('projectKey') === this.projectKey;
+      const has: Record<string, boolean> = { BROWSE_PROJECTS: inProject, SERVICEDESK_AGENT: inProject && !this.notAgents.has(u), CREATE_ISSUES: inProject && !this.cannotCreate.has(u) };
+      const want = (q.get('permissions') ?? '').split(',').filter(Boolean);
+      return res(200, { permissions: Object.fromEntries(want.map((k) => [k, { key: k, havePermission: has[k] === true }])) });
+    }
+    if (method === 'GET' && path === '/rest/api/3/myself') return res(200, { accountId: as === 'app' ? this.appAccount : this.currentUser });
+    if (method === 'POST' && path === '/rest/api/3/permissions/check') {
+      if (as !== 'user') return res(403);
+      const u = this.currentUser;
+      const out = (body.projectPermissions ?? []).flatMap((pp: { permissions: string[]; issues?: number[] }) =>
+        pp.permissions.map((perm) => ({
+          permission: perm,
+          issues: (pp.issues ?? []).filter((id) => {
+            const is = [...this.issues.values()].find((i) => i.id === String(id));
+            if (!is || this.browseDenied.has(u) || !this.canSee(u, is.key)) return false;
+            return !this.denied.get(u)?.get(perm)?.has(is.key);
+          }),
+          projects: [],
+        })),
+      );
+      return res(200, { projectPermissions: out, globalPermissions: [] });
+    }
+    if ((r = m(/^\/rest\/api\/3\/issue\/([A-Z0-9_]+-\d+)\/comment$/))) {
+      const is = this.issues.get(r[1]!);
+      if (!is) return res(404);
+      if (method === 'POST') {
+        const props = new Map<string, unknown>((body.properties ?? []).map((p: { key: string; value: unknown }) => [p.key, p.value]));
+        const internal = (props.get('sd.public.comment') as { internal?: boolean } | undefined)?.internal === true;
+        const text = (body.body?.content ?? []).map((p: { content?: { text?: string }[] }) => (p.content ?? []).map((x) => x.text ?? '').join('')).join('\n\n');
+        const c = { id: String(5000 + this.ids++), body: text, public: !internal, author: as === 'app' ? this.appAccount : this.currentUser, authorType: as === 'app' ? 'app' : 'atlassian', created: this.tick(), properties: props };
+        is.comments.push(c);
+        this.outbox.push({ eventType: 'avi:jira:commented:issue', issue: this.payload(is), comment: { jsdPublic: c.public, author: { accountId: c.author, accountType: c.authorType }, created: c.created }, selfGenerated: as === 'app' });
+        return res(201, { id: c.id, author: { accountId: c.author, accountType: c.authorType }, created: c.created });
+      }
+      if (method === 'GET') {
+        const startAt = Number(q.get('startAt') ?? 0);
+        const max = Number(q.get('maxResults') ?? 50);
+        const all = q.get('orderBy') === '-created' ? [...is.comments].reverse() : [...is.comments];
+        const page = all.slice(startAt, startAt + max).map((c) => ({
+          id: c.id,
+          created: c.created,
+          author: { accountId: c.author, accountType: c.authorType ?? (c.author === this.appAccount ? 'app' : 'customer') },
+          ...(q.get('expand')?.includes('properties') ? { properties: [...(c.properties ?? new Map()).entries()].map(([key, value]) => ({ key, value })) } : {}),
+        }));
+        return res(200, { startAt, maxResults: max, total: all.length, comments: page });
+      }
     }
     if ((r = m(/^\/rest\/api\/3\/issue\/([A-Z0-9_]+-\d+)\/properties\/([\w.]+)$/))) {
       const is = this.issues.get(r[1]!);
@@ -200,44 +295,44 @@ export class FakeJiraSite {
     }
     if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/([A-Z0-9_]+-\d+)$/))) {
       const is = this.issues.get(r[1]!);
-      if (!is) return res(404);
+      if (!is || (as === 'user' && (this.browseDenied.has(this.currentUser) || !this.canSee(this.currentUser, is.key)))) return res(404);
       const issuelinks = this.links
         .filter((l) => l.inward === is.key || l.outward === is.key)
         .map((l) => (l.inward === is.key ? { type: { name: l.type }, outwardIssue: { key: l.outward } } : { type: { name: l.type }, inwardIssue: { key: l.inward } }));
-      return res(200, { key: is.key, fields: { issuelinks } });
+      return res(200, { id: is.id, key: is.key, fields: { issuelinks, project: { key: is.projectKey }, issuetype: { id: is.issueTypeId, ...(this.issueTypeNames[is.issueTypeId] ?? { name: 'Task', subtask: false }) } } });
     }
-    if (method === 'GET' && path === '/rest/api/3/issueLinkType')
-      return res(200, {
-        issueLinkTypes: [
-          { id: '1', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' },
-          { id: '2', name: 'Relates', inward: 'relates to', outward: 'relates to' },
-          { id: '3', name: 'Problem/Incident', inward: 'is caused by', outward: 'causes' },
-        ],
-      });
+    if (method === 'GET' && path === '/rest/api/3/issueLinkType') return res(200, { issueLinkTypes: this.linkTypes });
     if (method === 'POST' && path === '/rest/api/3/issueLink') {
       if (!this.issues.has(body.inwardIssue.key) || !this.issues.has(body.outwardIssue.key)) return res(404);
+      if (!this.linkTypes.some((t) => t.name === body.type.name)) return res(400, { errorMessages: ['No issue link type'] });
       this.links.push({ type: body.type.name, inward: body.inwardIssue.key, outward: body.outwardIssue.key });
       return res(201);
     }
     if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/createmeta\/(\w+)\/issuetypes$/)))
-      return res(200, { issueTypes: [{ id: '10', name: 'Service request', subtask: false }, { id: '12', name: 'Incident', subtask: false }, { id: '13', name: 'Sub-task', subtask: true }], total: 3 });
+      return res(200, { issueTypes: Object.entries(this.issueTypeNames).map(([id, t]) => ({ id, ...t })), total: Object.keys(this.issueTypeNames).length });
     if (method === 'POST' && path === '/rest/api/3/issue') {
       const key = `${body.fields.project.key}-${++this.seq}`;
       const props = new Map<string, unknown>((body.properties ?? []).map((p: { key: string; value: unknown }) => [p.key, p.value]));
-      this.issues.set(key, { key, id: String(++this.ids), projectKey: body.fields.project.key, summary: body.fields.summary, description: '', reporter: this.appAccount, createdMs: Date.now(), isRequest: false, issueTypeId: body.fields.issuetype.id, properties: props, comments: [] });
+      const desc = (body.fields.description?.content ?? []).map((p: { content?: { text?: string }[] }) => (p.content ?? []).map((x) => x.text ?? '').join('')).join('\n\n');
+      this.issues.set(key, { key, id: String(++this.ids), projectKey: body.fields.project.key, summary: body.fields.summary, description: desc, reporter: this.appAccount, createdMs: Date.now(), isRequest: false, issueTypeId: body.fields.issuetype.id, properties: props, comments: [] });
       return res(201, { id: String(this.ids), key });
     }
     if (method === 'POST' && path === '/rest/api/3/search/jql') {
       const proj = /project = "?(\w+)"?/.exec(body.jql)?.[1];
       const desc = /ORDER BY created DESC/i.test(body.jql);
-      const all = [...this.issues.values()].filter((i) => !proj || i.projectKey === proj).sort((a, b) => (desc ? -1 : 1) * (Number(a.id) - Number(b.id)));
+      const tok = /issue\.property\[pileup\.incident\]\.token = "([^"]+)"/.exec(body.jql)?.[1];
+      const asc = /ORDER BY created ASC/i.test(body.jql);
+      const all = [...this.issues.values()]
+        .filter((i) => !proj || i.projectKey === proj)
+        .filter((i) => !tok || (i.properties.get('pileup.incident') as { token?: string } | undefined)?.token === tok)
+        .sort((a, b) => (desc && !asc ? -1 : 1) * (Number(a.id) - Number(b.id)));
       const start = Number(body.nextPageToken ?? 0);
       const page = all.slice(start, start + (body.maxResults ?? 50));
       const next = start + page.length < all.length ? String(start + page.length) : undefined;
       return res(200, {
         issues: page.map((i) => ({
           key: i.key,
-          fields: { summary: i.summary, reporter: { accountId: i.reporter } },
+          fields: { summary: i.summary, reporter: { accountId: i.reporter }, creator: { accountId: i.creator ?? i.reporter } },
           properties: Object.fromEntries((body.properties ?? []).filter((k: string) => i.properties.has(k)).map((k: string) => [k, i.properties.get(k)])),
         })),
         ...(next ? { nextPageToken: next } : { isLast: true }),
@@ -264,6 +359,7 @@ export function resetSite(s = new FakeJiraSite()): FakeJiraSite {
 
 /** The fake `api.asApp().requestJira(route, init)` (and asUser with `as = 'user'`), with a fetch-like Response. */
 export async function requestJira(r: { value: string }, init: { method?: string; body?: string } = {}, as: 'app' | 'user' = 'app') {
+  if (site.hook) await site.hook(init.method ?? 'GET', r.value, as);
   const out = site.handle(init.method ?? 'GET', r.value, init.body ? JSON.parse(init.body) : undefined, as);
   const text = out.json === null || out.json === undefined ? '' : JSON.stringify(out.json);
   return { ok: out.status >= 200 && out.status < 300, status: out.status, text: async () => text, json: async () => out.json };

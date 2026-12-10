@@ -1,6 +1,6 @@
 // Plain words for a pile, built from its signatures only: the headline, the why-facts and the update drafts.
 // Deterministic and free (no LLM call), in the three languages the desk writes in.
-import { carrierBlind, dominantFields, type Signature, type Symptom } from '../core/index';
+import { carrierBlind, dominantFields, fieldValue, type Signature, type Symptom } from '../core/index';
 import { HEADLINE_MAX, type Lang, type UpdateDraft, type WhyFact } from './contract';
 
 export const toLang = (l: Signature['lang'] | undefined): Lang => (l === 'fr' ? 'FR' : l === 'es' ? 'ES' : 'EN');
@@ -100,9 +100,11 @@ export function whyFacts(members: { id: string; sig: Signature | null }[], f: Pi
   if (f.carrier) out.push({ kind: 'carrier', title: 'Carrier', label: f.carrier, matches: signed.filter((m) => m.sig.carrier === f.carrier).map((m) => m.id) });
   else if (f.system) out.push({ kind: 'carrier', title: 'System', label: SYSTEM_NAME[f.system] ?? f.system, matches: signed.filter((m) => m.sig.system === f.system).map((m) => m.id) });
   if (f.country) out.push({ kind: 'country', title: 'Destination', label: countryShort(f.country), matches: signed.filter((m) => m.sig.carrier_country === f.country).map((m) => m.id) });
-  if (f.error) out.push({ kind: 'error', title: 'Error', label: titleCase(f.error), matches: signed.filter((m) => m.sig.error_signature === f.error).map((m) => m.id) });
+  // f.error is a normalised class (fieldValue: timeout and http_5xx are both "unavailable"): compare the same way.
+  const errorOf = (sig: Signature) => fieldValue(sig, 'error_signature');
+  if (f.error) out.push({ kind: 'error', title: 'Error', label: titleCase(f.error), matches: signed.filter((m) => errorOf(m.sig) === f.error).map((m) => m.id) });
   out.push({ kind: 'symptom', title: 'Symptom', label: titleCase(HEADLINE_PHRASE[f.symptom]), matches: signed.filter((m) => m.sig.symptom === f.symptom).map((m) => m.id) });
-  const quoted = signed.find((m) => m.sig.error_text && (!f.error || m.sig.error_signature === f.error));
+  const quoted = signed.find((m) => m.sig.error_text && (!f.error || errorOf(m.sig) === f.error));
   if (quoted?.sig.error_text) {
     const text = quoted.sig.error_text.slice(0, 120);
     out.push({ kind: 'quote', title: 'Quoted', label: text, matches: [quoted.id], quote: { requestId: quoted.id, text } });
@@ -136,26 +138,32 @@ function what(f: PileFacts, lang: Lang): string {
   return s;
 }
 
-const TEMPLATE: Record<Lang, (w: string) => string> = {
-  EN: (w) =>
-    `Hello, we know about a problem with ${w}. It affects several customers, not only you, and our team is working on it. You don't need to do anything for now. We will write again when it is fixed, and your request stays open until your order is moving again.`,
-  FR: (w) =>
-    `Bonjour, nous connaissons un problème qui touche ${w}. Il concerne plusieurs clients, pas seulement vous, et notre équipe y travaille. Vous n’avez rien à faire pour l’instant. Nous vous écrirons quand ce sera réglé, et votre demande reste ouverte jusqu’à ce que votre commande reparte.`,
-  ES: (w) =>
-    `Hola, conocemos un problema que afecta a ${w}. Afecta a varios clientes, no solo a usted, y nuestro equipo está trabajando en ello. No tiene que hacer nada por ahora. Le escribiremos cuando esté resuelto, y su solicitud sigue abierta hasta que su pedido vuelva a moverse.`.replace(/ a el /g, ' al '),
+/**
+ * The update text. It claims "several customers" only when the pile has more than one requester, and promises only
+ * what the workflow does: the request stays open. It does not promise another message (a requester told once is
+ * not written to again by a later update).
+ */
+const TEMPLATE: Record<Lang, (w: string, several: boolean) => string> = {
+  EN: (w, several) =>
+    `Hello, we know about a problem with ${w}.${several ? ' It affects several customers, not only you, and our team' : ' Our team'} is working on it. You don't need to do anything for now. Your request stays open until your order is moving again.`,
+  FR: (w, several) =>
+    `Bonjour, nous connaissons un problème qui touche ${w}.${several ? ' Il concerne plusieurs clients, pas seulement vous, et notre équipe y travaille.' : ' Notre équipe y travaille.'} Vous n’avez rien à faire pour l’instant. Votre demande reste ouverte jusqu’à ce que votre commande reparte.`,
+  ES: (w, several) =>
+    `Hola, conocemos un problema que afecta a ${w}.${several ? ' Afecta a varios clientes, no solo a usted, y nuestro equipo está trabajando en ello.' : ' Nuestro equipo está trabajando en ello.'} No tiene que hacer nada por ahora. Su solicitud sigue abierta hasta que su pedido vuelva a moverse.`.replace(/ a el /g, ' al '),
 };
 
 export const wordCount = (s: string) => s.trim().split(/\s+/).length;
 
-export function draftBody(f: PileFacts, lang: Lang): string {
-  return TEMPLATE[lang](what(f, lang));
+export function draftBody(f: PileFacts, lang: Lang, opts: { requesters?: number } = {}): string {
+  return TEMPLATE[lang](what(f, lang), (opts.requesters ?? 2) > 1);
 }
 
-export function drafts(f: PileFacts, requestersByLang: Partial<Record<Lang, number>>): UpdateDraft[] {
+/** Drafts per language. `requesters` is the pile's distinct requester count (the "several customers" claim). */
+export function drafts(f: PileFacts, requestersByLang: Partial<Record<Lang, number>>, opts: { requesters?: number } = {}): UpdateDraft[] {
   return (['FR', 'EN', 'ES'] as const)
     .filter((l) => (requestersByLang[l] ?? 0) > 0)
     .map((lang) => {
-      const body = draftBody(f, lang);
+      const body = draftBody(f, lang, opts);
       return { lang, requesters: requestersByLang[lang] ?? 0, body, words: wordCount(body) };
     });
 }

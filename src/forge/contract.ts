@@ -3,7 +3,7 @@
 // from there and nowhere else, and the resolver definitions below are what `makeResolver<PileupDefs>` enforces, so
 // the resolver's return type and the page's type cannot drift. The page can use the same map with
 // `makeInvoke<PileupDefs>()` from @forge/bridge.
-import type { HEADLINE_MAX as FRONTEND_HEADLINE_MAX, Lang, QueueView } from '../../frontend/src/data/types';
+import type { HEADLINE_MAX as FRONTEND_HEADLINE_MAX, Lang, OneOffView, PileView, QueueView } from '../../frontend/src/data/types';
 
 export type {
   ArrivalView,
@@ -38,6 +38,35 @@ export interface PendingProposalView {
   createdAt: string;
 }
 
+/** Progress of one background send (getSendStatus). Counts are of the requests the caller can open. */
+export interface SendStatusView {
+  ok: true;
+  sendId: string;
+  pileId: string;
+  n: number;
+  /** queued: not started; sending: in progress; done: every request posted, cancelled or failed; failed: stopped. */
+  state: 'queued' | 'sending' | 'done' | 'failed';
+  total: number;
+  posted: number;
+  /** Could not be posted or confirmed; `error` says why. */
+  failed: number;
+  /** No longer sent: the request left the pile, or was deleted or moved. */
+  cancelled: number;
+  incidentKey: string | null;
+  error?: string;
+}
+
+/** One request, in full, for the request panel (its description is cut in the queue view). */
+export interface RequestDetailView {
+  id: string;
+  at: string;
+  summary: string;
+  description: string;
+  requester: { name: string; org: string };
+  site: string;
+  pileId: string | null;
+}
+
 /** Resolver definitions for the agent-facing UI (queue page and request panel). */
 export type PileupDefs = {
   getQueueView: (p: { timeZone?: string }) => QueueView;
@@ -47,12 +76,22 @@ export type PileupDefs = {
   pullOut: (p: { pileId: string; requestId: string }) => ActionResult<{ decisionId: string }>;
   /** Undo a fold or a pull-out. Sent updates cannot be undone. */
   undo: (p: { decisionId: string }) => ActionResult;
+  /** Undo the current fold of a pile, whoever folded it and whenever (same rules as undo). */
+  unfold: (p: { pileId: string }) => ActionResult;
   /**
-   * Post update `n` of a pile: one public comment on every request of a requester not told yet, in that requester's
-   * language, and a link from every request to the pile's parent incident issue. Idempotent per (pile, n).
+   * Start update `n` of a pile: one public comment on every request of a requester not told yet, in that
+   * requester's language, and a link from every request to the pile's parent incident issue. Returns at once with a
+   * send id; a background consumer posts in batches. Idempotent per (pile, n) with the same text.
    */
-  sendUpdate: (p: { pileId: string; n: number; bodies: Partial<Record<Lang, string>> }) => ActionResult<{ posted: number; skipped: number; linked: number; incidentKey: string }>;
+  sendUpdate: (p: { pileId: string; n: number; bodies: Partial<Record<Lang, string>> }) => ActionResult<{ sendId: string }>;
+  getSendStatus: (p: { sendId: string }) => SendStatusView | { ok: false; error: string };
   markVerified: (p: { pileId: string; requestId: string; verified: boolean }) => ActionResult;
+  /** Close a verifying incident once every request in it is verified. */
+  clearPile: (p: { pileId: string }) => ActionResult;
+  /** One request with its full description, if the caller can open it. */
+  getRequest: (p: { requestId: string }) => ActionResult<{ request: RequestDetailView }>;
+  /** The request panel: the pile of one request (or the request as a one-off), as the caller may see it. */
+  getRequestPile: (p: { issueKey: string }) => ActionResult<{ pile: PileView | null; oneOff: OneOffView | null }>;
   listProposals: (p: Record<string, never>) => PendingProposalView[];
   acceptProposal: (p: { proposalId: string }) => ActionResult<{ status: string }>;
   declineProposal: (p: { proposalId: string }) => ActionResult;
@@ -61,4 +100,9 @@ export type PileupDefs = {
 /** The customer portal action gets its own resolver function and sees only this. */
 export type PortalDefs = {
   getRequestStatus: (p: Record<string, never>) => { grouped: boolean; updates: number; lastUpdateAt: string | null };
+  /**
+   * The customer's own answer on their own request: "moving" (their orders move again) or "blocked". Recorded as
+   * evidence for the request in its current incident, and posted as the customer's public comment.
+   */
+  answerRequestStatus: (p: { answer: 'moving' | 'blocked'; comment?: string }) => ActionResult<{ recorded: boolean; posted: boolean }>;
 };

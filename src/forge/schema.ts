@@ -144,6 +144,98 @@ export const MIGRATIONS: ReadonlyArray<readonly [name: string, ddl: string]> = [
   ['v013_idx_decisions_kind', 'CREATE INDEX idx_decisions_kind ON decisions (project_key, kind)'],
   ['v014_idx_proposals_status', 'CREATE INDEX idx_proposals_status ON proposals (project_key, status)'],
   ['v015_idx_updates_cluster', 'CREATE INDEX idx_updates_cluster ON updates (project_key, cluster_id)'],
+  // Round 1 hardening (review/r1-codex.md). One column per ALTER: TiDB runs one schema change per statement.
+  ['v016_tickets_issue_id', 'ALTER TABLE tickets ADD COLUMN issue_id VARCHAR(32)'],
+  ['v017_tickets_org_ids', 'ALTER TABLE tickets ADD COLUMN requester_org_ids VARCHAR(1024)'],
+  ['v018_tickets_ingest_seq', 'ALTER TABLE tickets ADD COLUMN ingest_seq BIGINT'],
+  ['v019_tickets_ingest_tries', 'ALTER TABLE tickets ADD COLUMN ingest_tries INT NOT NULL DEFAULT 0'],
+  ['v020_idx_tickets_issue_id', 'CREATE INDEX idx_tickets_issue_id ON tickets (issue_id)'],
+  ['v021_idx_tickets_ingest', 'CREATE INDEX idx_tickets_ingest ON tickets (project_key, ingest_seq)'],
+  ['v022_meta_journal_seq', 'ALTER TABLE engine_meta ADD COLUMN journal_seq BIGINT NOT NULL DEFAULT 0'],
+  ['v023_meta_ingest_seq', 'ALTER TABLE engine_meta ADD COLUMN ingest_seq BIGINT NOT NULL DEFAULT 0'],
+  ['v024_meta_pass_watermark', 'ALTER TABLE engine_meta ADD COLUMN pass_watermark BIGINT NOT NULL DEFAULT 0'],
+  ['v025_meta_pass_failed', 'ALTER TABLE engine_meta ADD COLUMN last_pass_failed_ms BIGINT'],
+  // The engine journal: every engine change is written here (one header row commits it) before it is applied.
+  [
+    'v026_journal',
+    `CREATE TABLE IF NOT EXISTS journal (
+      project_key VARCHAR(32) NOT NULL,
+      seq BIGINT NOT NULL,
+      part INT NOT NULL,
+      parts INT NOT NULL,
+      state VARCHAR(8) NOT NULL,
+      payload MEDIUMTEXT NOT NULL,
+      created_ms BIGINT NOT NULL,
+      PRIMARY KEY (project_key, seq, part)
+    )`,
+  ],
+  ['v027_idx_journal_state', 'CREATE INDEX idx_journal_state ON journal (project_key, state)'],
+  // Reconcile passes: id, input watermark, the model's proposals (stored before anything changes), outcome.
+  [
+    'v028_passes',
+    `CREATE TABLE IF NOT EXISTS passes (
+      project_key VARCHAR(32) NOT NULL,
+      pass INT NOT NULL,
+      state VARCHAR(16) NOT NULL,
+      now_ms BIGINT NOT NULL,
+      watermark BIGINT NOT NULL,
+      proposals MEDIUMTEXT,
+      problems MEDIUMTEXT,
+      error TEXT,
+      created_ms BIGINT NOT NULL,
+      updated_ms BIGINT NOT NULL,
+      PRIMARY KEY (project_key, pass)
+    )`,
+  ],
+  ['v029_proposals_expect', 'ALTER TABLE proposals ADD COLUMN expect MEDIUMTEXT'],
+  // Sends: one immutable plan per (pile, n), run by the consumer; one delivery row per request.
+  [
+    'v030_send_plans',
+    `CREATE TABLE IF NOT EXISTS send_plans (
+      send_id VARCHAR(96) NOT NULL PRIMARY KEY,
+      project_key VARCHAR(32) NOT NULL,
+      cluster_id VARCHAR(16) NOT NULL,
+      n INT NOT NULL,
+      bodies MEDIUMTEXT NOT NULL,
+      recipients MEDIUMTEXT NOT NULL,
+      link_keys MEDIUMTEXT NOT NULL,
+      actor_id VARCHAR(128),
+      state VARCHAR(16) NOT NULL,
+      error TEXT,
+      incident_key VARCHAR(32),
+      created_ms BIGINT NOT NULL,
+      updated_ms BIGINT NOT NULL
+    )`,
+  ],
+  ['v031_idx_send_plans', 'CREATE INDEX idx_send_plans_cluster ON send_plans (project_key, cluster_id)'],
+  ['v032_updates_owner', 'ALTER TABLE updates ADD COLUMN owner VARCHAR(64)'],
+  ['v033_updates_lease', 'ALTER TABLE updates ADD COLUMN lease_until BIGINT'],
+  ['v034_updates_ref', 'ALTER TABLE updates ADD COLUMN ref VARCHAR(64)'],
+  ['v035_updates_started', 'ALTER TABLE updates ADD COLUMN post_started_ms BIGINT'],
+  ['v036_updates_error', 'ALTER TABLE updates ADD COLUMN error TEXT'],
+  ['v037_idx_updates_issue', 'CREATE INDEX idx_updates_issue ON updates (issue_key)'],
+  ['v038_clusters_incident_owner', 'ALTER TABLE clusters ADD COLUMN incident_owner VARCHAR(64)'],
+  ['v039_clusters_incident_lease', 'ALTER TABLE clusters ADD COLUMN incident_lease BIGINT'],
+  ['v040_clusters_incident_ambiguous', 'ALTER TABLE clusters ADD COLUMN incident_ambiguous_ms BIGINT'],
+  // Verification is per incident and request: moving a request to another pile does not carry it along.
+  [
+    'v041_verifs',
+    `CREATE TABLE IF NOT EXISTS verifs (
+      project_key VARCHAR(32) NOT NULL,
+      cluster_id VARCHAR(16) NOT NULL,
+      issue_key VARCHAR(32) NOT NULL,
+      verified TINYINT NOT NULL,
+      actor_id VARCHAR(128),
+      at_ms BIGINT NOT NULL,
+      PRIMARY KEY (project_key, cluster_id, issue_key)
+    )`,
+  ],
+  ['v042_idx_verifs_issue', 'CREATE INDEX idx_verifs_issue ON verifs (issue_key)'],
+  // App-wide values (the app's own account id, learned from its first comment).
+  ['v043_kv', 'CREATE TABLE IF NOT EXISTS kv (k VARCHAR(64) NOT NULL PRIMARY KEY, v VARCHAR(255) NOT NULL)'],
+  ['v044_replies', 'CREATE TABLE IF NOT EXISTS replies (issue_key VARCHAR(32) NOT NULL PRIMARY KEY, last_ms BIGINT NOT NULL)'],
+  ['v045_clusters_cleared', 'ALTER TABLE clusters ADD COLUMN cleared_ms BIGINT'],
+  ['v046_verifs_source', "ALTER TABLE verifs ADD COLUMN source VARCHAR(16) NOT NULL DEFAULT 'agent'"],
 ];
 
 for (const [name, ddl] of MIGRATIONS) migrationRunner.enqueue(name, ddl);

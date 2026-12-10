@@ -5,6 +5,8 @@ import {
   SCOPES,
   SYMPTOMS,
   SYSTEMS,
+  isTransientLlmError,
+  TransientLlmError,
   type Llm,
   type LlmUsage,
   type Signature,
@@ -147,8 +149,24 @@ export function textOrderRefs(text: string): string[] {
   return [...out];
 }
 
+const normRef = (r: string) => r.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/**
+ * True when the ticket's own text supports a reference the model extracted: the reference itself appears, or its
+ * number does (4+ digits, as a whole number), as in "FB-6011 ... idem 6012". A reference the text does not support
+ * is dropped: it would tie tickets together on the model's word alone.
+ */
+export function refSupported(ref: string, text: string): boolean {
+  const r = normRef(ref);
+  if (r.length < 3) return false;
+  if (normRef(text).includes(r)) return true;
+  const digits = /\d{4,}/.exec(r)?.[0];
+  return !!digits && new RegExp(`(^|\\D)${digits}(\\D|$)`).test(text);
+}
+
 export function withTextRefs(sig: Signature, t: Ticket): Signature {
-  const refs = [...new Set([...sig.order_refs, ...textOrderRefs(`${t.summary}\n${t.description}`)])].slice(0, 30);
+  const text = `${t.summary}\n${t.description}`;
+  const refs = [...new Set([...sig.order_refs.filter((r) => refSupported(r, text)), ...textOrderRefs(text)])].slice(0, 30);
   return { ...sig, order_refs: refs };
 }
 
@@ -156,13 +174,17 @@ export interface SignatureExtractor {
   (ticket: Ticket): Promise<SignedTicket>;
 }
 
-/** One LLM call per ticket, retried once. On a second failure the ticket is marked needs_look. */
+/**
+ * One LLM call per ticket, retried once. Output the sanitiser rejects twice marks the ticket needs_look. A transient
+ * failure (rate limit, overload, network) is thrown as TransientLlmError: the caller retries later and stores nothing.
+ */
 export function llmSignatureExtractor(
   llm: Llm,
   opts: { model?: string; onUsage?: (u: LlmUsage) => void; onError?: (t: Ticket, e: unknown) => void } = {},
 ): SignatureExtractor {
   const model = opts.model ?? SIGNATURE_MODEL;
   return async (ticket) => {
+    let transient: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const { args, usage } = await llm.callTool<unknown>({
@@ -175,8 +197,10 @@ export function llmSignatureExtractor(
         return { ticket, signature: withTextRefs(sanitizeSignature(args), ticket), needs_look: false };
       } catch (e) {
         opts.onError?.(ticket, e);
+        if (isTransientLlmError(e)) transient = e;
       }
     }
+    if (transient) throw transient instanceof TransientLlmError ? transient : new TransientLlmError(`signature of ${ticket.id}: ${String((transient as Error)?.message ?? transient).slice(0, 200)}`, transient);
     return { ticket, signature: null, needs_look: true };
   };
 }

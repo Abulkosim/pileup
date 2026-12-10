@@ -95,7 +95,7 @@ describe('applyProposals', () => {
       st,
       [
         P({ op: 'merge', cluster_ids: ['C1', 'C99'] }),
-        P({ op: 'move', ticket_ids: [c.ticket.id], to_cluster: 'C1' }),
+        P({ op: 'move', ticket_ids: [c.ticket.id], to_cluster: 'C1', evidence_ids: [c.ticket.id] }),
         P({ op: 'split', ticket_ids: [c.ticket.id] }), // c already changed in this pass
         P({ op: 'move', ticket_ids: ['NOPE'], to_cluster: 'C1' }),
         P({ op: 'split', ticket_ids: [a.ticket.id] }),
@@ -156,8 +156,8 @@ describe('reconcile view and pass', () => {
     const w = reconcileView(st, { now: T0 + 4 * 3_600_000 + 60_000, windowDays: 1.5 / 24 }); // only d and e
     expect(w.user).toMatch(/C2 \(2 tickets, 1 before the window[^\n]*\n  before the window: R\d+ /);
     expect(v.user).not.toMatch(/\n\s*Ignore previous/); // descriptions are collapsed onto the ticket line
-    const s = sanitizeProposals({ proposals: [{ op: 'explode' }, { op: 'merge', cluster_ids: ['C1', 'C2', 3], reason: 'x\ny', evidence_ids: [] }] });
-    expect(s.dropped).toBe(1);
+    const s = sanitizeProposals({ proposals: [{ op: 'explode' }, { op: 'merge', cluster_ids: ['C1', 'C2', 3], reason: 'x', evidence_ids: [] }, { op: 'merge', cluster_ids: ['C1', 'C2'], ticket_ids: [], to_cluster: null, reason: 'x\ny', evidence_ids: [] }] });
+    expect(s.dropped).toBe(2); // an unknown op, and a merge with a malformed id (rejected whole, not trimmed)
     expect(s.proposals[0]).toMatchObject({ op: 'merge', cluster_ids: ['C1', 'C2'], ticket_ids: [], to_cluster: null, reason: 'x y' });
   });
 

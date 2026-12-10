@@ -7,6 +7,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+// Demo mode: the seeder's replay metadata (original time, site, channel) is read.
+process.env.PILEUP_DEMO = '1';
+
 vi.mock('@forge/sql', async () => (await import('./fakes/sql.js')).forgeSqlModule);
 vi.mock('@forge/llm', async () => (await import('./fakes/llm.js')).forgeLlmModule);
 vi.mock('@forge/api', async (importOriginal) => {
@@ -44,6 +47,10 @@ let view: QueueView;
 const sorted = [...raw.tickets].sort((a, b) => Date.parse(a.created) - Date.parse(b.created));
 const lastMs = Date.parse(sorted[sorted.length - 1]!.created);
 
+/** The agent at the queue: accepts every proposal a pass held, right after the pass. */
+async function acceptHeld() {
+  for (const p of await invoke<{ id: string }[]>('listProposals', {})) expect(await invoke('acceptProposal', { proposalId: p.id })).toEqual({ ok: true, status: 'accepted' });
+}
 const devClusters = (piles: PileView[]) => piles.map((p) => p.members.map((m) => devIdOf.get(m.id)!).sort().join(' ')).sort();
 const comments = (key: string) => site.issues.get(key)!.comments.filter((c) => c.author === site.appAccount);
 
@@ -100,11 +107,13 @@ describe('Pileup on Forge, dev set end to end', () => {
       const s = await app.sweep();
       passes += s.requested.length;
       await drain();
+      await acceptHeld();
     }
     // The eval ran one more pass a minute after the last ticket; run it as a requested pass.
     at(lastMs + 60_000);
     await pushJob({ kind: 'reconcile', projectKey: 'DEMO', now: lastMs + 60_000 });
     await drain();
+    await acceptHeld();
     passes++;
 
     expect(passes).toBe(expected.reconcile.passes.length);
@@ -115,8 +124,14 @@ describe('Pileup on Forge, dev set end to end', () => {
     expect(fakeLlm.calls.filter((c) => c.tool === 'record_signature').every((c) => c.model === 'claude-haiku-5-5')).toBe(true);
     const meta = fakeSql.rows('engine_meta')[0]!;
     expect(meta.pass_count).toBe(expected.reconcile.passes.length);
-    expect(fakeSql.rows('proposals').map((p) => p.status)).toEqual(expected.reconcile.passes.flatMap((p) => p.applied.map((a) => a.status)));
-  });
+    expect(meta.pass_watermark).toBe(150); // every ingested request was reviewed
+    // The eval applies every proposal; the app applies only what the code's rules support and holds the rest for an
+    // agent. Here the agent accepted each held proposal at once, so the piles match; the audit says who decided.
+    const rows = fakeSql.rows('proposals');
+    expect(rows.map((p) => (p.status === 'accepted' ? 'applied' : p.status))).toEqual(expected.reconcile.passes.flatMap((p) => p.applied.map((a) => a.status)));
+    expect(rows.filter((p) => p.status === 'accepted').map((p) => JSON.parse(String(p.payload)).ticket_ids.map((k: string) => devIdOf.get(k)))).toEqual([['T-055']]);
+    expect(rows.find((p) => p.status === 'accepted')!.warnings).toMatch(/one-off/);
+  }, 120_000);
 
   it('getQueueView builds the piles of eval/results/dev-tiered-sonnet.json', async () => {
     view = await invoke<QueueView>('getQueueView', { timeZone: 'Europe/Paris' });
@@ -173,13 +188,16 @@ describe('Pileup on Forge, dev set end to end', () => {
     expect(site.writes().filter((w) => w.as === 'app')).toEqual([]); // folding writes nothing to Jira
   });
 
-  it('sendUpdate posts one comment per request in its requester language, links each to one incident, and is idempotent', async () => {
+  it('sendUpdate plans the update and returns a send id; the consumer posts one comment per request in its requester language, links each to one incident; a resend is idempotent', async () => {
     const bodies = Object.fromEntries(big.drafts!.map((d) => [d.lang, d.body]));
     const r1 = await invoke('sendUpdate', { pileId: big.id, n: 1, bodies });
-    expect(r1.ok).toBe(true);
-    expect(r1.posted).toBe(25);
-    expect(r1.linked).toBe(25);
-    const incident = r1.incidentKey as string;
+    expect(r1).toEqual({ ok: true, sendId: `DEMO:${big.id}#1` });
+    expect(site.writes().filter((w) => w.as === 'app')).toEqual([]); // the resolver itself posts nothing
+    expect(await invoke('getSendStatus', { sendId: r1.sendId })).toMatchObject({ ok: true, state: 'queued', total: 25, posted: 0 });
+    await drain();
+    const st = await invoke('getSendStatus', { sendId: r1.sendId });
+    expect(st).toMatchObject({ ok: true, state: 'done', total: 25, posted: 25, failed: 0, cancelled: 0 });
+    const incident = st.incidentKey as string;
     expect(site.issues.get(incident)!.issueTypeId).toBe('12'); // the site's Incident type
     // Each requester is written to in the language of their latest request in the pile, on every request of theirs.
     const latest = new Map<string, (typeof big.members)[number]>();
@@ -189,16 +207,19 @@ describe('Pileup on Forge, dev set end to end', () => {
       expect(c).toHaveLength(1);
       expect(c[0]!.public).toBe(true);
       expect(c[0]!.body).toBe(bodies[latest.get(site.issues.get(m.id)!.reporter)!.lang]);
+      expect(c[0]!.properties?.get('pileup.delivery')).toEqual({ ref: `${r1.sendId}|${m.id}` });
     }
     expect(big.members.filter((m) => m.lang !== latest.get(site.issues.get(m.id)!.reporter)!.lang).length).toBeLessThan(3);
     expect(site.links.filter((l) => l.outward === incident && l.type === 'Problem/Incident')).toHaveLength(25);
     const jiraWrites = site.writes().length;
 
     const r2 = await invoke('sendUpdate', { pileId: big.id, n: 1, bodies });
-    expect(r2).toMatchObject({ ok: true, posted: 0, skipped: 25, linked: 0, incidentKey: incident });
+    expect(r2).toEqual(r1);
+    await drain();
     expect(site.writes().length).toBe(jiraWrites);
     for (const m of big.members) expect(comments(m.id)).toHaveLength(1);
     expect([...site.issues.values()].filter((i) => !i.isRequest)).toHaveLength(1);
+    expect((await invoke('sendUpdate', { pileId: big.id, n: 1, bodies: { ...bodies, EN: 'Other words' } })).ok).toBe(false); // update 1 is fixed
 
     const v = await invoke<QueueView>('getQueueView', {});
     const p = v.piles.find((x) => x.id === big.id)!;
@@ -212,7 +233,7 @@ describe('Pileup on Forge, dev set end to end', () => {
     expect((await invoke('undo', { decisionId: 'nope' })).ok).toBe(false);
   });
 
-  it('sendUpdate finishes after a lost response without posting twice', async () => {
+  it('a send finishes after a lost response without posting twice', async () => {
     let v = await invoke<QueueView>('getQueueView', {});
     const pile = v.piles.find((p) => p.state === 'forming' && p.members.length >= 5)!;
     await invoke('fold', { pileId: pile.id });
@@ -224,17 +245,15 @@ describe('Pileup on Forge, dev set end to end', () => {
     const posts = () => site.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/comment')).length;
     const postsBefore = posts();
     const r1 = await invoke('sendUpdate', { pileId: p.id, n: 1, bodies });
-    expect(r1.ok).toBe(false);
-    const r2 = await invoke('sendUpdate', { pileId: p.id, n: 1, bodies });
-    expect(r2.ok).toBe(true);
-    // One POST per request plus the one that failed outright: the lost one was found among the request's
-    // comments and adopted, not posted again.
+    expect(r1.ok).toBe(true);
+    await drain();
+    expect(await invoke('getSendStatus', { sendId: r1.sendId })).toMatchObject({ state: 'done', posted: p.members.length, failed: 0 });
+    // One POST per request plus the one that failed outright: the lost one was found by its delivery reference
+    // and adopted, not posted again.
     expect(posts() - postsBefore).toBe(p.members.length + 1);
     for (const m of p.members) expect(comments(m.id)).toHaveLength(1);
     const rows = fakeSql.rows('updates').filter((u) => u.cluster_id === p.id);
     expect(rows.every((u) => u.state === 'posted' && u.comment_id)).toBe(true);
-    const r3 = await invoke('sendUpdate', { pileId: p.id, n: 1, bodies });
-    expect(r3).toMatchObject({ ok: true, posted: 0 });
   });
 
   it('a requester reply is recorded; the app’s own comments never re-trigger it', async () => {

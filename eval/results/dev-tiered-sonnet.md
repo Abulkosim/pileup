@@ -1,6 +1,6 @@
 # dev-tiered-sonnet
 
-Method: tiered. JOIN 5, ASK 1.5. LLM cost this run: $0.5244 fresh, $0.7135 including cached (9 fresh calls, 186 cached; failed calls cost $0.0000).
+Method: tiered. JOIN 5, ASK 1.5. LLM cost this run: $0.0000 fresh, $0.7135 including cached (0 fresh calls, 195 cached; failed calls cost $0.0000).
 
 | metric | value |
 |---|---|
@@ -81,4 +81,4 @@ Projection at Forge prices, a pass every 24h over a full 7-day window: input ≈
 
 - pass 2 **applied** move T-032[G-gls-de-labels] -> C1: Looks like a printer fault but is the GLS Germany label outage: the Ulm parcel gets no GLS tracking number, and changing the roll did not help. (evidence T-032[G-gls-de-labels], T-008[G-gls-de-labels], T-021[G-gls-de-labels], T-028[G-gls-de-labels])
 - pass 3 **applied** move T-050[G-gls-de-labels] -> C1: Same GLS Germany label outage: Virepot again gets no label for a Cologne parcel, as with its earlier blocked Leipzig order. (evidence T-050[G-gls-de-labels], T-012[G-gls-de-labels], T-026[G-gls-de-labels], T-048[G-gls-de-labels])
-- pass 4 **applied** move T-055[G-colissimo-us-ddp] -> C14: Same Colissimo US duty-paid label failure: the Boston parcel with customs prepaid is stopped asking for sender details, matching the 'sender identifier required' error. (evidence T-055[G-colissimo-us-ddp], T-061[G-colissimo-us-ddp], T-038[G-colissimo-us-ddp], T-045[G-colissimo-us-ddp])
+- pass 4 **applied** move T-055[G-colissimo-us-ddp] -> C14: Same Colissimo US duty-paid label failure: the Boston parcel with customs prepaid is stopped asking for sender details, matching the 'sender identifier required' error. (evidence T-055[G-colissimo-us-ddp], T-061[G-colissimo-us-ddp], T-038[G-colissimo-us-ddp], T-045[G-colissimo-us-ddp]) WARN T-055 looks like a one-off (individual cause)

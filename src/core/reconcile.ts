@@ -140,30 +140,76 @@ ${singles.join('\n') || '(none)'}`;
   return { user, shownTickets, shownClusters, windowTickets: shownTickets.size };
 }
 
-const strArr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter(Boolean) : []);
+/** Most proposals one pass may make, and the most ids one proposal may name. Larger output is rejected, not cut. */
+export const PROPOSAL_LIMITS = { proposals: 200, cluster_ids: 50, ticket_ids: 200, evidence_ids: 30 } as const;
 
-/** Bound untrusted model output to well-formed proposals. Malformed items are dropped and counted. */
-export function sanitizeProposals(raw: unknown): { proposals: Proposal[]; dropped: number } {
-  const items = raw && typeof raw === 'object' && Array.isArray((raw as { proposals?: unknown }).proposals) ? ((raw as { proposals: unknown[] }).proposals) : [];
-  const proposals: Proposal[] = [];
-  let dropped = 0;
-  for (const it of items.slice(0, 200)) {
-    const r = (it ?? {}) as Record<string, unknown>;
-    const op = OPS.find((o) => o === r.op);
-    if (!op) {
-      dropped++;
-      continue;
-    }
-    proposals.push({
-      op,
-      cluster_ids: strArr(r.cluster_ids).slice(0, 50),
-      ticket_ids: strArr(r.ticket_ids).slice(0, 200),
-      to_cluster: typeof r.to_cluster === 'string' && r.to_cluster.trim() ? r.to_cluster.trim() : null,
-      reason: typeof r.reason === 'string' ? oneLine(r.reason, 300) : '',
-      evidence_ids: strArr(r.evidence_ids).slice(0, 30),
-    });
+/** A string array with nothing else in it, or null when anything in it is not a non-empty string. */
+const strArr = (v: unknown): string[] | null => {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v)) return null;
+  const out: string[] = [];
+  for (const x of v) {
+    if (typeof x !== 'string' || !x.trim()) return null;
+    out.push(x.trim());
   }
-  return { proposals, dropped };
+  return out;
+};
+
+/** Why a proposal is malformed for its op, or null when its shape is right. */
+function shapeProblem(p: Proposal): string | null {
+  switch (p.op) {
+    case 'merge':
+      return p.cluster_ids.length >= 2 && !p.ticket_ids.length ? null : 'merge needs 2+ cluster_ids and no ticket_ids';
+    case 'move':
+      return p.to_cluster && p.ticket_ids.length && !p.cluster_ids.length ? null : 'move needs ticket_ids and to_cluster, and no cluster_ids';
+    case 'split':
+      return p.ticket_ids.length && !p.cluster_ids.length && !p.to_cluster ? null : 'split needs ticket_ids only';
+    case 'new_cluster':
+      return p.ticket_ids.length >= 2 && !p.cluster_ids.length && !p.to_cluster ? null : 'new_cluster needs 2+ ticket_ids only';
+  }
+}
+
+/**
+ * Bound untrusted model output to well-formed proposals. Each proposal is validated whole: a malformed or oversized
+ * one is dropped entirely (never trimmed into a different operation), and a response with more than
+ * PROPOSAL_LIMITS.proposals proposals is dropped entirely. `problems` says why, for the audit.
+ */
+export function sanitizeProposals(raw: unknown): { proposals: Proposal[]; dropped: number; problems: string[] } {
+  const items = raw && typeof raw === 'object' && Array.isArray((raw as { proposals?: unknown }).proposals) ? ((raw as { proposals: unknown[] }).proposals) : [];
+  if (items.length > PROPOSAL_LIMITS.proposals) {
+    return { proposals: [], dropped: items.length, problems: [`${items.length} proposals is more than ${PROPOSAL_LIMITS.proposals}: all rejected`] };
+  }
+  const proposals: Proposal[] = [];
+  const problems: string[] = [];
+  items.forEach((it, i) => {
+    const r = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>;
+    const op = OPS.find((o) => o === r.op);
+    const cluster_ids = strArr(r.cluster_ids);
+    const ticket_ids = strArr(r.ticket_ids);
+    const evidence_ids = strArr(r.evidence_ids);
+    const toOk = r.to_cluster === undefined || r.to_cluster === null || (typeof r.to_cluster === 'string' && r.to_cluster.trim() !== '');
+    let problem: string | null = null;
+    if (!op) problem = `unknown op ${String(r.op).slice(0, 20)}`;
+    else if (!cluster_ids || !ticket_ids || !evidence_ids || !toOk) problem = 'an id is not a non-empty string';
+    else if (cluster_ids.length > PROPOSAL_LIMITS.cluster_ids || ticket_ids.length > PROPOSAL_LIMITS.ticket_ids || evidence_ids.length > PROPOSAL_LIMITS.evidence_ids) problem = 'too many ids';
+    if (!problem) {
+      const p: Proposal = {
+        op: op!,
+        cluster_ids: cluster_ids!,
+        ticket_ids: ticket_ids!,
+        to_cluster: typeof r.to_cluster === 'string' ? r.to_cluster.trim() : null,
+        reason: typeof r.reason === 'string' ? oneLine(r.reason, 300) : '',
+        evidence_ids: evidence_ids!,
+      };
+      problem = shapeProblem(p);
+      if (!problem) {
+        proposals.push(p);
+        return;
+      }
+    }
+    problems.push(`proposal ${i + 1}: ${problem}`);
+  });
+  return { proposals, dropped: problems.length, problems };
 }
 
 export interface ReconcilePass {

@@ -1,4 +1,4 @@
-import { carrierBlind, vetoes, fieldValue, type Dominant } from './vetoes';
+import { carrierBlind, familiesDisjoint, fieldValue, ONE_OFF_SYMPTOMS, vetoes, type Dominant } from './vetoes';
 import type {
   AppliedProposal,
   ClusterEvent,
@@ -10,6 +10,7 @@ import type {
   Decision,
   DominantField,
   GroupingResult,
+  Requester,
   Signature,
   SignedTicket,
 } from './types';
@@ -104,6 +105,23 @@ export function newEngineState(): EngineState {
 const timeOf = (t: SignedTicket) => Date.parse(t.ticket.created);
 const norm = (s: string) => s.trim().toLowerCase();
 
+/**
+ * Same requester: the same account id when both tickets carry one (the app), else the same non-empty email (the
+ * eval's data). A hidden email therefore never hides the requester.
+ */
+export function sameRequester(a: Requester, b: Requester): boolean {
+  if (a.id && b.id) return a.id === b.id;
+  const e = norm(a.email);
+  return !!e && norm(b.email) === e;
+}
+
+/** Same organization: a shared organization id when both carry ids (JSM organizations), else the same org name. */
+export function sameOrg(a: Requester, b: Requester): boolean {
+  if (a.orgIds && b.orgIds) return a.orgIds.some((x) => b.orgIds!.includes(x));
+  const o = norm(a.org);
+  return !!o && norm(b.org) === o;
+}
+
 /** True when the ticket is a follow-up and someone with the same email or org in the cluster wrote within the window. */
 export function followupMatch(t: SignedTicket, members: SignedTicket[], windowH: number): boolean {
   return followupKind(t, members, windowH) !== null;
@@ -113,29 +131,40 @@ export function followupMatch(t: SignedTicket, members: SignedTicket[], windowH:
 export function followupKind(t: SignedTicket, members: SignedTicket[], windowH: number): 'email' | 'org' | null {
   if (!t.signature?.is_followup) return null;
   const now = timeOf(t);
-  const email = norm(t.ticket.requester.email);
-  const org = norm(t.ticket.requester.org);
   let kind: 'email' | 'org' | null = null;
   for (const m of members) {
     const dt = now - timeOf(m);
     if (dt < 0 || dt > windowH * HOUR) continue;
-    if (email && norm(m.ticket.requester.email) === email) return 'email';
-    if (org && norm(m.ticket.requester.org) === org) kind = 'org';
+    if (sameRequester(t.ticket.requester, m.ticket.requester)) return 'email';
+    if (sameOrg(t.ticket.requester, m.ticket.requester)) kind = 'org';
   }
   return kind;
 }
 
 const normRef = (r: string) => r.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+/**
+ * A reference made of digits only ("#1001", "1001") is a shop's own order number: two shops both have order 1001,
+ * so it matches only within one customer. A reference with letters carries its issuing system ("FB-4812", a
+ * tracking number) and matches across customers.
+ */
+const localRef = (r: string) => /^\d+$/.test(r);
+
 /** Ids of cluster members (within the window) that quote one of the ticket's order references. */
 export function sharedRefs(t: SignedTicket, members: SignedTicket[], windowH: number): string[] {
   const mine = new Set((t.signature?.order_refs ?? []).map(normRef).filter((r) => r.length >= 4));
   if (!mine.size) return [];
   const now = timeOf(t);
+  const me = t.ticket.requester;
   return members
     .filter((m) => {
       const dt = now - timeOf(m);
-      return dt >= 0 && dt <= windowH * HOUR && (m.signature?.order_refs ?? []).some((r) => mine.has(normRef(r)));
+      if (dt < 0 || dt > windowH * HOUR) return false;
+      const sameCustomer = sameOrg(me, m.ticket.requester) || sameRequester(me, m.ticket.requester);
+      return (m.signature?.order_refs ?? []).some((r) => {
+        const x = normRef(r);
+        return mine.has(x) && (!localRef(x) || sameCustomer);
+      });
     })
     .map((m) => m.ticket.id);
 }
@@ -161,7 +190,8 @@ export function scoreAgainst(t: SignedTicket, c: { members: SignedTicket[]; last
   const fu = fuKind !== null;
   const refs = sharedRefs(t, c.members, p.followupWindowH);
   const age = now - c.lastActivity;
-  const open = age <= p.openWindowH * HOUR;
+  // A negative age (a cluster active after the ticket) is never "open": a late ticket must not join its future.
+  const open = age >= 0 && age <= p.openWindowH * HOUR;
   // A one-off is one person's problem: only that requester's follow-up, or a ticket quoting the same order,
   // continues it. A colleague from the same org writing "still blocked" is not enough.
   const continuation = fuKind === 'email' || refs.length > 0;
@@ -214,10 +244,9 @@ export function clusterCard(members: SignedTicket[], t?: SignedTicket, evidence?
   let pick: SignedTicket[];
   if (members.length <= 8) pick = members;
   else {
-    const org = t ? norm(t.ticket.requester.org) : '';
     const refs = t ? new Set((t.signature?.order_refs ?? []).map(normRef)) : new Set<string>();
     const related = members.filter(
-      (m) => (org && norm(m.ticket.requester.org) === org) || (m.signature?.order_refs ?? []).some((r) => refs.has(normRef(r))),
+      (m) => (t && sameOrg(t.ticket.requester, m.ticket.requester)) || (m.signature?.order_refs ?? []).some((r) => refs.has(normRef(r))),
     );
     const chosen = new Set<SignedTicket>([members[0]!, ...related.slice(-3)]);
     for (const m of [...members].reverse()) {
@@ -273,13 +302,18 @@ export async function addTicket(state: EngineState, t: SignedTicket, opts: AddOp
     return record({ ticketId: t.ticket.id, joined: null, clusterId: c.id, why: null, candidates: [], needs_look: true });
   }
 
-  const cands: (Candidate & { s: Scored; c: ClusterState })[] = [];
+  const cands: (Candidate & { s: Scored; c: ClusterState; past: SignedTicket[] })[] = [];
   for (const c of clusters) {
     // A needs_look ticket is never joined silently; once the reconcile tier has placed it (listed), its cluster is fair.
     if (c.members.every((m) => m.needs_look || !m.signature)) continue;
-    const s = scoreAgainst(t, c, p);
+    // A ticket processed late is scored only against the members that existed when it was created. A cluster made
+    // only of later tickets is its future: never a candidate.
+    const past = c.members.filter((m) => timeOf(m) <= now);
+    if (!past.length) continue;
+    const asOf = past.length === c.members.length && c.lastActivity <= now ? c : { members: past, lastActivity: Math.max(...past.map(timeOf)) };
+    const s = scoreAgainst(t, asOf, p);
     if (!s.eligible) continue;
-    cands.push({ clusterId: c.id, score: s.score, vetoes: s.vetoes, evidence: s.evidence, s, c });
+    cands.push({ clusterId: c.id, score: s.score, vetoes: s.vetoes, evidence: s.evidence, s, c, past });
   }
   cands.sort((a, b) => b.score - a.score || b.c.lastActivity - a.c.lastActivity);
   let live = cands.filter((x) => x.vetoes.length === 0);
@@ -305,7 +339,7 @@ export async function addTicket(state: EngineState, t: SignedTicket, opts: AddOp
   } else if (opts.adjudicate) {
     const band = live.filter((x) => x.score >= p.ask && x.score < p.join).slice(0, p.maxAdjudications);
     for (const x of band) {
-      const adj = await opts.adjudicate(clusterCard(x.c.members, t, x.evidence), t);
+      const adj = await opts.adjudicate(clusterCard(x.past, t, x.evidence), t);
       x.adjudication = adj;
       if (adj.same_cause === 'yes') {
         chosen = x;
@@ -315,7 +349,7 @@ export async function addTicket(state: EngineState, t: SignedTicket, opts: AddOp
     }
   }
 
-  const top = cands.slice(0, 5).map(({ s: _s, c: _c, ...rest }) => rest);
+  const top = cands.slice(0, 5).map(({ s: _s, c: _c, past: _p, ...rest }) => rest);
   if (chosen) {
     chosen.c.members.push(t);
     chosen.c.lastActivity = Math.max(chosen.c.lastActivity, now);
@@ -385,23 +419,147 @@ export function conflictWarnings(a: SignedTicket[], b: SignedTicket[]): string[]
   return out;
 }
 
+/** Shop connectors are separate systems: a Shopify break and a PrestaShop break are two incidents. */
+const SHOP_CONNECTORS: ReadonlySet<string> = new Set(['shopify', 'prestashop', 'woocommerce']);
+/** Systems whose name alone identifies a failure (unlike wms/tms, which every label or order touches). */
+const IDENTIFYING_SYSTEMS: ReadonlySet<string> = new Set([...SHOP_CONNECTORS, 'email', 'printer']);
+
+export function systemsIncompatible(a: string | null | undefined, b: string | null | undefined): boolean {
+  return !!a && !!b && a !== b && SHOP_CONNECTORS.has(a) && SHOP_CONNECTORS.has(b);
+}
+
+const sigsOf = (g: SignedTicket[]) => g.map((m) => m.signature).filter((x): x is Signature => !!x);
+const isOneOff = (s: Signature) => ONE_OFF_SYMPTOMS.has(s.symptom) || s.individual_cause_likely;
+
+/**
+ * The ticket continues a thread in the group: the same requester's follow-up, or the same order (see sharedRefs).
+ * Time windows do not apply here: an agent or a pass is looking at the whole window at once.
+ */
+function continues(t: SignedTicket, group: SignedTicket[]): boolean {
+  const refs = new Set((t.signature?.order_refs ?? []).map(normRef).filter((r) => r.length >= 4));
+  return group.some((m) => {
+    if (m === t) return false;
+    if (t.signature?.is_followup && sameRequester(t.ticket.requester, m.ticket.requester)) return true;
+    const same = sameOrg(t.ticket.requester, m.ticket.requester) || sameRequester(t.ticket.requester, m.ticket.requester);
+    return (m.signature?.order_refs ?? []).some((r) => {
+      const x = normRef(r);
+      return refs.has(x) && (!localRef(x) || same);
+    });
+  });
+}
+
+/**
+ * Code-level rules for putting `moving` and `target` in one pile, independent of the model: conflicts the fields
+ * show, and whether anything in the fields supports the join at all. Every line is a warning for the agent; a
+ * proposal with any warning is never applied without one.
+ */
+export function joinWarnings(moving: SignedTicket[], target: SignedTicket[], opts: { wholeCluster?: boolean } = {}): string[] {
+  const out: string[] = [];
+  const unread = moving.filter((m) => m.needs_look || !m.signature);
+  for (const m of unread) out.push(`${m.ticket.id} was not read (needs a look); an agent places it`);
+  const sa = sigsOf(moving);
+  const sb = sigsOf(target);
+  if (!sa.length || !sb.length) {
+    if (!unread.length) out.push('nothing in the requests’ fields ties them together; only the model says so');
+    return out;
+  }
+  const da = dominantFields(sa);
+  const db = dominantFields(sb);
+  out.push(...conflictWarnings(target, moving));
+  const symA = da.symptom as Signature['symptom'] | undefined;
+  const symB = db.symptom as Signature['symptom'] | undefined;
+  if (symA && symB && familiesDisjoint(symA, symB)) out.push(`symptom families disjoint (${symA} vs ${symB})`);
+  if (systemsIncompatible(da.system, db.system)) out.push(`systems differ (${da.system} vs ${db.system})`);
+  // One-offs: a whole cluster is a one-off when its dominant symptom is one, or every member is individual (the
+  // instant tier's rule); a moving ticket is one when its own signature says so. A continuation lifts the rule.
+  if (opts.wholeCluster) {
+    for (const [g, sigs, d] of [[moving, sa, symA], [target, sb, symB]] as const) {
+      const oneOff = (d && ONE_OFF_SYMPTOMS.has(d)) || sigs.every((x) => x.individual_cause_likely);
+      if (oneOff && !g.some((m) => continues(m, g === moving ? target : moving))) out.push(`${g.map((m) => m.ticket.id).slice(0, 3).join(', ')} look like a one-off (${d ?? 'individual cause'})`);
+    }
+  } else {
+    for (const m of moving) {
+      if (m.signature && isOneOff(m.signature) && !continues(m, target)) out.push(`${m.ticket.id} looks like a one-off (${m.signature.individual_cause_likely ? 'individual cause' : m.signature.symptom})`);
+    }
+    const tb = db.symptom as Signature['symptom'] | undefined;
+    if (tb && ONE_OFF_SYMPTOMS.has(tb) && !moving.some((m) => continues(m, target))) out.push(`the target is a one-off (${tb})`);
+  }
+  // Positive support: a shared error class, a shared carrier (unless the failure is carrier-agnostic), a shared
+  // identifying system, or a continuation (same requester's follow-up, same order).
+  const blind = carrierBlind(symA ?? 'other', symB);
+  const supported =
+    (!!da.error_signature && da.error_signature === db.error_signature) ||
+    (!blind && !!da.carrier && da.carrier === db.carrier) ||
+    (!!da.system && da.system === db.system && IDENTIFYING_SYSTEMS.has(da.system)) ||
+    moving.some((m) => continues(m, target)) ||
+    target.some((m) => continues(m, moving));
+  if (!supported) out.push('nothing in the requests’ fields ties them together; only the model says so');
+  return out;
+}
+
+/**
+ * Code-level support for taking `t` out of a pile whose other members are `rest`: a veto the instant tier would
+ * raise, an unread ticket, or a one-off. Without one, the split is the model's say-so and an agent decides.
+ */
+export function leaveWarnings(t: SignedTicket, rest: SignedTicket[], clusterId: string): string[] {
+  if (!rest.length || t.needs_look || !t.signature) return [];
+  const sr = sigsOf(rest);
+  if (!sr.length) return [];
+  const cont = continues(t, rest);
+  if (vetoes(t.signature, dominantFields(sr), cont).length) return [];
+  if (isOneOff(t.signature) && !cont) return [];
+  const d = dominantFields(sr);
+  if (systemsIncompatible(t.signature.system, d.system)) return [];
+  return [`nothing in the fields separates ${t.ticket.id} from ${clusterId}; only the model says so`];
+}
+
 export interface ApplyOptions {
   pass: number;
   /** Accept policy; eval accepts all. A declined proposal is still listed. */
   accept?: (p: Proposal, warnings: string[]) => boolean;
-  /** Ids the reconcile tier was shown. A proposal naming anything else is rejected. */
+  /**
+   * Ids the reconcile tier was shown. A proposal naming anything else is rejected, and so is one whose evidence is
+   * empty or cites a ticket outside this set. Not set for an agent's own change.
+   */
   shownTickets?: ReadonlySet<string>;
   shownClusters?: ReadonlySet<string>;
+}
+
+/** Clusters a proposal would delete (merged away, or emptied by its moves), in the state as it is now. */
+export function clustersRemoved(p: Proposal, state: EngineState): string[] {
+  if (p.op === 'merge') {
+    const cs = [...new Set(p.cluster_ids)].map((id) => state.clusters.find((c) => c.id === id)).filter((c): c is ClusterState => !!c);
+    if (cs.length < 2) return [];
+    cs.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+    return cs.slice(1).map((c) => c.id);
+  }
+  const leaving = new Set(p.ticket_ids);
+  return state.clusters.filter((c) => c.id !== p.to_cluster && c.members.length > 0 && c.members.every((m) => leaving.has(m.ticket.id))).map((c) => c.id);
+}
+
+/** Takes one ticket out of the state (a deleted or moved request). Returns the cluster it left, or null. */
+export function removeTicket(state: EngineState, id: string): string | null {
+  const c = state.clusters.find((x) => x.members.some((m) => m.ticket.id === id));
+  state.decisions.delete(id);
+  state.order = state.order.filter((x) => x !== id);
+  if (!c) return null;
+  c.members = c.members.filter((m) => m.ticket.id !== id);
+  if (c.members.length) c.lastActivity = Math.max(...c.members.map(timeOf));
+  else state.clusters = state.clusters.filter((x) => x !== c);
+  return c.id;
 }
 
 /**
  * Apply reconcile proposals to the instant tier, in order. Every proposal is listed in `state.proposals` with its
  * status; nothing changes silently. Merges keep each ticket's instant `why` and record the merge on the cluster.
- * Proposals that are invalid or touch a ticket already changed in this pass are rejected.
+ * Proposals that are invalid or touch a ticket already changed in this pass are rejected. Warnings carry every
+ * code-level rule a proposal breaks and say when nothing but the model supports it (see joinWarnings).
  */
 export function applyProposals(state: EngineState, proposals: Proposal[], opts: ApplyOptions): AppliedProposal[] {
   const out: AppliedProposal[] = [];
   const touched = new Set<string>();
+  /** Clusters this pass merged into or created: their shape is not the one the model saw. */
+  const reshaped = new Set<string>();
   const alias = new Map<string, string>(); // merged cluster id -> surviving id
   const byId = (id: string) => {
     let cur = id;
@@ -428,16 +586,18 @@ export function applyProposals(state: EngineState, proposals: Proposal[], opts: 
     d.clusterId = to;
     (d.reconciled ??= []).push({ pass: opts.pass, op: p.op, reason: p.reason, from, to });
   };
+  /** A cluster's activity is its newest member's time, recomputed after every change (members may have left). */
+  const relast = (c: ClusterState) => {
+    c.members.sort((a, b) => timeOf(a) - timeOf(b) || a.ticket.id.localeCompare(b.ticket.id));
+    if (c.members.length) c.lastActivity = Math.max(...c.members.map(timeOf));
+  };
   const detach = (tid: string): { t: SignedTicket; from: ClusterState } | undefined => {
     const from = clusterOfTicket(tid);
     const t = from?.members.find((m) => m.ticket.id === tid);
     if (!from || !t) return undefined;
     from.members = from.members.filter((m) => m !== t);
+    relast(from);
     return { t, from };
-  };
-  const relast = (c: ClusterState) => {
-    c.members.sort((a, b) => timeOf(a) - timeOf(b) || a.ticket.id.localeCompare(b.ticket.id));
-    c.lastActivity = Math.max(...c.members.map(timeOf), c.lastActivity);
   };
   const dropEmpty = () => {
     state.clusters = state.clusters.filter((c) => c.members.length > 0);
@@ -446,8 +606,18 @@ export function applyProposals(state: EngineState, proposals: Proposal[], opts: 
     const c: ClusterState = { id: `C${++state.seq}`, members, lastActivity: Math.max(...members.map(timeOf)), history: [] };
     relast(c);
     state.clusters.push(c);
+    reshaped.add(c.id);
     return c;
   };
+  /** Leaving warnings for tickets that would leave a pile with other members, against what stays. */
+  const leaving = (ids: string[], except?: ClusterState) =>
+    ids.flatMap((id) => {
+      const from = clusterOfTicket(id);
+      const t = ticketById(id);
+      if (!from || !t || from === except) return [];
+      const rest = from.members.filter((m) => !ids.includes(m.ticket.id));
+      return leaveWarnings(t, rest, from.id);
+    });
 
   for (const p of proposals) {
     const unseen = [
@@ -458,12 +628,19 @@ export function applyProposals(state: EngineState, proposals: Proposal[], opts: 
       decide(p, 'rejected', [], `names ids it was not shown: ${unseen.join(', ')}`);
       continue;
     }
+    if (opts.shownTickets) {
+      const badEvidence = p.evidence_ids.filter((id) => !opts.shownTickets!.has(id));
+      if (!p.evidence_ids.length || badEvidence.length) {
+        decide(p, 'rejected', [], badEvidence.length ? `cites evidence it was not shown: ${badEvidence.join(', ')}` : 'gives no evidence');
+        continue;
+      }
+    }
     const tickets = [...new Set(p.ticket_ids)];
     const evidence = p.evidence_ids.filter((id) => !!ticketById(id));
     if (p.op === 'merge') {
       const cs = [...new Set(p.cluster_ids.map((id) => byId(id)).filter((c): c is ClusterState => !!c))];
-      if (cs.length < 2) {
-        decide(p, 'rejected', [], 'merge needs two existing, distinct clusters');
+      if (cs.length < 2 || cs.length !== new Set(p.cluster_ids).size) {
+        decide(p, 'rejected', [], cs.length < 2 ? 'merge needs two existing, distinct clusters' : 'merge names a cluster that does not exist');
         continue;
       }
       if (cs.some((c) => c.members.some((m) => touched.has(m.ticket.id)))) {
@@ -472,7 +649,12 @@ export function applyProposals(state: EngineState, proposals: Proposal[], opts: 
       }
       cs.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
       const [keep, ...rest] = cs as [ClusterState, ...ClusterState[]];
-      const warnings = [...rest.flatMap((c) => conflictWarnings(keep.members, c.members)), ...reversals(rest.flatMap((c) => c.members.map((m) => m.ticket.id)))];
+      const warnings = [
+        ...new Set([
+          ...rest.flatMap((c) => joinWarnings(c.members, keep.members, { wholeCluster: true })),
+          ...reversals(rest.flatMap((c) => c.members.map((m) => m.ticket.id))),
+        ]),
+      ];
       if (opts.accept && !opts.accept(p, warnings)) {
         decide(p, 'declined', warnings);
         continue;
@@ -487,6 +669,9 @@ export function applyProposals(state: EngineState, proposals: Proposal[], opts: 
       }
       relast(keep);
       keep.history.push({ pass: opts.pass, op: 'merge', reason: p.reason, evidence, merged });
+      // Every member of every merged cluster is changed by this pass: a later proposal may not touch them again.
+      for (const m of keep.members) touched.add(m.ticket.id);
+      reshaped.add(keep.id);
       dropEmpty();
       decide(p, 'applied', warnings);
       continue;
@@ -509,12 +694,17 @@ export function applyProposals(state: EngineState, proposals: Proposal[], opts: 
         decide(p, 'rejected', [], `unknown target cluster ${p.to_cluster ?? '(none)'}`);
         continue;
       }
+      if (reshaped.has(to.id)) {
+        decide(p, 'rejected', [], 'conflict: the target cluster was merged or created in this pass');
+        continue;
+      }
       const moving = known.filter((id) => clusterOfTicket(id) !== to);
       if (!moving.length) {
         decide(p, 'rejected', [], 'tickets are already in the target cluster');
         continue;
       }
-      const warnings = [...conflictWarnings(to.members, members), ...reversals(known)];
+      const movingT = moving.map((id) => ticketById(id)!);
+      const warnings = [...new Set([...joinWarnings(movingT, to.members), ...leaving(moving, to), ...reversals(known)])];
       if (opts.accept && !opts.accept(p, warnings)) {
         decide(p, 'declined', warnings);
         continue;
@@ -541,7 +731,9 @@ export function applyProposals(state: EngineState, proposals: Proposal[], opts: 
       }
       // Splitting a ticket the instant tier tied in by the same order or the same requester undoes hard evidence.
       const tied = splitting.filter((id) => /same order ref|follow-up from same requester/.test(state.decisions.get(id)?.why ?? ''));
-      const splitWarnings = [...reversals(splitting), ...tied.map((id) => `${id} was joined on hard evidence: ${state.decisions.get(id)!.why}`)];
+      const splitWarnings = [
+        ...new Set([...reversals(splitting), ...tied.map((id) => `${id} was joined on hard evidence: ${state.decisions.get(id)!.why}`), ...leaving(splitting)]),
+      ];
       if (opts.accept && !opts.accept(p, splitWarnings)) {
         decide(p, 'declined', splitWarnings);
         continue;
@@ -569,7 +761,7 @@ export function applyProposals(state: EngineState, proposals: Proposal[], opts: 
       decide(p, 'rejected', [], 'these tickets already form a cluster');
       continue;
     }
-    const warnings = [...conflictWarnings(members.slice(0, 1), members.slice(1)), ...reversals(known)];
+    const warnings = [...new Set([...joinWarnings(members.slice(0, 1), members.slice(1)), ...leaving(known), ...reversals(known)])];
     if (opts.accept && !opts.accept(p, warnings)) {
       decide(p, 'declined', warnings);
       continue;

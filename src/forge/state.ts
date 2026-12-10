@@ -1,7 +1,13 @@
 // The core's EngineState, loaded from and saved to Forge SQL, and a lease lock so only one writer changes it.
-// Load is exact for everything the core reads: clusters keep their ids, order (by sequence) and member order;
-// decisions keep their `why` and reconcile history. Only clusters active in the last LOAD_WINDOW are loaded: older
-// ones cannot take a new ticket (the follow-up window is 7 days) nor appear in a reconcile window (7 days).
+//
+// Crash safety: every change to engine state (clusters, memberships, decisions, the id sequence) and everything that
+// must change with it (ingest numbers, proposal and pass audit, folds, cancelled deliveries) is committed as one
+// journal entry: its statements are written first, then one header row commits them, then they run. A crash after
+// the header leaves an open entry that the next lock holder replays before it reads anything, so a change is applied
+// whole or not at all, and an id the engine handed out is never handed out again.
+//
+// Load is exact for everything the core reads. Clusters active in the last LOAD_WINDOW are loaded (older ones cannot
+// take a new ticket nor appear in a reconcile window), plus any cluster an agent names explicitly.
 import { randomUUID } from 'node:crypto';
 import { newEngineState, type ClusterState, type Decision, type EngineState, type Signature, type SignedTicket } from '../core/index';
 import * as repo from './repo';
@@ -9,6 +15,8 @@ import * as repo from './repo';
 export const LOAD_WINDOW_MS = 8 * 86_400_000;
 /** Longer than the longest function timeout (900 s), so a live holder never loses the lock. */
 const LEASE_MS = 16 * 60_000;
+/** Journal payload parts stay well under Forge SQL's 1 MiB request limit. */
+const PART_CHARS = 200_000;
 
 export interface LoadedEngine {
   projectKey: string;
@@ -22,19 +30,37 @@ export interface LoadedEngine {
     decisions: Map<string, string>;
     seq: number;
   };
+  meta: repo.MetaRow;
 }
 
-export function signedFromRows(t: repo.TicketRow, s: repo.SignatureRow | undefined): SignedTicket {
+const parseIds = (s: string | null | undefined): string[] | undefined => {
+  if (!s) return undefined;
+  try {
+    const v = JSON.parse(s) as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export function signedFromRows(t: repo.TicketRow, s: Pick<repo.SignatureRow, 'sig' | 'needs_look'> | undefined): SignedTicket {
   const signature = s?.sig ? (JSON.parse(s.sig) as Signature) : null;
+  const orgIds = parseIds(t.requester_org_ids);
   return {
     ticket: {
       id: t.issue_key,
       created: t.created,
-      requester: { name: t.requester_name, email: t.requester_email, org: t.requester_org },
+      requester: {
+        name: t.requester_name,
+        email: t.requester_email,
+        org: t.requester_org,
+        ...(t.requester_account ? { id: t.requester_account } : {}),
+        ...(orgIds ? { orgIds } : {}),
+      },
       site: t.site,
       channel: t.channel,
       summary: t.summary,
-      description: t.description,
+      description: t.description ?? '',
     },
     signature,
     needs_look: !signature || Number(s?.needs_look ?? 1) === 1,
@@ -43,15 +69,27 @@ export function signedFromRows(t: repo.TicketRow, s: repo.SignatureRow | undefin
 
 const clusterKey = (c: ClusterState) => JSON.stringify([c.lastActivity, c.history]);
 
-export async function loadEngine(projectKey: string, nowMs: number): Promise<LoadedEngine> {
+/** A cluster's membership as one comparable string. */
+export const fingerprint = (memberIds: string[]) => [...memberIds].sort().join(',');
+
+/**
+ * Loads the engine state. Call under the lock (withEngineLock replays the journal first).
+ * `include` names clusters (and tickets, whose clusters come too) an agent acts on, loaded whatever their age.
+ */
+export async function loadEngine(projectKey: string, nowMs: number, include: { clusters?: string[]; tickets?: string[] } = {}): Promise<LoadedEngine> {
   await repo.ensureMeta(projectKey);
-  const meta = await repo.getMeta(projectKey);
-  const rows = await repo.clustersActiveSince(projectKey, nowMs - LOAD_WINDOW_MS);
+  const meta = (await repo.getMeta(projectKey))!;
+  const recent = await repo.clustersActiveSince(projectKey, nowMs - LOAD_WINDOW_MS);
+  const named = new Set(include.clusters ?? []);
+  if (include.tickets?.length) for (const m of await repo.membershipsByKeys(include.tickets)) if (m.project_key === projectKey) named.add(m.cluster_id);
+  const have = new Set(recent.map((r) => r.cluster_id));
+  const extra = await repo.clustersByIds(projectKey, [...named].filter((id) => !have.has(id)));
+  const rows = [...recent, ...extra].sort((a, b) => Number(a.seq_no) - Number(b.seq_no));
   const ids = rows.map((r) => r.cluster_id);
   const members = ids.length ? await repo.membershipsOfClusters(projectKey, ids) : [];
   const keys = members.map((m) => m.issue_key);
   const [tickets, sigs, decs] = keys.length
-    ? await Promise.all([repo.ticketsByKeys(keys), repo.signaturesByKeys(keys), repo.engineDecisions(keys)])
+    ? await Promise.all([repo.ticketsByKeys(keys, repo.DESC_ENGINE), repo.signaturesByKeys(keys), repo.engineDecisions(keys)])
     : [[], [], []];
   const tById = new Map(tickets.map((t) => [t.issue_key, t]));
   const sById = new Map(sigs.map((s) => [s.issue_key, s]));
@@ -59,7 +97,7 @@ export async function loadEngine(projectKey: string, nowMs: number): Promise<Loa
   for (const m of members) (byCluster.get(m.cluster_id) ?? byCluster.set(m.cluster_id, []).get(m.cluster_id)!).push(m);
 
   const state = newEngineState();
-  state.seq = Number(meta?.seq ?? 0);
+  state.seq = Number(meta.seq ?? 0);
   const before: LoadedEngine['before'] = { clusters: new Map(), memberships: new Map(), decisions: new Map(), seq: state.seq };
   for (const r of rows) {
     const ms = (byCluster.get(r.cluster_id) ?? []).sort((a, b) => a.position - b.position);
@@ -79,55 +117,86 @@ export async function loadEngine(projectKey: string, nowMs: number): Promise<Loa
     before.decisions.set(d.issue_key, d.payload);
   }
   state.order = [...state.decisions.keys()].sort((a, b) => (tById.get(a)?.created_ms ?? 0) - (tById.get(b)?.created_ms ?? 0));
-  return { projectKey, state, rows, before };
+  return { projectKey, state, rows, before, meta };
 }
 
-/** Writes what changed since load: clusters, memberships, engine decisions, the id sequence. */
-export async function saveEngine(e: LoadedEngine, nowMs: number): Promise<{ writes: number }> {
+/** The statements that write what changed since load. A request that left a pile has its unsent deliveries there cancelled. */
+export function engineStatements(e: LoadedEngine, nowMs: number): repo.Stmt[] {
   const { state, before, projectKey } = e;
-  let writes = 0;
+  const out: repo.Stmt[] = [];
   const live = new Set<string>();
+  const placed = new Set<string>();
   for (const c of state.clusters) {
     live.add(c.id);
     if (before.clusters.get(c.id) !== clusterKey(c)) {
-      await repo.upsertClusterEngine({ project_key: projectKey, cluster_id: c.id, seq_no: Number(c.id.slice(1)), last_activity: c.lastActivity, history: JSON.stringify(c.history) });
-      writes++;
+      out.push(repo.upsertClusterEngineStmt({ project_key: projectKey, cluster_id: c.id, seq_no: Number(c.id.slice(1)), last_activity: c.lastActivity, history: JSON.stringify(c.history) }));
     }
     for (const [i, m] of c.members.entries()) {
-      if (before.memberships.get(m.ticket.id) !== `${c.id}#${i}`) {
-        await repo.upsertMembership({ issue_key: m.ticket.id, project_key: projectKey, cluster_id: c.id, position: i });
-        writes++;
+      placed.add(m.ticket.id);
+      const was = before.memberships.get(m.ticket.id);
+      if (was !== `${c.id}#${i}`) {
+        out.push(repo.upsertMembershipStmt({ issue_key: m.ticket.id, project_key: projectKey, cluster_id: c.id, position: i }));
+        const from = was?.split('#')[0];
+        if (from && from !== c.id) out.push(...repo.leftPileStmts(m.ticket.id, from));
       }
     }
   }
-  for (const id of before.clusters.keys()) {
-    if (!live.has(id)) {
-      await repo.deleteCluster(projectKey, id);
-      writes++;
-    }
+  for (const [key, was] of before.memberships) {
+    if (placed.has(key)) continue;
+    out.push(repo.deleteMembershipStmt(key), ...repo.leftPileStmts(key, was.split('#')[0]!));
   }
+  for (const id of before.clusters.keys()) if (!live.has(id)) out.push(repo.deleteClusterStmt(projectKey, id));
   for (const [key, d] of state.decisions) {
     const json = JSON.stringify(d);
     if (before.decisions.get(key) !== json) {
-      await repo.upsertDecision({
-        id: repo.engineDecisionId(key),
-        project_key: projectKey,
-        kind: 'engine',
-        issue_key: key,
-        cluster_id: d.clusterId,
-        actor_id: null,
-        payload: json,
-        created_ms: nowMs,
-        undone_ms: null,
-      });
-      writes++;
+      out.push(
+        repo.upsertDecisionStmt({ id: repo.engineDecisionId(key), project_key: projectKey, kind: 'engine', issue_key: key, cluster_id: d.clusterId, actor_id: null, payload: json, created_ms: nowMs, undone_ms: null }),
+      );
     }
   }
-  if (state.seq !== before.seq) {
-    await repo.setMetaSeq(projectKey, state.seq);
-    writes++;
+  for (const key of before.decisions.keys()) if (!state.decisions.has(key)) out.push(repo.deleteDecisionStmt(repo.engineDecisionId(key)));
+  if (state.seq !== before.seq) out.push(repo.setMetaSeqStmt(projectKey, state.seq));
+  return out;
+}
+
+/** Test hook: runs between the journal commit and the statements (crash-after-step injection). */
+export const journalHooks: { afterOpen?: (projectKey: string, seq: number) => Promise<void> | void } = {};
+
+/**
+ * Commits one change: the engine's diff (when `e` is given) plus `extra`, all or nothing. Call under the lock.
+ * Returns the journal number, or 0 when there was nothing to write.
+ */
+export async function commit(projectKey: string, e: LoadedEngine | null, extra: repo.Stmt[], nowMs: number): Promise<number> {
+  const stmts = [...(e ? engineStatements(e, nowMs) : []), ...extra];
+  if (!stmts.length) return 0;
+  const meta = (await repo.getMeta(projectKey))!;
+  const n = Number(meta.journal_seq ?? 0) + 1;
+  stmts.push(repo.setJournalSeqStmt(projectKey, n));
+  const json = JSON.stringify(stmts);
+  const parts: string[] = [];
+  for (let i = 0; i < json.length; i += PART_CHARS) parts.push(json.slice(i, i + PART_CHARS));
+  for (const [i, p] of parts.entries()) await repo.putJournalPart(projectKey, n, i + 1, parts.length, p, nowMs);
+  await repo.openJournal(projectKey, n, parts.length, nowMs);
+  await journalHooks.afterOpen?.(projectKey, n);
+  for (const s of stmts) await repo.run(s);
+  await repo.closeJournal(projectKey, n);
+  return n;
+}
+
+/** Finishes every committed but unfinished change, oldest first. Idempotent. */
+export async function replayJournal(projectKey: string): Promise<number> {
+  const open = await repo.openJournals(projectKey);
+  for (const h of open) {
+    const stmts = JSON.parse((await repo.journalParts(projectKey, Number(h.seq), Number(h.parts))).join('')) as repo.Stmt[];
+    for (const s of stmts) await repo.run(s);
+    await repo.closeJournal(projectKey, Number(h.seq));
   }
-  return { writes };
+  return open.length;
+}
+
+/** Convenience: commit the engine's changes plus `extra`. */
+export async function saveEngine(e: LoadedEngine, nowMs: number, extra: repo.Stmt[] = []): Promise<number> {
+  return commit(e.projectKey, e, extra, nowMs);
 }
 
 export class EngineBusy extends Error {
@@ -137,8 +206,8 @@ export class EngineBusy extends Error {
 }
 
 /**
- * Runs `f` while holding the project's lease lock (wall clock). Waits up to `waitMs` for it.
- * A crashed holder blocks the project for at most the lease (16 minutes).
+ * Runs `f` while holding the project's lease lock (wall clock), after replaying any unfinished journal entry.
+ * Waits up to `waitMs` for it. A crashed holder blocks the project for at most the lease (16 minutes).
  */
 export async function withEngineLock<T>(projectKey: string, f: () => Promise<T>, opts: { waitMs?: number } = {}): Promise<T> {
   await repo.ensureMeta(projectKey);
@@ -149,6 +218,7 @@ export async function withEngineLock<T>(projectKey: string, f: () => Promise<T>,
     await new Promise((r) => setTimeout(r, 250));
   }
   try {
+    await replayJournal(projectKey);
     return await f();
   } finally {
     await repo.unlock(projectKey, owner);

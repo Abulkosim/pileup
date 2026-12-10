@@ -13,18 +13,26 @@ app:
 
 permissions:
   scopes:
-    # Product events avi:jira:created:issue and avi:jira:commented:issue; GET issue property pileup.seed
+    # Product events (created, commented, updated, deleted issue); permission checks as the calling user
+    # (mypermissions, POST permissions/check, GET issue); GET the app's own comments and their properties (a
+    # delivery's reference); GET issue property pileup.seed
     # (demo replay metadata); GET issue links and link types; JQL search to recover an incident whose create
     # response was lost (src/forge/jira.ts).
     - read:jira-work
-    # POST /rest/api/3/issueLink (request -> parent incident) and POST /rest/api/3/issue plus its createmeta
-    # lookup (the parent incident issue, created once per pile on its first update).
+    # POST /rest/api/3/issueLink (request -> parent incident), POST /rest/api/3/issue plus its createmeta
+    # lookup (the parent incident issue, created once per pile on its first update), and POST
+    # /rest/api/3/issue/{key}/comment (the public update, with its delivery reference as a comment property).
     - write:jira-work
-    # GET /rest/servicedeskapi/request/{key} (summary, description, reporter, created) and its public comments
-    # (to never post the same update twice).
+    # GET /rest/servicedeskapi/request/{key} (summary, description, reporter, created) and the reporter's JSM
+    # organizations (GET /rest/servicedeskapi/organization?accountId=).
     - read:servicedesk-request
-    # POST /rest/servicedeskapi/request/{key}/comment with public: true (the update each requester reads).
+    # POST /rest/servicedeskapi/request/{key}/comment with public: true, as the customer (their answer in the
+    # portal: "my orders are moving" or "still blocked").
     - write:servicedesk-request
+    # GET /rest/servicedeskapi/organization?accountId= only: a requester's JSM organizations are the
+    # organization evidence for grouping (an email domain is not an organization). Pileup changes no customer
+    # or organization.
+    - manage:servicedesk-customer
     # Not requested: read:jira-user. The requester's language comes from their own request text (signature lang),
     # not from the user profile, which privacy controls may hide anyway.
   content:
@@ -73,6 +81,9 @@ modules:
       events:
         - avi:jira:created:issue
         - avi:jira:commented:issue
+        # A deleted or moved request leaves Pileup (its stored copy, its pile, its unsent updates).
+        - avi:jira:deleted:issue
+        - avi:jira:updated:issue
       filter:
         ignoreSelf: true # the app's own comments, links and incident issue do not come back as events
     - key: pileup-lifecycle
@@ -93,6 +104,17 @@ modules:
     - key: pileup-sweep
       function: sweep
       interval: fiveMinute
+
+  # Indexes the token Pileup writes on the parent incident it creates, so a retry whose create response was lost
+  # finds that issue by JQL at any age (src/forge/jira.ts findIncidentByToken) instead of creating a second one.
+  jira:entityProperty:
+    - key: pileup-incident-index
+      entityType: issue
+      propertyKey: pileup.incident
+      values:
+        - path: token
+          type: string
+          searchAlias: pileupIncidentToken
 
   sql:
     - key: pileup-db

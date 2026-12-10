@@ -1,4 +1,4 @@
-import { CANONICAL_ERRORS, type DominantField, type Signature, type Symptom } from './types.js';
+import { CANONICAL_ERRORS, type DominantField, type Signature, type Symptom } from './types';
 
 export type Family = 'shipping' | 'intake' | 'tracking' | 'stock' | 'notify' | 'access';
 

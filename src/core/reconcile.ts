@@ -1,8 +1,8 @@
 // Reconcile tier: a periodic whole-window review of the instant tier's clusters by one LLM call.
 // The instant tier stays the source of truth between passes. A pass only proposes changes; `applyProposals`
 // applies the accepted ones and lists every proposal, so nothing changes silently.
-import { applyProposals, dominantFields, type EngineState } from './engine.js';
-import type { AppliedProposal, Llm, LlmUsage, Proposal, ProposalOp, SignedTicket, ToolDef } from './types.js';
+import { applyProposals, dominantFields, type EngineState } from './engine';
+import type { AppliedProposal, Llm, LlmUsage, Proposal, ProposalOp, SignedTicket, ToolDef } from './types';
 
 export const RECONCILE_MODEL = 'claude-sonnet-5-5';
 

@@ -1,0 +1,164 @@
+// Rovo action handlers (also served over rovo:mcp). They read stored state only. The one exception is propose-fold,
+// which records a pending proposal and changes nothing else: an agent accepts or declines it in Pileup.
+// Inputs can be invented by the model, so every id is checked against a pattern and against stored state.
+// The app reads SQL as itself, so each action first asks Jira, as the calling user, whether they may browse the
+// project: a Rovo user sees no request they could not open in Jira.
+import { now } from './clock';
+import { isMissingTable } from './db';
+import { userCanBrowse } from './jira';
+import * as repo from './repo';
+import { factsOf, isPile, loadSnapshot, pileDetail } from './view';
+import { drafts, toLang } from './words';
+import type { Lang } from './contract';
+
+interface ActionPayload {
+  projectKey?: string;
+  requestKey?: string;
+  pileId?: string;
+  context?: { jira?: { projectKey?: string; issueKey?: string } };
+}
+interface ActionContext {
+  principal?: { accountId?: string };
+}
+
+const KEY = /^[A-Z][A-Z0-9_]{0,30}-\d{1,9}$/;
+const PROJECT = /^[A-Z][A-Z0-9_]{0,30}$/;
+const CLUSTER = /^C\d{1,9}$/;
+
+function projectOf(p: ActionPayload): string | null {
+  const fromKey = (k?: string) => (k && KEY.test(k) ? k.replace(/-\d+$/, '') : undefined);
+  const k = (p.projectKey || p.context?.jira?.projectKey || fromKey(p.requestKey) || fromKey(p.context?.jira?.issueKey) || '').toUpperCase();
+  return PROJECT.test(k) ? k : null;
+}
+
+const NO_ACCESS = (p: string) => `You don't have access to ${p}, so I can't show its requests.`;
+const NOT_READY = 'Pileup is still setting up on this site. Try again in a few minutes.';
+
+/** Runs a handler and turns "storage not created yet" into a plain answer. */
+async function answer<T>(f: () => Promise<T>): Promise<T | string> {
+  try {
+    return await f();
+  } catch (e) {
+    if (isMissingTable(e)) return NOT_READY;
+    throw e;
+  }
+}
+
+export const listPiles = (payload: ActionPayload) => answer(() => listPilesImpl(payload));
+export const explainRequest = (payload: ActionPayload) => answer(() => explainRequestImpl(payload));
+export const draftUpdate = (payload: ActionPayload) => answer(() => draftUpdateImpl(payload));
+export const proposeFold = (payload: ActionPayload, context: ActionContext) => answer(() => proposeFoldImpl(payload, context));
+
+async function listPilesImpl(payload: ActionPayload) {
+  const projectKey = projectOf(payload);
+  if (!projectKey) return 'Tell me the service project key, for example SUP.';
+  if (!(await userCanBrowse(projectKey))) return NO_ACCESS(projectKey);
+  const s = await loadSnapshot(projectKey, now());
+  const piles = [...s.members.keys()]
+    .filter((id) => isPile(s, id))
+    .map((id) => pileDetail(s, id).view)
+    .sort((a, b) => b.blast.requests - a.blast.requests);
+  if (!piles.length) return `No piles in ${projectKey} right now: every request read so far stands alone.`;
+  return {
+    projectKey,
+    piles: piles.map((p) => ({
+      pileId: p.id,
+      headline: p.headline,
+      state: p.state,
+      requests: p.blast.requests,
+      requesters: p.blast.requesters,
+      clients: p.blast.clients,
+      sites: p.blast.sites,
+      first: p.first,
+      last: p.last,
+      why: p.why.map((w) => (w.kind === 'quote' ? `quoted "${w.label}"` : `${w.title}: ${w.label} in ${w.matches.length} of ${p.blast.requests}`)),
+    })),
+  };
+}
+
+async function explainRequestImpl(payload: ActionPayload) {
+  const key = payload.requestKey ?? payload.context?.jira?.issueKey;
+  if (!key || !KEY.test(key)) return 'Give me a request key like SUP-123.';
+  const m = await repo.membershipOf(key);
+  if (m && !(await userCanBrowse(m.project_key))) return NO_ACCESS(m.project_key);
+  if (!m) return `${key} has not been read by Pileup yet. Requests are read a few minutes after they arrive.`;
+  const s = await loadSnapshot(m.project_key, now());
+  const sig = s.sigs.get(key);
+  const [d] = await repo.engineDecisions([key]);
+  const decision = d ? (JSON.parse(d.payload) as { why: string | null; note?: string; reconciled?: { op: string; reason: string }[] }) : null;
+  const read = sig
+    ? { symptom: sig.symptom, carrier: sig.carrier, country: sig.carrier_country, system: sig.system, error: sig.error_signature, orders: sig.order_refs, gist: sig.gist_en }
+    : 'Pileup could not read this request; it is listed for a person to look at and is never grouped silently.';
+  if (!isPile(s, m.cluster_id)) {
+    return { requestKey: key, inPile: false, read, note: decision?.note ?? 'No other request shares its cause so far.' };
+  }
+  const p = pileDetail(s, m.cluster_id).view;
+  return {
+    requestKey: key,
+    inPile: true,
+    pileId: p.id,
+    headline: p.headline,
+    state: p.state,
+    pileSize: p.blast.requests,
+    read,
+    whyThisRequest: decision?.why ?? 'It opened the pile; the others joined it.',
+    laterChanges: decision?.reconciled?.map((r) => `${r.op}: ${r.reason}`) ?? [],
+    sharedFacts: p.why.map((w) => (w.kind === 'quote' ? `quoted "${w.label}"` : `${w.title}: ${w.label} in ${w.matches.length} of ${p.blast.requests}`)),
+  };
+}
+
+async function draftUpdateImpl(payload: ActionPayload) {
+  const projectKey = projectOf(payload);
+  const pileId = payload.pileId;
+  if (!projectKey || !pileId || !CLUSTER.test(pileId)) return 'Give me a pile id from list-piles, for example C12, and the project key.';
+  if (!(await userCanBrowse(projectKey))) return NO_ACCESS(projectKey);
+  const s = await loadSnapshot(projectKey, now());
+  if (!isPile(s, pileId)) return `There is no pile ${pileId} in ${projectKey}.`;
+  const d = pileDetail(s, pileId);
+  let byLang = d.view.untold;
+  if (!Object.keys(byLang).length) {
+    // Nobody is waiting for a first update (forming, or all told): draft for every requester's language.
+    byLang = {};
+    for (const k of s.members.get(pileId) ?? []) {
+      const l: Lang = toLang(s.sigs.get(k)?.lang);
+      byLang[l] = (byLang[l] ?? 0) + 1;
+    }
+  }
+  return {
+    pileId,
+    headline: d.view.headline,
+    posted: false,
+    note: 'Drafts only. Nothing was sent. An agent sends updates from the Pileup queue page.',
+    drafts: drafts(factsOf(s, pileId), byLang),
+  };
+}
+
+async function proposeFoldImpl(payload: ActionPayload, context: ActionContext) {
+  const key = payload.requestKey ?? payload.context?.jira?.issueKey;
+  const pileId = payload.pileId;
+  if (!key || !KEY.test(key) || !pileId || !CLUSTER.test(pileId)) return 'Give me a request key like SUP-123 and a pile id from list-piles.';
+  const m = await repo.membershipOf(key);
+  if (!m) return `${key} has not been read by Pileup yet.`;
+  if (!(await userCanBrowse(m.project_key))) return NO_ACCESS(m.project_key);
+  if (m.cluster_id === pileId) return `${key} is already in pile ${pileId}.`;
+  const s = await loadSnapshot(m.project_key, now());
+  if (!isPile(s, pileId)) return `There is no pile ${pileId} in ${m.project_key}.`;
+  const t = now();
+  const actor = context?.principal?.accountId ?? null;
+  const id = `${m.project_key}:rovo:${t}:${key}`;
+  await repo.insertProposal({
+    id,
+    project_key: m.project_key,
+    pass: 0,
+    source: 'rovo',
+    op: 'move',
+    payload: JSON.stringify({ op: 'move', cluster_ids: [], ticket_ids: [key], to_cluster: pileId, reason: `Proposed in Rovo${actor ? ` by ${actor}` : ''}`, evidence_ids: [key] }),
+    status: 'pending',
+    warnings: '[]',
+    detail: null,
+    created_ms: t,
+    decided_ms: null,
+    decided_by: null,
+  });
+  return { proposalId: id, recorded: true, applied: false, note: `Recorded. ${key} moves into ${pileId} only after an agent accepts the proposal in Pileup.` };
+}

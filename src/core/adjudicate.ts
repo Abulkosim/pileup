@@ -1,6 +1,6 @@
-import { SIGNATURE_MODEL } from './signature.js';
-import type { Adjudicator } from './engine.js';
-import type { Adjudication, ClusterCard, Llm, LlmUsage, SignedTicket, ToolDef } from './types.js';
+import { SIGNATURE_MODEL } from './signature';
+import type { Adjudicator } from './engine';
+import type { Adjudication, ClusterCard, Llm, LlmUsage, SignedTicket, ToolDef } from './types';
 
 export const ADJUDICATE_TOOL: ToolDef = {
   name: 'decide_same_cause',

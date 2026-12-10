@@ -5,9 +5,10 @@ import ButtonGroup from '@atlaskit/button/button-group';
 import Flag, { AutoDismissFlag, FlagGroup } from '@atlaskit/flag';
 import Heading from '@atlaskit/heading';
 import ClockIcon from '@atlaskit/icon/core/clock';
+import ErrorIcon from '@atlaskit/icon/core/status-error';
 import StatusSuccessIcon from '@atlaskit/icon/core/status-success';
 import Lozenge from '@atlaskit/lozenge';
-import { Box, Inline, Text, media, xcss } from '@atlaskit/primitives';
+import { Box, Inline, Pressable, Text, media, xcss } from '@atlaskit/primitives';
 import { token } from '@atlaskit/tokens';
 import Tooltip from '@atlaskit/tooltip';
 import VisuallyHidden from '@atlaskit/visually-hidden';
@@ -19,9 +20,12 @@ import { PileDetail } from './components/PileDetail';
 import { UnreadBanner } from './components/UnreadBanner';
 import { draftKey } from './components/UpdatePanel';
 import { openRequest } from './lib/openRequest';
+import type { PendingProposalView, QueueSource } from './data/source';
+import { sendActive, type SendStatus } from './data/send';
 import type { Lang, PileView, QueueView } from './data/types';
 import { langCounts, makeFormat, plural, sumCounts } from './lib/format';
 import { INK } from './lib/tone';
+import { useWide } from './lib/useWide';
 
 const pageStyles = xcss({
 	paddingInline: 'space.300',
@@ -31,6 +35,16 @@ const pageStyles = xcss({
 	maxWidth: '1600px',
 });
 const titleRow = xcss({ display: 'flex', alignItems: 'baseline', gap: 'space.200', minHeight: '32px' });
+const reviewLink = xcss({
+	font: 'font.body',
+	fontWeight: 'font.weight.medium',
+	color: 'color.link',
+	backgroundColor: 'color.background.neutral.subtle',
+	padding: 'space.0',
+	whiteSpace: 'nowrap',
+	':hover': { textDecoration: 'underline', color: 'color.link.pressed' },
+});
+const nowrap = xcss({ whiteSpace: 'nowrap' });
 const keysStyles = xcss({ marginInlineStart: 'auto', flexShrink: 0, alignSelf: 'center' });
 const stripHead = xcss({ display: 'flex', alignItems: 'center', gap: 'space.150', minHeight: '32px', marginBlockEnd: 'space.050' });
 const legendStyles = xcss({
@@ -57,6 +71,7 @@ type FlagItem = {
 	id: number;
 	title: string;
 	description?: string;
+	tone?: 'success' | 'error';
 	undo?: () => void;
 	/** Extra actions; a flag with actions of its own stays until acted on or dismissed. */
 	actions?: { content: string; onClick: () => void }[];
@@ -67,26 +82,59 @@ const SEND_DELAY_MS = 10_000;
 
 export interface QueuePageProps {
 	queue: QueueView;
-	/** Requests the reader failed on (error state). Listed, not grouped. */
+	source: QueueSource;
+	/** Fetch the queue again (after a server action in Jira). The page re-renders from the new view. */
+	reload?: () => Promise<void>;
+	/** Requests the reader failed on. Listed, not grouped. */
 	unread?: QueueView['unreadDemo'];
 }
 
-export function QueuePage({ queue, unread = [] }: QueuePageProps) {
+export function QueuePage({ queue, source, reload, unread = [] }: QueuePageProps) {
 	const fmt = useMemo(() => makeFormat(queue.timeZone), [queue.timeZone]);
 	const [piles, setPiles] = useState<PileView[]>(queue.piles);
 	const [oneOffAts, setOneOffAts] = useState<string[]>(() => queue.oneOffs.map((o) => o.at));
 	const [selectedId, setSelectedId] = useState<string | null>(queue.selectedPileId ?? queue.piles[0]?.id ?? null);
+	// A new view from the server replaces the page's copy; the selection stays if the pile still exists.
+	useEffect(() => {
+		setPiles(queue.piles);
+		setOneOffAts(queue.oneOffs.map((o) => o.at));
+		setSelectedId((id) => (id && queue.piles.some((p) => p.id === id) ? id : (queue.selectedPileId ?? queue.piles[0]?.id ?? null)));
+	}, [queue]);
 	const [win, setWin] = useState<WindowId>('7d');
 	const [expanded, setExpanded] = useState(false);
 	const [flags, setFlags] = useState<FlagItem[]>([]);
 	const flagId = useRef(0);
+	const [proposals, setProposals] = useState<PendingProposalView[]>([]);
+	const loadProposals = useCallback(() => {
+		source
+			.listProposals()
+			.then(setProposals)
+			.catch(() => setProposals([]));
+	}, [source]);
+	useEffect(loadProposals, [loadProposals, queue]);
+	// Decisions the server can undo, by pile (fold) so the Unfold button knows what to undo.
+	const [foldDecisions, setFoldDecisions] = useState<Record<string, string>>({});
 
 	const selected = piles.find((p) => p.id === selectedId) ?? null;
+	// Short labels for proposals that name requests or piles outside the selected one.
+	const nameOf = useCallback(
+		(id: string) => {
+			const s = queue.oneOffs.find((o) => o.id === id)?.summary ?? piles.flatMap((p) => p.members).find((m) => m.id === id)?.summary;
+			return s ? `${id} “${s}”` : id;
+		},
+		[queue.oneOffs, piles],
+	);
+	const pileNameOf = useCallback((id: string) => piles.find((p) => p.id === id)?.headline ?? id, [piles]);
 	const { clamped } = windowBounds(queue, win, fmt);
 
 	const flag = useCallback((f: Omit<FlagItem, 'id'>) => setFlags((fs) => [{ ...f, id: ++flagId.current }, ...fs]), []);
 	const dismiss = useCallback((id: number) => setFlags((fs) => fs.filter((f) => f.id !== id)), []);
+	const failed = useCallback((what: string, error: string) => flag({ tone: 'error', title: `Couldn’t ${what}`, description: error }), [flag]);
+	const refresh = useCallback(async () => {
+		if (source.kind === 'forge' && reload) await reload();
+	}, [source.kind, reload]);
 	const [keysOn, setKeysOn] = useState(true);
+	const wide = useWide();
 	// Drafts live here, keyed by pile and update number, so switching piles never loses typing.
 	const [drafts, setDrafts] = useState<Record<string, Partial<Record<Lang, string>>>>({});
 	const saveDraft = useCallback((key: string, bodies: Partial<Record<Lang, string>>) => setDrafts((d) => ({ ...d, [key]: bodies })), []);
@@ -94,16 +142,18 @@ export function QueuePage({ queue, unread = [] }: QueuePageProps) {
 	const [pending, setPending] = useState<{ pileId: string; timer: number } | null>(null);
 	useEffect(() => () => pending ? window.clearTimeout(pending.timer) : undefined, [pending]);
 	const update = useCallback((id: string, fn: (p: PileView) => PileView) => setPiles((ps) => ps.map((p) => (p.id === id ? fn(p) : p))), []);
+	const restore = useCallback((p: PileView) => update(p.id, () => p), [update]);
 
 	const select = useCallback((id: string) => {
 		setSelectedId(id);
 		setExpanded(false);
 	}, []);
 
+	// Every action changes the page at once, then asks the server. A refusal puts the page back and says why.
 	const fold = useCallback(() => {
 		if (!selected || selected.state !== 'forming') return;
-		const id = selected.id;
-		update(id, (p) => ({
+		const before = selected;
+		update(before.id, (p) => ({
 			...p,
 			state: 'incident',
 			foldedAt: queue.now,
@@ -111,33 +161,106 @@ export function QueuePage({ queue, unread = [] }: QueuePageProps) {
 			waiting: p.members.length,
 			untold: countLangs(p.members),
 		}));
-		flag({ title: `Folded into one incident`, description: `${plural(selected.blast.requests, 'request')} now share one incident.`, undo: () => update(id, () => selected) });
-	}, [selected, update, flag, queue.now]);
+		void source.fold(before.id).then(async (r) => {
+			if (!r.ok) return restore(before), failed('fold this pile', r.error);
+			setFoldDecisions((d) => ({ ...d, [before.id]: r.decisionId }));
+			flag({
+				title: 'Folded into one incident',
+				description: `${plural(before.blast.requests, 'request')} now share one incident.`,
+				undo: () => void undoFold(before, r.decisionId),
+			});
+			await refresh();
+		});
+	}, [selected, update, flag, failed, restore, refresh, source, queue.now]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	const undoFold = useCallback(
+		async (before: PileView, decisionId: string) => {
+			const folded = piles.find((p) => p.id === before.id);
+			restore(before);
+			const r = await source.undo(decisionId);
+			if (!r.ok) {
+				if (folded) restore(folded);
+				return failed('unfold', r.error);
+			}
+			setFoldDecisions((d) => {
+				const { [before.id]: _, ...rest } = d;
+				return rest;
+			});
+			await refresh();
+		},
+		[piles, restore, source, failed, refresh],
+	);
 
 	const unfold = useCallback(() => {
 		if (!selected || selected.state !== 'incident') return;
-		const before = selected;
-		update(selected.id, (p) => ({ ...p, state: 'forming', foldedAt: null, members: p.members.map((m) => ({ ...m, state: 'proposed' })), waiting: 0 }));
-		flag({ title: 'Unfolded', description: 'The requests are a proposed pile again. Nobody was told anything.', undo: () => update(before.id, () => before) });
-	}, [selected, update, flag]);
+		const decisionId = foldDecisions[selected.id];
+		if (!decisionId) return;
+		const unfolded: PileView = {
+			...selected,
+			state: 'forming',
+			foldedAt: null,
+			members: selected.members.map((m) => ({ ...m, state: 'proposed' })),
+			waiting: 0,
+			untold: {},
+		};
+		void undoFold(unfolded, decisionId).then(() => flag({ title: 'Unfolded', description: 'The requests are a proposed pile again. Nobody was told anything.' }));
+	}, [selected, foldDecisions, undoFold, flag]);
 
+	// Background sends, by pile: the server posts each requester's comment and reports progress.
+	const [sends, setSends] = useState<Record<string, { n: number; sendId: string; requesters: number; status: SendStatus }>>({});
 	const commitSend = useCallback(
-		(pileId: string, by: Partial<Record<Lang, number>>, n: number) => {
+		async (pileId: string, by: Partial<Record<Lang, number>>, n: number, num: number, bodies: Partial<Record<Lang, string>>) => {
+			const before = piles.find((p) => p.id === pileId);
 			update(pileId, (p) => ({
 				...p,
 				state: p.state === 'incident' ? 'update_sent' : p.state,
-				updates: [...p.updates, { n: p.updates.length + 1, sentAt: queue.now, requesters: n, byLang: by }],
+				// The preview runs on the demo's clock; Jira on the real one (the reload brings the server's time).
+				updates: [...p.updates, { n: num, sentAt: source.kind === 'fixture' ? queue.now : new Date().toISOString(), requesters: n, byLang: by }],
 				members: p.members.map((m) => ({ ...m, told: true })),
 				untold: {},
 			}));
-			flag({ title: `Update sent to ${plural(n, 'requester')}`, description: `Each in their own language: ${langCounts(by)}.` });
+			const r = await source.sendUpdate(pileId, num, bodies);
+			if (!r.ok) {
+				if (before) restore(before);
+				return failed('send the update', `${r.error} Nothing was posted.`);
+			}
+			setSends((s) => ({ ...s, [pileId]: { n: num, sendId: r.sendId, requesters: n, status: { state: 'queued', total: n, posted: 0, failed: 0 } } }));
 		},
-		[update, flag, queue.now],
+		[piles, update, restore, source, failed, queue.now],
 	);
+
+	// Follow active sends every 2 s until they finish; then say how it went and reload the view.
+	const activeSends = Object.entries(sends).filter(([, v]) => sendActive(v.status));
+	const activeKey = activeSends.map(([k, v]) => `${k}:${v.sendId}`).join(',');
+	useEffect(() => {
+		if (!activeKey) return;
+		let live = true;
+		const tick = async () => {
+			for (const [pileId, v] of Object.entries(sends)) {
+				if (!sendActive(v.status)) continue;
+				const st = await source.getSendStatus(v.sendId);
+				if (!live) return;
+				setSends((s) => ({ ...s, [pileId]: { ...v, status: st } }));
+				if (st.state === 'done') {
+					flag({ title: `Update ${v.n} sent to ${plural(st.posted || v.requesters, 'requester')}`, description: 'Each in their own language, as a public comment on their request.' });
+					void refresh();
+				} else if (st.state === 'failed') {
+					failed(`send update ${v.n} to everyone`, `${st.posted} of ${st.total} posted, ${st.failed} failed. ${st.error ? `${st.error} ` : ''}Requesters it missed show as not told.`);
+					void refresh();
+				}
+			}
+		};
+		const t = window.setInterval(() => void tick(), 2000);
+		void tick();
+		return () => {
+			live = false;
+			window.clearInterval(t);
+		};
+	}, [activeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	/** Sending waits out an undo window first: a message to customers can't be taken back. */
 	const send = useCallback(
-		(_bodies: Partial<Record<Lang, string>>) => {
+		(bodies: Partial<Record<Lang, string>>) => {
 			if (!selected || pending) return;
 			const pileId = selected.id;
 			const by = selected.untold;
@@ -151,7 +274,7 @@ export function QueuePage({ queue, unread = [] }: QueuePageProps) {
 			};
 			const go = () => {
 				stop();
-				commitSend(pileId, by, n);
+				void commitSend(pileId, by, n, num, bodies);
 			};
 			const timer = window.setTimeout(go, SEND_DELAY_MS);
 			setPending({ pileId, timer });
@@ -186,26 +309,31 @@ export function QueuePage({ queue, unread = [] }: QueuePageProps) {
 	}, [selected, update]);
 
 	const clear = useCallback(() => {
-		if (!selected || selected.waiting > 0) return;
+		if (!selected || selected.waiting > 0 || !source.canClear) return;
 		const before = selected;
 		update(selected.id, (p) => ({ ...p, state: 'cleared' }));
 		flag({
 			title: 'Pile cleared',
 			description: `${plural(selected.blast.requests, 'request')} closed. Every order is moving.`,
-			undo: () => update(before.id, () => before),
+			undo: () => restore(before),
 		});
-	}, [selected, update, flag]);
+	}, [selected, update, flag, restore, source.canClear]);
 
 	const toggleVerified = useCallback(
 		(memberId: string) => {
 			if (!selected) return;
-			update(selected.id, (p) => {
-				const members = p.members.map((m) => (m.id === memberId ? { ...m, state: m.state === 'verified' ? ('waiting' as const) : ('verified' as const) } : m));
-				const verified = members.filter((m) => m.state === 'verified').length;
-				return { ...p, members, verified, waiting: members.length - verified };
+			const before = selected;
+			const verified = before.members.find((m) => m.id === memberId)?.state !== 'verified';
+			update(before.id, (p) => {
+				const members = p.members.map((m) => (m.id === memberId ? { ...m, state: verified ? ('verified' as const) : ('waiting' as const) } : m));
+				const v = members.filter((m) => m.state === 'verified').length;
+				return { ...p, members, verified: v, waiting: members.length - v };
+			});
+			void source.markVerified(before.id, memberId, verified).then((r) => {
+				if (!r.ok) restore(before), failed(`mark ${memberId}`, r.error);
 			});
 		},
-		[selected, update],
+		[selected, update, restore, source, failed],
 	);
 
 	const pullOut = useCallback(
@@ -214,21 +342,54 @@ export function QueuePage({ queue, unread = [] }: QueuePageProps) {
 			const before = selected;
 			const m = before.members.find((x) => x.id === memberId);
 			if (!m) return;
+			const putBack = () => {
+				restore(before);
+				setOneOffAts((a) => {
+					const i = a.lastIndexOf(m.at);
+					return i < 0 ? a : [...a.slice(0, i), ...a.slice(i + 1)];
+				});
+			};
 			update(before.id, (p) => withoutMember(p, memberId));
 			setOneOffAts((a) => [...a, m.at]);
-			flag({
-				title: `${m.id} pulled out of the pile`,
-				description: 'It is a one-off now and stays out of this pile.',
-				undo: () => {
-					update(before.id, () => before);
-					setOneOffAts((a) => {
-						const i = a.lastIndexOf(m.at);
-						return i < 0 ? a : [...a.slice(0, i), ...a.slice(i + 1)];
-					});
-				},
+			void source.pullOut(before.id, memberId).then(async (r) => {
+				if (!r.ok) return putBack(), failed(`pull ${m.id} out`, r.error);
+				flag({
+					title: `${m.id} pulled out of the pile`,
+					description: 'It is a one-off now and stays out of this pile.',
+					undo: () => {
+						putBack();
+						void source.undo(r.decisionId).then(async (u) => {
+							if (!u.ok) return failed(`put ${m.id} back`, u.error);
+							await refresh();
+						});
+					},
+				});
+				await refresh();
 			});
 		},
-		[selected, update, flag],
+		[selected, update, restore, source, failed, flag, refresh],
+	);
+
+	const decide = useCallback(
+		async (p: PendingProposalView, accept: boolean) => {
+			setProposals((ps) => ps.filter((x) => x.id !== p.id));
+			const r = accept ? await source.acceptProposal(p.id) : await source.declineProposal(p.id);
+			if (!r.ok) {
+				loadProposals();
+				return failed(accept ? 'apply the proposal' : 'decline the proposal', r.error);
+			}
+			const who = p.ticketIds.join(', ');
+			flag(
+				accept
+					? {
+							title: 'Proposal accepted',
+							description: source.kind === 'forge' ? `${who} moved. The piles are up to date.` : `In Jira, Pileup applies it and refreshes the piles. ${who} would move.`,
+						}
+					: { title: 'Proposal declined', description: `${who} stays where it is.` },
+			);
+			await refresh();
+		},
+		[source, failed, flag, refresh, loadProposals],
 	);
 
 	// Keyboard: j/k between piles, f to fold, x to pull the focused request out.
@@ -276,9 +437,20 @@ export function QueuePage({ queue, unread = [] }: QueuePageProps) {
 				<Heading size="large" as="h1">
 					Pileup
 				</Heading>
-				<Text color="color.text.subtle">
-					{plural(queue.readCount, 'request')} read since {fmt.dayTime(queue.readSince)} · {plural(piles.length, 'pile')} · {plural(oneOffAts.length, 'one-off')}
+				<Text color="color.text.subtle" as="span">
+					<Box as="span" xcss={nowrap}>{plural(queue.readCount, 'request')} since {fmt.day(queue.readSince)} · {plural(piles.length, 'pile')} · {plural(oneOffAts.length, 'one-off')}</Box>
 				</Text>
+				{proposals.length > 0 && (
+					<Pressable
+						xcss={reviewLink}
+						onClick={() => {
+							const target = piles.find((p) => touches(proposals[0], p));
+							if (target) select(target.id);
+						}}
+					>
+						{plural(proposals.length, 'proposal')} to review
+					</Pressable>
+				)}
 				{queue.source.kind === 'labels' && (
 					<Tooltip content={queue.source.note}>
 						{(tp) => (
@@ -291,24 +463,30 @@ export function QueuePage({ queue, unread = [] }: QueuePageProps) {
 				<Box xcss={keysStyles}>
 					<Inline space="space.075" alignBlock="center">
 						{keysOn && (
-							<Inline space="space.075" alignBlock="center" aria-label="Keyboard shortcuts">
+							<Inline space="space.075" alignBlock="center" aria-label="Keyboard shortcuts: j and k move, f folds, x pulls out">
 								<Kbd>j</Kbd>
 								<Kbd>k</Kbd>
-								<Text size="small" color="color.text.subtlest">
-									move
-								</Text>
+								{wide && (
+									<Text size="small" color="color.text.subtlest">
+										move
+									</Text>
+								)}
 								<Box paddingInlineStart="space.100">
 									<Kbd>f</Kbd>
 								</Box>
-								<Text size="small" color="color.text.subtlest">
-									fold
-								</Text>
+								{wide && (
+									<Text size="small" color="color.text.subtlest">
+										fold
+									</Text>
+								)}
 								<Box paddingInlineStart="space.100">
 									<Kbd>x</Kbd>
 								</Box>
-								<Text size="small" color="color.text.subtlest">
-									pull out
-								</Text>
+								{wide && (
+									<Text size="small" color="color.text.subtlest">
+										pull out
+									</Text>
+								)}
 							</Inline>
 						)}
 						<Button
@@ -405,11 +583,18 @@ export function QueuePage({ queue, unread = [] }: QueuePageProps) {
 						onUnfold={unfold}
 						onSend={send}
 						sending={pending?.pileId === selected.id}
+						progress={sends[selected.id] ? { n: sends[selected.id].n, ...sends[selected.id].status } : undefined}
 						onStartVerifying={startVerifying}
 						onClear={clear}
 						onToggleVerified={toggleVerified}
 						onPullOut={pullOut}
 						onOpen={open}
+						proposals={proposals.filter((x) => touches(x, selected))}
+						onDecide={decide}
+						name={nameOf}
+						pileName={pileNameOf}
+						canUnfold={!!foldDecisions[selected.id]}
+						canClear={source.canClear}
 						draft={drafts[draftKey(selected)]}
 						onDraft={saveDraft}
 					/>
@@ -434,7 +619,8 @@ export function QueuePage({ queue, unread = [] }: QueuePageProps) {
 							: []),
 						...(f.actions ?? []),
 					];
-					const icon = <StatusSuccessIcon label="" color={token('color.icon.success')} />;
+					const icon =
+						f.tone === 'error' ? <ErrorIcon label="" color={token('color.icon.danger')} /> : <StatusSuccessIcon label="" color={token('color.icon.success')} />;
 					return f.actions || f.undo ? (
 						<Flag key={f.id} id={f.id} title={f.title} description={f.description} icon={f.actions ? <ClockIcon label="" color={token('color.icon.subtle')} /> : icon} actions={actions} />
 					) : (
@@ -483,4 +669,9 @@ function Legend({ swatch, text }: { swatch: React.ReactNode; text: string }) {
 			</Text>
 		</Box>
 	);
+}
+
+/** A proposal belongs on every pile it would change: its target, its source piles, or a pile holding its requests. */
+function touches(p: PendingProposalView, pile: PileView): boolean {
+	return p.toCluster === pile.id || p.clusterIds.includes(pile.id) || p.ticketIds.some((t) => pile.members.some((m) => m.id === t));
 }

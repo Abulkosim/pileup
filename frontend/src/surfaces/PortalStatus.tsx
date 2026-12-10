@@ -7,7 +7,10 @@ import SectionMessage from '@atlaskit/section-message';
 import Skeleton from '@atlaskit/skeleton';
 import { token } from '@atlaskit/tokens';
 
-import type { RequestStatus } from '../data/source';
+import TextArea from '@atlaskit/textarea';
+
+import { DeniedError } from '../data/denied';
+import type { PortalAnswer, PortalSource, RequestStatus } from '../data/source';
 
 type Lang = 'en' | 'fr' | 'es';
 
@@ -26,10 +29,11 @@ const COPY: Record<Lang, {
 	blocked: string;
 	thanksMoving: string;
 	thanksBlocked: string;
-	postMoving: string;
-	postBlocked: string;
 	failed: string;
 	loadFailed: string;
+	note: string;
+	deniedTitle: string;
+	denied: string;
 }> = {
 	en: {
 		knownTitle: 'Your request is part of a known problem',
@@ -43,10 +47,11 @@ const COPY: Record<Lang, {
 		blocked: 'Still blocked',
 		thanksMoving: 'Thank you, the team knows. They check your orders before closing your request.',
 		thanksBlocked: 'Thank you, the team knows your orders are still blocked. Your request stays open.',
-		postMoving: 'My orders are moving again.',
-		postBlocked: 'My orders are still blocked.',
 		failed: 'That didn’t reach the team. Please write it as a reply to your request.',
 		loadFailed: 'We couldn’t load the status of your request. Replies from the team still appear in this request.',
+		note: 'Anything to add, such as an order number? (optional)',
+		deniedTitle: 'This status is for the person who raised the request',
+		denied: 'Sign in as the customer who raised this request to see it. Replies from the team appear in the request itself.',
 	},
 	fr: {
 		knownTitle: 'Votre demande fait partie d’un problème connu',
@@ -60,10 +65,11 @@ const COPY: Record<Lang, {
 		blocked: 'Toujours bloqué',
 		thanksMoving: 'Merci, l’équipe est prévenue. Elle vérifie vos commandes avant de fermer la demande.',
 		thanksBlocked: 'Merci, l’équipe sait que vos commandes sont toujours bloquées. Votre demande reste ouverte.',
-		postMoving: 'Mes commandes partent de nouveau.',
-		postBlocked: 'Mes commandes sont toujours bloquées.',
 		failed: 'Le message n’est pas parti. Merci de répondre directement dans votre demande.',
 		loadFailed: 'Nous n’avons pas pu charger l’état de votre demande. Les réponses de l’équipe arrivent toujours dans cette demande.',
+		note: 'Quelque chose à ajouter, par exemple un numéro de commande ? (facultatif)',
+		deniedTitle: 'Cet état est réservé à la personne qui a fait la demande',
+		denied: 'Connectez-vous avec le compte qui a fait cette demande pour le voir. Les réponses de l’équipe arrivent dans la demande elle-même.',
 	},
 	es: {
 		knownTitle: 'Su solicitud forma parte de un problema conocido',
@@ -77,10 +83,11 @@ const COPY: Record<Lang, {
 		blocked: 'Siguen bloqueados',
 		thanksMoving: 'Gracias, el equipo está avisado. Revisará sus pedidos antes de cerrar la solicitud.',
 		thanksBlocked: 'Gracias, el equipo sabe que sus pedidos siguen bloqueados. Su solicitud sigue abierta.',
-		postMoving: 'Mis pedidos vuelven a salir.',
-		postBlocked: 'Mis pedidos siguen bloqueados.',
 		failed: 'El mensaje no llegó al equipo. Escríbalo como respuesta en su solicitud.',
 		loadFailed: 'No pudimos cargar el estado de su solicitud. Las respuestas del equipo siguen llegando en esta solicitud.',
+		note: '¿Algo que añadir, como un número de pedido? (opcional)',
+		deniedTitle: 'Este estado es solo para quien hizo la solicitud',
+		denied: 'Inicie sesión con la cuenta que hizo esta solicitud para verlo. Las respuestas del equipo llegan en la propia solicitud.',
 	},
 };
 
@@ -93,42 +100,50 @@ const wrap = xcss({ padding: 'space.300', maxWidth: '600px', textWrap: 'pretty' 
 
 /**
  * Customer portal action (pileup-portal-status), about 600 px wide. Shows only what the customer was already
- * told (getRequestStatus) and lets them say whether their orders move.
+ * told (getRequestStatus) and records their answer with answerRequestStatus on the portal resolver.
  */
-export function PortalStatus({
-	loadStatus,
-	answer,
-	locale,
-}: {
-	loadStatus: () => Promise<RequestStatus>;
-	answer: (body: string) => Promise<boolean>;
-	locale?: string;
-}) {
+export function PortalStatus({ portal, locale }: { portal: PortalSource; locale?: string }) {
 	const lang = portalLang(locale);
 	const t = COPY[lang];
 	const [status, setStatus] = useState<RequestStatus | null>(null);
-	const [loadError, setLoadError] = useState(false);
-	const [sent, setSent] = useState<'moving' | 'blocked' | null>(null);
-	const [busy, setBusy] = useState<'moving' | 'blocked' | null>(null);
+	const [loadError, setLoadError] = useState<'denied' | 'failed' | null>(null);
+	const [sent, setSent] = useState<PortalAnswer | null>(null);
+	const [busy, setBusy] = useState<PortalAnswer | null>(null);
 	const [failed, setFailed] = useState(false);
+	const [note, setNote] = useState('');
 	useEffect(() => {
-		loadStatus()
+		portal
+			.status()
 			.then(setStatus)
-			.catch(() => setLoadError(true));
-	}, [loadStatus]);
+			.catch((e) => setLoadError(e instanceof DeniedError ? 'denied' : 'failed'));
+	}, [portal]);
 
 	const day = (iso: string) =>
 		new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
-	const say = async (which: 'moving' | 'blocked') => {
+	const say = async (which: PortalAnswer) => {
 		setBusy(which);
 		setFailed(false);
-		const ok = await answer(which === 'moving' ? t.postMoving : t.postBlocked).catch(() => false);
+		const r = await portal.answer(which, note).catch(() => ({ ok: false as const, error: '' }));
 		setBusy(null);
-		if (ok) setSent(which);
+		if (r.ok) setSent(which);
 		else setFailed(true);
 	};
 
+	if (loadError === 'denied') {
+		return (
+			<Box xcss={wrap} lang={lang} data-state="denied">
+				<Stack space="space.150">
+					<Heading size="medium" as="h1">
+						{t.deniedTitle}
+					</Heading>
+					<Text as="p" size="large">
+						{t.denied}
+					</Text>
+				</Stack>
+			</Box>
+		);
+	}
 	if (loadError) {
 		return (
 			<Box xcss={wrap} lang={lang}>
@@ -171,6 +186,7 @@ export function PortalStatus({
 							<Heading size="xsmall" as="h2">
 								{t.ask}
 							</Heading>
+							<TextArea aria-label={t.note} placeholder={t.note} value={note} onChange={(e) => setNote(e.currentTarget.value)} minimumRows={2} maxHeight="20vh" resize="vertical" isDisabled={!!busy} />
 							<Inline space="space.100" shouldWrap>
 								<Button appearance="primary" isLoading={busy === 'moving'} isDisabled={!!busy} onClick={() => void say('moving')}>
 									{t.moving}

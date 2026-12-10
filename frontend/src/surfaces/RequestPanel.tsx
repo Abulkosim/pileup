@@ -11,7 +11,9 @@ import { token } from '@atlaskit/tokens';
 import { laneFacts } from '../components/ArrivalsStrip';
 import { WhyItems } from '../components/WhyItems';
 import type { QueueSource } from '../data/source';
-import type { MemberView, PileView, QueueView } from '../data/types';
+import { DeniedState } from '../components/DeniedState';
+import { isDenied } from '../data/denied';
+import type { MemberView, OneOffView, PileView } from '../data/types';
 import { makeFormat, plural } from '../lib/format';
 import { openQueuePage } from '../lib/openRequest';
 import { STATE_LABEL, STATE_TONE } from '../lib/tone';
@@ -30,17 +32,18 @@ function memberState(m: MemberView, pile: PileView): string {
  * "This request is in pile X · N requests · why" and a way to the queue page.
  */
 export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSource; issueKey: string; projectKey?: string }) {
-	const [queue, setQueue] = useState<QueueView | null>(null);
+	// One request's pile (getRequestPile), not the whole queue.
+	const [data, setData] = useState<{ pile: PileView | null; oneOff: OneOffView | null } | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [note, setNote] = useState<string | null>(null);
 	const load = () => {
 		setError(null);
 		source
-			.load(Intl.DateTimeFormat().resolvedOptions().timeZone)
-			.then(setQueue)
-			.catch((e) => setError((e as Error)?.message || 'Pileup could not load its piles.'));
+			.getRequestPile(issueKey)
+			.then((r) => (r.ok ? setData({ pile: r.pile, oneOff: r.oneOff }) : setError(r.error)))
+			.catch((e) => setError((e as Error)?.message || 'Pileup could not load this request.'));
 	};
-	useEffect(load, [source]); // eslint-disable-line react-hooks/exhaustive-deps
+	useEffect(load, [source, issueKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const open = () =>
 		void openQueuePage(projectKey).then((ok) => setNote(ok ? null : 'In Jira, this opens the Pileup queue page of this project.'));
@@ -57,6 +60,7 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 		</Stack>
 	);
 
+	if (error && isDenied(error)) return <DeniedState message={error} size="panel" />;
 	if (error) {
 		return (
 			<Box xcss={panel}>
@@ -66,7 +70,7 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 			</Box>
 		);
 	}
-	if (!queue) {
+	if (!data) {
 		return (
 			<Box xcss={panel} aria-busy="true">
 				<Stack space="space.100">
@@ -79,8 +83,8 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 		);
 	}
 
-	const fmt = makeFormat(queue.timeZone);
-	const pile = queue.piles.find((p) => p.members.some((m) => m.id === issueKey));
+	const fmt = makeFormat(Intl.DateTimeFormat().resolvedOptions().timeZone);
+	const pile = data.pile;
 	if (!pile) {
 		return (
 			<Box xcss={panel}>
@@ -91,6 +95,12 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 					<Text as="p" color="color.text.subtle">
 						Pileup reads {issueKey} as a one-off: no other request in this project shares its cause right now.
 					</Text>
+					{data.oneOff && (
+						<Text as="p">
+							<Text weight="semibold">{data.oneOff.id}</Text> {data.oneOff.summary}
+							<Text color="color.text.subtle"> · {data.oneOff.org}</Text>
+						</Text>
+					)}
 					{openButton}
 				</Stack>
 			</Box>
@@ -98,7 +108,7 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 	}
 	const me = pile.members.find((m) => m.id === issueKey)!;
 	const others = pile.members.length - 1;
-	const facts = laneFacts(pile, Date.parse(queue.now), fmt);
+	const facts = laneFacts(pile, source.now(), fmt);
 	return (
 		<Box xcss={panel} data-pile-id={pile.id}>
 			<Stack space="space.150">

@@ -112,8 +112,6 @@ export function QueuePage({ queue, source, reload, unread = [] }: QueuePageProps
 			.catch(() => setProposals([]));
 	}, [source]);
 	useEffect(loadProposals, [loadProposals, queue]);
-	// Decisions the server can undo, by pile (fold) so the Unfold button knows what to undo.
-	const [foldDecisions, setFoldDecisions] = useState<Record<string, string>>({});
 
 	const selected = piles.find((p) => p.id === selectedId) ?? null;
 	// Short labels for proposals that name requests or piles outside the selected one.
@@ -163,7 +161,6 @@ export function QueuePage({ queue, source, reload, unread = [] }: QueuePageProps
 		}));
 		void source.fold(before.id).then(async (r) => {
 			if (!r.ok) return restore(before), failed('fold this pile', r.error);
-			setFoldDecisions((d) => ({ ...d, [before.id]: r.decisionId }));
 			flag({
 				title: 'Folded into one incident',
 				description: `${plural(before.blast.requests, 'request')} now share one incident.`,
@@ -182,10 +179,6 @@ export function QueuePage({ queue, source, reload, unread = [] }: QueuePageProps
 				if (folded) restore(folded);
 				return failed('unfold', r.error);
 			}
-			setFoldDecisions((d) => {
-				const { [before.id]: _, ...rest } = d;
-				return rest;
-			});
 			await refresh();
 		},
 		[piles, restore, source, failed, refresh],
@@ -193,18 +186,14 @@ export function QueuePage({ queue, source, reload, unread = [] }: QueuePageProps
 
 	const unfold = useCallback(() => {
 		if (!selected || selected.state !== 'incident') return;
-		const decisionId = foldDecisions[selected.id];
-		if (!decisionId) return;
-		const unfolded: PileView = {
-			...selected,
-			state: 'forming',
-			foldedAt: null,
-			members: selected.members.map((m) => ({ ...m, state: 'proposed' })),
-			waiting: 0,
-			untold: {},
-		};
-		void undoFold(unfolded, decisionId).then(() => flag({ title: 'Unfolded', description: 'The requests are a proposed pile again. Nobody was told anything.' }));
-	}, [selected, foldDecisions, undoFold, flag]);
+		const folded = selected;
+		restore({ ...selected, state: 'forming', foldedAt: null, members: selected.members.map((m) => ({ ...m, state: 'proposed' })), waiting: 0, untold: {} });
+		void source.unfold(folded.id).then(async (r) => {
+			if (!r.ok) return restore(folded), failed('unfold', r.error);
+			flag({ title: 'Unfolded', description: 'The requests are a proposed pile again. Nobody was told anything.' });
+			await refresh();
+		});
+	}, [selected, restore, source, failed, flag, refresh]);
 
 	// Background sends, by pile: the server posts each requester's comment and reports progress.
 	const [sends, setSends] = useState<Record<string, { n: number; sendId: string; requesters: number; status: SendStatus }>>({});
@@ -224,7 +213,7 @@ export function QueuePage({ queue, source, reload, unread = [] }: QueuePageProps
 				if (before) restore(before);
 				return failed('send the update', `${r.error} Nothing was posted.`);
 			}
-			setSends((s) => ({ ...s, [pileId]: { n: num, sendId: r.sendId, requesters: n, status: { state: 'queued', total: n, posted: 0, failed: 0 } } }));
+			setSends((s) => ({ ...s, [pileId]: { n: num, sendId: r.sendId, requesters: n, status: { state: 'queued', total: n, posted: 0, failed: 0, cancelled: 0 } } }));
 		},
 		[piles, update, restore, source, failed, queue.now],
 	);
@@ -241,8 +230,14 @@ export function QueuePage({ queue, source, reload, unread = [] }: QueuePageProps
 				const st = await source.getSendStatus(v.sendId);
 				if (!live) return;
 				setSends((s) => ({ ...s, [pileId]: { ...v, status: st } }));
-				if (st.state === 'done') {
-					flag({ title: `Update ${v.n} sent to ${plural(st.posted || v.requesters, 'requester')}`, description: 'Each in their own language, as a public comment on their request.' });
+				if (st.state === 'done' && st.failed > 0) {
+					failed(`send update ${v.n} to everyone`, `${st.posted} of ${st.total} posted, ${st.failed} could not be posted. ${st.error ? `${st.error} ` : ''}Requesters it missed show as not told.`);
+					void refresh();
+				} else if (st.state === 'done') {
+					flag({
+						title: `Update ${v.n} sent to ${plural(st.posted, 'requester')}`,
+						description: `Each in their own language, as a public comment on their request.${st.cancelled ? ` ${st.cancelled} left the pile before it went out and ${st.cancelled === 1 ? 'was' : 'were'} not sent.` : ''}`,
+					});
 					void refresh();
 				} else if (st.state === 'failed') {
 					failed(`send update ${v.n} to everyone`, `${st.posted} of ${st.total} posted, ${st.failed} failed. ${st.error ? `${st.error} ` : ''}Requesters it missed show as not told.`);
@@ -303,21 +298,34 @@ export function QueuePage({ queue, source, reload, unread = [] }: QueuePageProps
 		[flag],
 	);
 
+	/** The full text of a request whose description the queue view cut. */
+	const loadRequest = useCallback(async (id: string) => {
+		const r = await source.getRequest(id);
+		return r.ok ? r.request.description : null;
+	}, [source]);
+
 	const startVerifying = useCallback(() => {
 		if (!selected) return;
 		update(selected.id, (p) => ({ ...p, state: 'verifying' }));
 	}, [selected, update]);
 
+	// The server's refusal to clear (e.g. "3 of 25 requests are not verified yet") is shown on the panel itself.
+	const [clearRefusals, setClearRefusals] = useState<Record<string, string>>({});
 	const clear = useCallback(() => {
-		if (!selected || selected.waiting > 0 || !source.canClear) return;
+		if (!selected || selected.waiting > 0) return;
 		const before = selected;
-		update(selected.id, (p) => ({ ...p, state: 'cleared' }));
-		flag({
-			title: 'Pile cleared',
-			description: `${plural(selected.blast.requests, 'request')} closed. Every order is moving.`,
-			undo: () => restore(before),
+		update(before.id, (p) => ({ ...p, state: 'cleared' }));
+		setClearRefusals(({ [before.id]: _, ...rest }) => rest);
+		void source.clearPile(before.id).then(async (r) => {
+			if (!r.ok) {
+				restore(before);
+				setClearRefusals((c) => ({ ...c, [before.id]: r.error }));
+				return;
+			}
+			flag({ title: 'Pile cleared', description: `${plural(before.blast.requests, 'request')} closed. Every order is moving.` });
+			await refresh();
 		});
-	}, [selected, update, flag, restore, source.canClear]);
+	}, [selected, update, restore, source, flag, refresh]);
 
 	const toggleVerified = useCallback(
 		(memberId: string) => {
@@ -593,8 +601,8 @@ export function QueuePage({ queue, source, reload, unread = [] }: QueuePageProps
 						onDecide={decide}
 						name={nameOf}
 						pileName={pileNameOf}
-						canUnfold={!!foldDecisions[selected.id]}
-						canClear={source.canClear}
+						clearRefusal={clearRefusals[selected.id]}
+						loadRequest={loadRequest}
 						draft={drafts[draftKey(selected)]}
 						onDraft={saveDraft}
 					/>

@@ -1,9 +1,11 @@
-/** Progress of one background send, per request (getSendStatus). */
+/** Progress of one background send, per request (getSendStatus, SendStatusView in src/forge/contract.ts). */
 export interface SendStatus {
 	state: 'queued' | 'sending' | 'done' | 'failed';
 	total: number;
 	posted: number;
 	failed: number;
+	/** No longer sent: the request left the pile, or was deleted or moved. */
+	cancelled: number;
 	error?: string;
 }
 

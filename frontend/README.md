@@ -39,17 +39,19 @@ One bundle, three Forge modules (manifest.yml), picked by `moduleKey` in `src/ma
 - `src/data/forgeSource.ts` is the only file that names resolvers or builds their payloads (`RESOLVERS`). Agent calls go to the `resolver` function, typed by `PileupDefs` from `src/forge/contract.ts`; the portal calls only `getRequestStatus` on `portal-resolver`.
 - The local preview (`preview.html`) uses `fixtureSource()` in `src/data/source.ts`: the same interface, with the fixture and local-only actions, so shots and `drive.mjs` work offline. The fixture is never in the Forge bundle.
 - Every action changes the page at once, then calls its resolver. A refusal (`{ ok: false, error }`) puts the page back and shows the error in a flag. After a successful call in Jira, the page reloads `getQueueView`.
-- **Sending** waits 10 s with Undo, then calls `sendUpdate`. It expects the durable background send (`{ ok, sendId }`) and polls `getSendStatus` every 2 s, showing queued, posting n of N, posted, or failed counts with a progress bar. Until that backend lands, the current `sendUpdate` result is wrapped as an already-finished send. `normalizeSendStatus` is the one place that reads the status fields.
+- **Sending** waits 10 s with Undo, then calls `sendUpdate` (`{ ok, sendId }`) and polls `getSendStatus` every 2 s while the send is queued or sending. It shows queued, posting n of N, posted (with failed and cancelled counts: a request that left the pile is cancelled, not sent), or stopped, with a progress bar. `toSendStatus` is the one place that reads `SendStatusView`.
+- **Unfold** calls `unfold({ pileId })`, so it works for folds from any session. The flag's Undo right after a fold uses `undo({ decisionId })`.
+- **Clear the pile** calls `clearPile({ pileId })`. It is enabled once every request is verified; if the server still refuses (e.g. "Update 2 is still being sent."), its words show under the button and the pile stays in Verifying.
+- **Request text:** the queue view cuts descriptions at 600 characters. A member's summary is a reveal: it shows the description under the row and loads the full text with `getRequest` when the view cut it.
+- **Request panel** loads only its request with `getRequestPile({ issueKey })`, not the whole queue.
+- **Portal** answers go through `answerRequestStatus({ answer: 'moving' | 'blocked', comment? })` on the portal resolver, with an optional note (e.g. an order number). No REST call from the page.
+- **Not an agent:** when the backend refuses ("Only agents of SUP can use Pileup here."), the queue page and the panel show a designed "Pileup is for SUP agents" state with the backend's words and what to do; the portal shows a customer-worded "This status is for the person who raised the request" in EN, FR or ES. Never a stack trace. Preview: `?denied=1`.
 - **Proposals** held for an agent (`listProposals`) appear on the pile they would change, as a quiet note: what would change, Pileup's reason, why it was held ("Held for you: countries differ (DE vs GB)"), and Accept / Decline. The title row says "1 proposal to review" and opens that pile. The preview's demo proposal (`src/data/fixture-proposals.json`) is the dev set's hard case: a one-off naming GLS that is an address typo.
 - `public/pileup.svg` is the portal action's icon (monochrome stack, no tokens).
 
-Backend gaps, said plainly:
+The three gaps listed in the previous round (portal answer, clearing a pile, unfolding an older fold) are closed by backend round 1.
 
-- **The customer's two buttons have no portal resolver.** They post the customer's answer as their own public comment with `requestJira` (`POST /rest/servicedeskapi/request/{key}/comment`). That is **unverified** on a real site; a portal resolver action (e.g. `answerRequest`) would be safer. If the post fails, the customer is told to reply on the request.
-- **No "clear pile" resolver.** In Jira the Verifying panel says "close the requests in Jira" instead of offering Clear.
-- **Unfold** is offered only for folds made in this session (the page needs the fold's `decisionId` for `undo`).
-
-More preview parameters: `?surface=panel&issue=T-090`, `?surface=portal&request=T-081&lang=fr`, `?portal=fail`.
+More preview parameters: `?surface=panel&issue=T-090`, `?surface=portal&request=T-081&lang=fr`, `?portal=fail`, `?denied=1`, `?clear=refuse`.
 
 ## Stack and versions
 

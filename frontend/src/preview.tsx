@@ -4,7 +4,7 @@ import AppProvider from '@atlaskit/app-provider';
 import { setGlobalTheme } from '@atlaskit/tokens/set-global-theme';
 
 import { App, type Prepared, type Surface } from './App';
-import { fixtureRequestStatus, fixtureSource } from './data/source';
+import { fixturePortalSource, fixtureSource } from './data/source';
 import type { QueueView } from './data/types';
 import { emptyQueue, errorQueue, longQueue } from './data/variants';
 import './base.css';
@@ -17,6 +17,8 @@ import './base.css';
  * - ?surface=panel&issue=T-090   the issue-context panel (about 400 px wide)
  * - ?surface=portal&request=T-090&lang=fr   the customer portal action (about 600 px wide)
  * - ?portal=fail   the portal answer fails to post
+ * - ?clear=refuse   the server refuses to clear the pile
+ * - ?denied=1   the backend refuses the caller (not an agent / not the requester)
  * Atlassian Sans is loaded from frontend/.local-fonts/ (git-ignored, never bundled).
  */
 const params = new URLSearchParams(window.location.search);
@@ -44,7 +46,8 @@ async function loadLocalFont() {
 	}
 }
 
-const source = fixtureSource();
+const denied = params.get('denied') === '1';
+const source = fixtureSource({ denied, refuseClear: params.get('clear') === 'refuse' });
 const kind = params.get('surface');
 const surface: Surface =
 	kind === 'panel'
@@ -53,9 +56,7 @@ const surface: Surface =
 			? {
 					kind: 'portal',
 					locale: params.get('lang') ?? 'en',
-					loadStatus: async () => fixtureRequestStatus(params.get('request') ?? 'T-090'),
-					// The preview has no Jira: answers "post" after a short wait, or fail with ?portal=fail.
-					answer: () => new Promise((ok) => setTimeout(() => ok(params.get('portal') !== 'fail'), 400)),
+					portal: fixturePortalSource(params.get('request') ?? 'T-090', { fail: params.get('portal') === 'fail', denied }),
 				}
 			: { kind: 'queue' };
 

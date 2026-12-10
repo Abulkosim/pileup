@@ -1,0 +1,2382 @@
+{
+	"source": {
+		"kind": "labels",
+		"note": "From labels, not from the core: piles are the dev set’s ground-truth groups (data/dev/raw.json)."
+	},
+	"now": "2026-12-06T15:00:00+01:00",
+	"timeZone": "Europe/Paris",
+	"readSince": "2026-12-01T07:43:00+01:00",
+	"readCount": 92,
+	"arrivals": [
+		{
+			"requestId": "T-001",
+			"at": "2026-12-01T07:43:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-002",
+			"at": "2026-12-01T07:51:00+01:00",
+			"pileId": "G-shopify-orders"
+		},
+		{
+			"requestId": "T-003",
+			"at": "2026-12-01T08:04:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-004",
+			"at": "2026-12-01T08:19:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-005",
+			"at": "2026-12-01T08:52:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-006",
+			"at": "2026-12-01T09:10:00+01:00",
+			"pileId": "G-shopify-orders"
+		},
+		{
+			"requestId": "T-007",
+			"at": "2026-12-01T09:38:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-008",
+			"at": "2026-12-01T10:06:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-009",
+			"at": "2026-12-01T10:47:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-010",
+			"at": "2026-12-01T11:24:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-011",
+			"at": "2026-12-01T12:36:00+01:00",
+			"pileId": "G-shopify-orders"
+		},
+		{
+			"requestId": "T-012",
+			"at": "2026-12-01T13:02:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-013",
+			"at": "2026-12-01T14:46:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-014",
+			"at": "2026-12-01T15:11:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-015",
+			"at": "2026-12-01T17:28:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-016",
+			"at": "2026-12-02T06:42:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-017",
+			"at": "2026-12-02T07:03:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-018",
+			"at": "2026-12-02T07:22:00+01:00",
+			"pileId": "G-shopify-orders"
+		},
+		{
+			"requestId": "T-019",
+			"at": "2026-12-02T07:55:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-020",
+			"at": "2026-12-02T08:09:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-021",
+			"at": "2026-12-02T08:27:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-022",
+			"at": "2026-12-02T08:48:00+01:00",
+			"pileId": "G-shopify-orders"
+		},
+		{
+			"requestId": "T-023",
+			"at": "2026-12-02T09:06:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-024",
+			"at": "2026-12-02T09:34:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-025",
+			"at": "2026-12-02T09:56:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-026",
+			"at": "2026-12-02T10:13:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-027",
+			"at": "2026-12-02T10:41:00+01:00",
+			"pileId": "G-shopify-orders"
+		},
+		{
+			"requestId": "T-028",
+			"at": "2026-12-02T11:30:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-029",
+			"at": "2026-12-02T12:08:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-030",
+			"at": "2026-12-02T12:45:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-031",
+			"at": "2026-12-02T13:29:00+01:00",
+			"pileId": "G-shopify-orders"
+		},
+		{
+			"requestId": "T-032",
+			"at": "2026-12-02T14:19:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-033",
+			"at": "2026-12-02T15:37:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-034",
+			"at": "2026-12-02T17:06:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-035",
+			"at": "2026-12-03T06:18:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-036",
+			"at": "2026-12-03T06:54:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-037",
+			"at": "2026-12-03T07:12:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-038",
+			"at": "2026-12-03T07:44:00+01:00",
+			"pileId": "G-colissimo-us-ddp"
+		},
+		{
+			"requestId": "T-039",
+			"at": "2026-12-03T08:21:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-040",
+			"at": "2026-12-03T08:32:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-041",
+			"at": "2026-12-03T09:19:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-042",
+			"at": "2026-12-03T09:57:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-043",
+			"at": "2026-12-03T10:18:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-044",
+			"at": "2026-12-03T11:09:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-045",
+			"at": "2026-12-03T11:52:00+01:00",
+			"pileId": "G-colissimo-us-ddp"
+		},
+		{
+			"requestId": "T-046",
+			"at": "2026-12-03T12:17:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-047",
+			"at": "2026-12-03T13:43:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-048",
+			"at": "2026-12-03T14:10:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-049",
+			"at": "2026-12-03T15:22:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-050",
+			"at": "2026-12-03T17:01:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-051",
+			"at": "2026-12-04T06:57:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-052",
+			"at": "2026-12-04T07:16:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-053",
+			"at": "2026-12-04T07:38:00+01:00",
+			"pileId": "G-dpd-parcel-count"
+		},
+		{
+			"requestId": "T-054",
+			"at": "2026-12-04T08:03:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-055",
+			"at": "2026-12-04T08:26:00+01:00",
+			"pileId": "G-colissimo-us-ddp"
+		},
+		{
+			"requestId": "T-056",
+			"at": "2026-12-04T08:55:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-057",
+			"at": "2026-12-04T09:22:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-058",
+			"at": "2026-12-04T09:46:00+01:00",
+			"pileId": "G-gls-de-labels"
+		},
+		{
+			"requestId": "T-059",
+			"at": "2026-12-04T10:14:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-060",
+			"at": "2026-12-04T10:49:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-061",
+			"at": "2026-12-04T11:37:00+01:00",
+			"pileId": "G-colissimo-us-ddp"
+		},
+		{
+			"requestId": "T-062",
+			"at": "2026-12-04T12:21:00+01:00",
+			"pileId": "G-dpd-parcel-count"
+		},
+		{
+			"requestId": "T-063",
+			"at": "2026-12-04T13:28:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-064",
+			"at": "2026-12-04T14:56:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-065",
+			"at": "2026-12-04T16:34:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-066",
+			"at": "2026-12-05T07:24:00+01:00",
+			"pileId": "G-colissimo-us-ddp"
+		},
+		{
+			"requestId": "T-067",
+			"at": "2026-12-05T07:58:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-068",
+			"at": "2026-12-05T08:16:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-069",
+			"at": "2026-12-05T08:51:00+01:00",
+			"pileId": "G-dpd-parcel-count"
+		},
+		{
+			"requestId": "T-070",
+			"at": "2026-12-05T09:12:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-071",
+			"at": "2026-12-05T09:39:00+01:00",
+			"pileId": "G-colissimo-us-ddp"
+		},
+		{
+			"requestId": "T-072",
+			"at": "2026-12-05T10:08:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-073",
+			"at": "2026-12-05T10:36:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-074",
+			"at": "2026-12-05T11:15:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-075",
+			"at": "2026-12-05T11:52:00+01:00",
+			"pileId": "G-dpd-parcel-count"
+		},
+		{
+			"requestId": "T-076",
+			"at": "2026-12-05T12:41:00+01:00",
+			"pileId": "G-colissimo-us-ddp"
+		},
+		{
+			"requestId": "T-077",
+			"at": "2026-12-05T13:18:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-078",
+			"at": "2026-12-05T14:09:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-079",
+			"at": "2026-12-05T15:44:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-080",
+			"at": "2026-12-05T17:02:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-081",
+			"at": "2026-12-06T07:11:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-082",
+			"at": "2026-12-06T07:47:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-083",
+			"at": "2026-12-06T08:23:00+01:00",
+			"pileId": "G-colissimo-us-ddp"
+		},
+		{
+			"requestId": "T-084",
+			"at": "2026-12-06T08:59:00+01:00",
+			"pileId": "G-dpd-parcel-count"
+		},
+		{
+			"requestId": "T-085",
+			"at": "2026-12-06T09:27:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-086",
+			"at": "2026-12-06T10:13:00+01:00",
+			"pileId": "G-gls-it-events"
+		},
+		{
+			"requestId": "T-087",
+			"at": "2026-12-06T10:38:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-088",
+			"at": "2026-12-06T11:17:00+01:00",
+			"pileId": "G-dpd-parcel-count"
+		},
+		{
+			"requestId": "T-089",
+			"at": "2026-12-06T12:04:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-090",
+			"at": "2026-12-06T12:56:00+01:00",
+			"pileId": "G-colissimo-us-ddp"
+		},
+		{
+			"requestId": "T-091",
+			"at": "2026-12-06T13:24:00+01:00",
+			"pileId": null
+		},
+		{
+			"requestId": "T-092",
+			"at": "2026-12-06T14:42:00+01:00",
+			"pileId": "G-gls-it-events"
+		}
+	],
+	"piles": [
+		{
+			"id": "G-dpd-parcel-count",
+			"headline": "DPD rejects big consignments",
+			"state": "forming",
+			"first": "2026-12-04T07:38:00+01:00",
+			"last": "2026-12-06T11:17:00+01:00",
+			"members": [
+				{
+					"id": "T-088",
+					"at": "2026-12-06T11:17:00+01:00",
+					"summary": "Another DPD replen stuck LV-8039",
+					"description": "18 cartons. Split a different shipment into 9 and 9 yesterday and both printed. Can't do that to this PO without the store signing off.",
+					"requester": {
+						"name": "Kit Marven",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"LV-8039"
+					],
+					"state": "proposed",
+					"told": false
+				},
+				{
+					"id": "T-084",
+					"at": "2026-12-06T08:59:00+01:00",
+					"summary": "PS-2440 13 colis en plan",
+					"description": "DPD veut pas faire le jeu d'étiquettes. J'ai le message 'parcel list invalid'. C'est treize vrais colis, pas une erreur de quantité.",
+					"requester": {
+						"name": "Mira Navel",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"PS-2440"
+					],
+					"state": "proposed",
+					"told": false
+				},
+				{
+					"id": "T-075",
+					"at": "2026-12-05T11:52:00+01:00",
+					"summary": "DPD no da las etiquetas NB-3301",
+					"description": "Son 16 bultos al mismo comercio. No sale ni la primera. El envío de muestra de un bulto con los mismos datos sí que sale.",
+					"requester": {
+						"name": "Pol Navir",
+						"org": "Nubrelia"
+					},
+					"site": "Patio Nubal",
+					"channel": "email",
+					"lang": "ES",
+					"orders": [
+						"NB-3301"
+					],
+					"state": "proposed",
+					"told": false
+				},
+				{
+					"id": "T-069",
+					"at": "2026-12-05T08:51:00+01:00",
+					"summary": "label error BC-9291",
+					"description": "DPD, réassort magasin, 11 cartons et une seule adresse. Les poids sont tous cochés pourtant. Ça bloque à « obtenir les étiquettes ».",
+					"requester": {
+						"name": "Dune Arvel",
+						"org": "Bocalume"
+					},
+					"site": "Nef Sorne",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"BC-9291"
+					],
+					"state": "proposed",
+					"told": false
+				},
+				{
+					"id": "T-062",
+					"at": "2026-12-04T12:21:00+01:00",
+					"summary": "DPD / PS-2394 / label error",
+					"description": "14 packages to one stockist, first page never comes out. Tried the office PC too. Small retail orders still going through at lunch.",
+					"requester": {
+						"name": "Nell Varo",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"PS-2394"
+					],
+					"state": "proposed",
+					"told": false
+				},
+				{
+					"id": "T-053",
+					"at": "2026-12-04T07:38:00+01:00",
+					"summary": "label error LV-7901",
+					"description": "DPD store replen, all 12 cartons weighed. Hit generate, I get a red toast and no sheets. The little two-box one on the same account has gone.",
+					"requester": {
+						"name": "Ren Ollive",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"LV-7901"
+					],
+					"state": "proposed",
+					"told": false
+				}
+			],
+			"why": [
+				{
+					"kind": "carrier",
+					"title": "Carrier",
+					"label": "DPD",
+					"matches": [
+						"T-053",
+						"T-062",
+						"T-069",
+						"T-075",
+						"T-084",
+						"T-088"
+					]
+				},
+				{
+					"kind": "symptom",
+					"title": "Parcels",
+					"label": "11 or more to one address",
+					"matches": [
+						"T-053",
+						"T-062",
+						"T-069",
+						"T-075",
+						"T-084",
+						"T-088"
+					]
+				},
+				{
+					"kind": "quote",
+					"title": "Quoted",
+					"label": "parcel list invalid",
+					"matches": [
+						"T-084"
+					],
+					"quote": {
+						"requestId": "T-084",
+						"text": "parcel list invalid"
+					}
+				}
+			],
+			"blast": {
+				"requests": 6,
+				"requesters": 6,
+				"clients": [
+					"Bocalume",
+					"Loom Vetchlet",
+					"Nubrelia",
+					"Pli Sélive"
+				],
+				"sites": [
+					"Clos Tilve",
+					"Halle Ormeil",
+					"Nef Sorne",
+					"Patio Nubal"
+				],
+				"orders": [
+					"BC-9291",
+					"LV-7901",
+					"LV-8039",
+					"NB-3301",
+					"PS-2394",
+					"PS-2440"
+				]
+			},
+			"verified": 0,
+			"waiting": 0,
+			"foldedAt": null,
+			"updates": [],
+			"untold": {},
+			"drafts": null
+		},
+		{
+			"id": "G-colissimo-us-ddp",
+			"headline": "Colissimo refuses US DDP",
+			"state": "incident",
+			"first": "2026-12-03T07:44:00+01:00",
+			"last": "2026-12-06T12:56:00+01:00",
+			"members": [
+				{
+					"id": "T-090",
+					"at": "2026-12-06T12:56:00+01:00",
+					"summary": "RE FB-4902 toujours en attente",
+					"description": "Oui c'est bien Colissimo droits payés. L'écran affiche maintenant « sender customs ID: missing ». On ne peut pas laisser ça pour lundi.",
+					"requester": {
+						"name": "Ysa Dormel",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"FB-4902"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-083",
+					"at": "2026-12-06T08:23:00+01:00",
+					"summary": "Colissimo BC-9356 USA DDP",
+					"description": "Le même panier en taxes destinataire arrive en aperçu. Dès que je remets la vraie condition de vente, il refuse le dossier douane. Rien n'est parti.",
+					"requester": {
+						"name": "Dune Arvel",
+						"org": "Bocalume"
+					},
+					"site": "Nef Sorne",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"BC-9356"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-076",
+					"at": "2026-12-05T12:41:00+01:00",
+					"summary": "PS-2418 étiquette refusée",
+					"description": "Colissimo vers les US. Port et douane réglés par la boutique. Le carton Canada est passé, celui-ci me rejette sur expéditeur.",
+					"requester": {
+						"name": "Malo Tilvin",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"PS-2418"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-071",
+					"at": "2026-12-05T09:39:00+01:00",
+					"summary": "LV-7849 still on hold",
+					"description": "Same one as Thursday. US customer paid the duties to us already, please don't tell her to pay again. Any luck getting the Colissimo paperwork?",
+					"requester": {
+						"name": "Jo Sennel",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"LV-7849"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-066",
+					"at": "2026-12-05T07:24:00+01:00",
+					"summary": "FB-5002 commande bloquée",
+					"description": "Encore les USA en Colissimo avec taxes payées. Deux livres dedans, les codes articles sont remplis. Ça ne veut rien savoir.",
+					"requester": {
+						"name": "Lise Auvrel",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"FB-5002"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-061",
+					"at": "2026-12-04T11:37:00+01:00",
+					"summary": "VP-6162 US",
+					"description": "Étiquette Colissimo impossible en droits acquittés. Sur la copie d'écran compta il y a « sender identifier required » sous le total, nous on ne voit que la bannière rouge.",
+					"requester": {
+						"name": "Maé Sorlin",
+						"org": "Virepot"
+					},
+					"site": "Cour Luse",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"VP-6162"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-055",
+					"at": "2026-12-04T08:26:00+01:00",
+					"summary": "NB-3250 no imprime Colissimo",
+					"description": "Boston, venta con todo pagado incluido aduana. Me vuelve a pedir datos del remitente al confirmar. No veo qué casilla quiere.",
+					"requester": {
+						"name": "Pol Navir",
+						"org": "Nubrelia"
+					},
+					"site": "Patio Nubal",
+					"channel": "portal",
+					"lang": "ES",
+					"orders": [
+						"NB-3250"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-045",
+					"at": "2026-12-03T11:52:00+01:00",
+					"summary": "Colissimo label error LV-7849",
+					"description": "US, duty paid at checkout. Same address as a parcel we sent last month. This time the customs panel blinks and drops us out.",
+					"requester": {
+						"name": "Jo Sennel",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"LV-7849"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-038",
+					"at": "2026-12-03T07:44:00+01:00",
+					"summary": "label error FB-4902",
+					"description": "Colissimo USA, taxes à notre charge. C'est notre modèle habituel. Ça revient en rouge sur la partie douane et je n'ai aucun doc à imprimer.",
+					"requester": {
+						"name": "Ysa Dormel",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"FB-4902"
+					],
+					"state": "waiting",
+					"told": false
+				}
+			],
+			"why": [
+				{
+					"kind": "carrier",
+					"title": "Carrier",
+					"label": "Colissimo",
+					"matches": [
+						"T-038",
+						"T-045",
+						"T-055",
+						"T-061",
+						"T-066",
+						"T-071",
+						"T-076",
+						"T-083",
+						"T-090"
+					]
+				},
+				{
+					"kind": "country",
+					"title": "Destination",
+					"label": "US",
+					"matches": [
+						"T-038",
+						"T-045",
+						"T-055",
+						"T-061",
+						"T-066",
+						"T-071",
+						"T-076",
+						"T-083"
+					]
+				},
+				{
+					"kind": "symptom",
+					"title": "Terms",
+					"label": "Duties paid",
+					"matches": [
+						"T-038",
+						"T-045",
+						"T-055",
+						"T-061",
+						"T-066",
+						"T-071",
+						"T-076",
+						"T-083",
+						"T-090"
+					]
+				},
+				{
+					"kind": "quote",
+					"title": "Quoted",
+					"label": "sender customs ID: missing",
+					"matches": [
+						"T-090"
+					],
+					"quote": {
+						"requestId": "T-090",
+						"text": "sender customs ID: missing"
+					}
+				}
+			],
+			"blast": {
+				"requests": 9,
+				"requesters": 7,
+				"clients": [
+					"Bocalume",
+					"Fenoufle",
+					"Loom Vetchlet",
+					"Nubrelia",
+					"Pli Sélive",
+					"Virepot"
+				],
+				"sites": [
+					"Clos Tilve",
+					"Cour Luse",
+					"Halle Ormeil",
+					"Nef Sorne",
+					"Patio Nubal",
+					"Quai Brumel"
+				],
+				"orders": [
+					"BC-9356",
+					"FB-4902",
+					"FB-5002",
+					"LV-7849",
+					"NB-3250",
+					"PS-2418",
+					"VP-6162"
+				]
+			},
+			"verified": 0,
+			"waiting": 9,
+			"foldedAt": "2026-12-04T08:26:00+01:00",
+			"updates": [],
+			"untold": {
+				"FR": 5,
+				"EN": 1,
+				"ES": 1
+			},
+			"drafts": [
+				{
+					"lang": "FR",
+					"requesters": 5,
+					"body": "Bonjour, nous savons pourquoi Colissimo refuse les étiquettes vers les États-Unis en droits payés (DDP) : Colissimo demande maintenant l'identifiant douane de l'expéditeur, et notre modèle douane ne l'envoie pas encore. Nous corrigeons le modèle. Vous n'avez rien à changer. Votre demande reste ouverte jusqu'à ce que votre colis ait quitté l'entrepôt.",
+					"words": 52
+				},
+				{
+					"lang": "EN",
+					"requesters": 1,
+					"body": "Hello, we know why Colissimo refuses labels to the US with duties paid (DDP): Colissimo now asks for the sender's customs ID, and our customs template does not send it yet. We are fixing the template. You don't need to change anything. Your request stays open until your parcel has left the warehouse.",
+					"words": 53
+				},
+				{
+					"lang": "ES",
+					"requesters": 1,
+					"body": "Hola, sabemos por qué Colissimo rechaza las etiquetas a EE. UU. con derechos pagados (DDP): Colissimo pide ahora el identificador aduanero del remitente y nuestra plantilla de aduana aún no lo envía. Estamos corrigiendo la plantilla. No tiene que cambiar nada. Su solicitud sigue abierta hasta que su paquete salga del almacén.",
+					"words": 52
+				}
+			]
+		},
+		{
+			"id": "G-gls-it-events",
+			"headline": "GLS Italy tracking stuck",
+			"state": "update_sent",
+			"first": "2026-12-02T07:03:00+01:00",
+			"last": "2026-12-06T14:42:00+01:00",
+			"members": [
+				{
+					"id": "T-092",
+					"at": "2026-12-06T14:42:00+01:00",
+					"summary": "GLS FB-4768 marqué annoncé depuis lundi",
+					"description": "C'est arrivé à Trieste hier, on a le mail de merci de l'acheteur. Sur la page de commande le point n'a jamais passé la première étape.",
+					"requester": {
+						"name": "Lise Auvrel",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"FB-4768"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-086",
+					"at": "2026-12-06T10:13:00+01:00",
+					"summary": "PS-2162 reçu à Modène",
+					"description": "Pour nous le suivi GLS est toujours au jour de l'annonce. On n'ose pas clôturer le litige juste avec la parole du client, même si GLS a bien sa signature.",
+					"requester": {
+						"name": "Romy Talec",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"PS-2162"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-081",
+					"at": "2026-12-06T07:11:00+01:00",
+					"summary": "VP-5912, re",
+					"description": "Le suivi maison n'a toujours pas bougé ce matin. Voir le mail sur la cliente italienne. Elle a fini par avoir le colis.",
+					"requester": {
+						"name": "Maé Sorlin",
+						"org": "Virepot"
+					},
+					"site": "Cour Luse",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"VP-5912"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-078",
+					"at": "2026-12-05T14:09:00+01:00",
+					"summary": "BC-9070 pas de nouvelles sur le lien GLS",
+					"description": "La dame de Gênes a ouvert une réclamation. Sur le site GLS je vois « in consegna » ce matin. Chez nous toujours le message de création.",
+					"requester": {
+						"name": "Zoé Norvel",
+						"org": "Bocalume"
+					},
+					"site": "Nef Sorne",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"BC-9070"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-073",
+					"at": "2026-12-05T10:36:00+01:00",
+					"summary": "Italian GLS events missing PS-2147",
+					"description": "Have three scans on the carrier page including out for delivery. Customer view in the WMS hasn't moved off the first dot since dispatch.",
+					"requester": {
+						"name": "Nell Varo",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"PS-2147"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-068",
+					"at": "2026-12-05T08:16:00+01:00",
+					"summary": "FB-4751 buyer has collected now",
+					"description": "Same public link, still just says announced. GLS Italy has the pickup scan too now. They're asking if we'll ship another by mistake.",
+					"requester": {
+						"name": "Tess Avrin",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"FB-4751"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-064",
+					"at": "2026-12-04T14:56:00+01:00",
+					"summary": "TR VP-5931 GLS Milan",
+					"description": "> Bonjour, je viens de le chercher au relais, pourquoi toujours en préparation ?\nJe confirme qu'en interne la dernière info est l'annonce du colis. Sur GLS il y a tout le trajet.",
+					"requester": {
+						"name": "Eno Rivel",
+						"org": "Virepot"
+					},
+					"site": "Cour Luse",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"VP-5931"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-059",
+					"at": "2026-12-04T10:14:00+01:00",
+					"summary": "BC-9062 still shows at origin",
+					"description": "Just following up from Weds. Buyer in Parma got it; it's the tracking on our side that's winding them up.",
+					"requester": {
+						"name": "Ivo Pellan",
+						"org": "Bocalume"
+					},
+					"site": "Nef Sorne",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"BC-9062"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-056",
+					"at": "2026-12-04T08:55:00+01:00",
+					"summary": "FB-4751 suivi figé côté boutique",
+					"description": "GLS Italie. Le colis est en agence à Bari d'après GLS. Notre suivi partagé avec l'acheteur dit juste « annoncé ». Il croit qu'on lui raconte des histoires.",
+					"requester": {
+						"name": "Ysa Dormel",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"FB-4751"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-051",
+					"at": "2026-12-04T06:57:00+01:00",
+					"summary": "Re LV-7612 tracking",
+					"description": "Now signed in Bologna, shop page hasn't budged. Copy of yesterday's message below\n> Three Italian buyers asking where it is",
+					"requester": {
+						"name": "Kit Marven",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"LV-7612"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-047",
+					"at": "2026-12-03T13:43:00+01:00",
+					"summary": "NB-3017 sigue como preparado",
+					"description": "Fue con GLS a Pisa. En la web del transportista pone entregado, en el enlace que mandamos nosotros ni siquiera ha salido. Nos están pidiendo reembolso.",
+					"requester": {
+						"name": "Ina Treval",
+						"org": "Nubrelia"
+					},
+					"site": "Patio Nubal",
+					"channel": "email",
+					"lang": "ES",
+					"orders": [
+						"NB-3017"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-041",
+					"at": "2026-12-03T09:19:00+01:00",
+					"summary": "Cliente à Turin / PS-2150",
+					"description": "Parti en GLS vendredi. Sur le portail elle voit toujours 'informations transmises', alors qu'elle l'a retiré au dépôt hier soir.",
+					"requester": {
+						"name": "Romy Talec",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"PS-2150"
+					],
+					"state": "waiting",
+					"told": false
+				},
+				{
+					"id": "T-036",
+					"at": "2026-12-03T06:54:00+01:00",
+					"summary": "VP-5912 jamais parti d'après le lien",
+					"description": "Cliente italienne. GLS l'a scanné deux fois en Italie si on va sur leur site, mais notre lien de suivi est encore à l'étape un.",
+					"requester": {
+						"name": "Maé Sorlin",
+						"org": "Virepot"
+					},
+					"site": "Cour Luse",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"VP-5912"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-025",
+					"at": "2026-12-02T09:56:00+01:00",
+					"summary": "Three Italian buyers asking where it is",
+					"description": "LV-7612 shows GLS pre-advice on OUR order page. Copied the number into carrier site, it's at Bologna depot already. That's two very different emails to send.",
+					"requester": {
+						"name": "Kit Marven",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"LV-7612"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-017",
+					"at": "2026-12-02T07:03:00+01:00",
+					"summary": "GLS says delivered, our page says announced",
+					"description": "BC-9062 went to Parma on Monday. Customer actually signed. Why does the shop link still say 'data received'? GLS page has the signature time.",
+					"requester": {
+						"name": "Ivo Pellan",
+						"org": "Bocalume"
+					},
+					"site": "Nef Sorne",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"BC-9062"
+					],
+					"state": "waiting",
+					"told": true
+				}
+			],
+			"why": [
+				{
+					"kind": "carrier",
+					"title": "Carrier",
+					"label": "GLS",
+					"matches": [
+						"T-017",
+						"T-025",
+						"T-036",
+						"T-041",
+						"T-047",
+						"T-056",
+						"T-064",
+						"T-068",
+						"T-073",
+						"T-078",
+						"T-086",
+						"T-092"
+					]
+				},
+				{
+					"kind": "country",
+					"title": "Destination",
+					"label": "Italy",
+					"matches": [
+						"T-017",
+						"T-025",
+						"T-036",
+						"T-041",
+						"T-047",
+						"T-051",
+						"T-056",
+						"T-059",
+						"T-064",
+						"T-068",
+						"T-073",
+						"T-078",
+						"T-081",
+						"T-086",
+						"T-092"
+					]
+				},
+				{
+					"kind": "quote",
+					"title": "Quoted",
+					"label": "in consegna",
+					"matches": [
+						"T-078"
+					],
+					"quote": {
+						"requestId": "T-078",
+						"text": "in consegna"
+					}
+				}
+			],
+			"blast": {
+				"requests": 15,
+				"requesters": 11,
+				"clients": [
+					"Bocalume",
+					"Fenoufle",
+					"Loom Vetchlet",
+					"Nubrelia",
+					"Pli Sélive",
+					"Virepot"
+				],
+				"sites": [
+					"Clos Tilve",
+					"Cour Luse",
+					"Halle Ormeil",
+					"Nef Sorne",
+					"Patio Nubal",
+					"Quai Brumel"
+				],
+				"orders": [
+					"BC-9062",
+					"BC-9070",
+					"FB-4751",
+					"FB-4768",
+					"LV-7612",
+					"NB-3017",
+					"PS-2147",
+					"PS-2150",
+					"PS-2162",
+					"VP-5912",
+					"VP-5931"
+				]
+			},
+			"verified": 0,
+			"waiting": 15,
+			"foldedAt": "2026-12-03T06:54:00+01:00",
+			"updates": [
+				{
+					"n": 1,
+					"sentAt": "2026-12-03T07:54:00+01:00",
+					"requesters": 3,
+					"byLang": {
+						"EN": 2,
+						"FR": 1
+					}
+				}
+			],
+			"untold": {
+				"FR": 5,
+				"ES": 1,
+				"EN": 2
+			},
+			"drafts": null
+		},
+		{
+			"id": "G-gls-de-labels",
+			"headline": "GLS Germany labels failing",
+			"state": "verifying",
+			"first": "2026-12-01T07:43:00+01:00",
+			"last": "2026-12-04T09:46:00+01:00",
+			"members": [
+				{
+					"id": "T-058",
+					"at": "2026-12-04T09:46:00+01:00",
+					"summary": "PS-2370 GLS DE dernier bac",
+					"description": "En validant j'ai eu une page avec « 503 Service Unavailable ». Ça a disparu au retour arrière. On a encore les colis sur place.",
+					"requester": {
+						"name": "Malo Tilvin",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"PS-2370"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-052",
+					"at": "2026-12-04T07:16:00+01:00",
+					"summary": "FB-4963",
+					"description": "Encore un départ GLS Allemagne sorti du tapis sans étiquette. C'est le premier qu'on a tenté ce matin.",
+					"requester": {
+						"name": "Lise Auvrel",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"FB-4963"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-050",
+					"at": "2026-12-03T17:01:00+01:00",
+					"summary": "Avant fermeture VP-6129",
+					"description": "GLS, Cologne. Idem lundi, pas eu le papier. Je laisse la session ouverte au poste 3.",
+					"requester": {
+						"name": "Eno Rivel",
+						"org": "Virepot"
+					},
+					"site": "Cour Luse",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"VP-6129"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-048",
+					"at": "2026-12-03T14:10:00+01:00",
+					"summary": "BC-9204 German orders blocked",
+					"description": "GLS only so far as I can tell. New order, new carton, same blank result after a long wait.",
+					"requester": {
+						"name": "Ivo Pellan",
+						"org": "Bocalume"
+					},
+					"site": "Nef Sorne",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"BC-9204"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-044",
+					"at": "2026-12-03T11:09:00+01:00",
+					"summary": "RE PS-2314 / il attend toujours",
+					"description": "Le chef me dit d'ouvrir une demande avec la réf car il retrouve pas celle d'hier. Rien de neuf à joindre.",
+					"requester": {
+						"name": "Mira Navel",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"PS-2314"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-042",
+					"at": "2026-12-03T09:57:00+01:00",
+					"summary": "FB-4923 also waiting",
+					"description": "Same as FB-4829. DE cart is blocking the fire door now so we've moved the lot to overflow.",
+					"requester": {
+						"name": "Tess Avrin",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"FB-4923",
+						"FB-4829"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-039",
+					"at": "2026-12-03T08:21:00+01:00",
+					"summary": "LV-7821 on GLS Germany won't ship",
+					"description": "No pdf. Customer asked if we'd lost it. It's sat here on the bench, which is almost worse.",
+					"requester": {
+						"name": "Kit Marven",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"LV-7821"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-035",
+					"at": "2026-12-03T06:18:00+01:00",
+					"summary": "NB-3226 error al sacar etiqueta",
+					"description": "Destino Bonn, GLS. Ayer lo dejamos para el turno de hoy. He probado sin acentos en el nombre y sigue pensando hasta que se cierra.",
+					"requester": {
+						"name": "Pol Navir",
+						"org": "Nubrelia"
+					},
+					"site": "Patio Nubal",
+					"channel": "email",
+					"lang": "ES",
+					"orders": [
+						"NB-3226"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-034",
+					"at": "2026-12-02T17:06:00+01:00",
+					"summary": "TR: BC-9162 pas parti",
+					"description": "> Berlin / GLS / prêt à fermer\nMême souci que la rangée de ce matin, la saisie est complète mais on ne peut rien coller.",
+					"requester": {
+						"name": "Dune Arvel",
+						"org": "Bocalume"
+					},
+					"site": "Nef Sorne",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"BC-9162"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-032",
+					"at": "2026-12-02T14:19:00+01:00",
+					"summary": "ça mouline PS-2314",
+					"description": "Colis pour Ulm. J'ai changé le rouleau pour rien apparemment. GLS ne me donne même pas le numéro.",
+					"requester": {
+						"name": "Mira Navel",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"PS-2314"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-030",
+					"at": "2026-12-02T12:45:00+01:00",
+					"summary": "Commande bloquée FB-4851",
+					"description": "À mettre avec les GLS pour Düsseldorf. Emballée depuis 8h, pas d'étiquette à donner au quai.",
+					"requester": {
+						"name": "Lise Auvrel",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"FB-4851"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-028",
+					"at": "2026-12-02T11:30:00+01:00",
+					"summary": "Add LV-7792 to the German ones",
+					"description": "GLS label timed out again. It's a different trolley now if anyone is coming down to look.",
+					"requester": {
+						"name": "Ren Ollive",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"LV-7792"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-026",
+					"at": "2026-12-02T10:13:00+01:00",
+					"summary": "réf VP-5984",
+					"description": "Tjs bloquée, cf mail précédent. Le chauffeur passe à midi.",
+					"requester": {
+						"name": "Eno Rivel",
+						"org": "Virepot"
+					},
+					"site": "Cour Luse",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"VP-5984"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-023",
+					"at": "2026-12-02T09:06:00+01:00",
+					"summary": "FB-4840 encore une",
+					"description": "Même pile Allemagne GLS que Lise. À chaque fois je dois revenir à la liste à la main.",
+					"requester": {
+						"name": "Tess Avrin",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"FB-4840"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-021",
+					"at": "2026-12-02T08:27:00+01:00",
+					"summary": "BC-9137 en attente GLS",
+					"description": "Hambourg. Il me demande de patienter et ensuite plus rien. Pas de papier dans le bac, le colis France suivant oui.",
+					"requester": {
+						"name": "Dune Arvel",
+						"org": "Bocalume"
+					},
+					"site": "Nef Sorne",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"BC-9137"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-019",
+					"at": "2026-12-02T07:55:00+01:00",
+					"summary": "LV-7681 again",
+					"description": "Still blocked, see previous email. Shift lead wants a ticket number.",
+					"requester": {
+						"name": "Ren Ollive",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"LV-7681"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-016",
+					"at": "2026-12-02T06:42:00+01:00",
+					"summary": "PS-2216 reprise ce matin",
+					"description": "Même écran qu'hier. On l'a laissé dans le bac du fond avec les autres pour l'Allemagne.",
+					"requester": {
+						"name": "Malo Tilvin",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"PS-2216"
+					],
+					"state": "waiting",
+					"told": true
+				},
+				{
+					"id": "T-015",
+					"at": "2026-12-01T17:28:00+01:00",
+					"summary": "NB-3098 sin pegatina",
+					"description": "Con GLS a Bremen. Me quedé esperando y ahora dice que vuelva a probar. Salieron los de aquí con la misma máquina.",
+					"requester": {
+						"name": "Pol Navir",
+						"org": "Nubrelia"
+					},
+					"site": "Patio Nubal",
+					"channel": "email",
+					"lang": "ES",
+					"orders": [
+						"NB-3098"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-013",
+					"at": "2026-12-01T14:46:00+01:00",
+					"summary": "FB-4829 can't close",
+					"description": "GLS DE on my sheet. Doesn't matter which login. On the second try I got 'Service temporarily unavailable' in a tiny white box.",
+					"requester": {
+						"name": "Tess Avrin",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"FB-4829"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-012",
+					"at": "2026-12-01T13:02:00+01:00",
+					"summary": "commande bloquée VP-5984",
+					"description": "Destination Leipzig, service GLS habituel. Le test imprimante sort bien lui.",
+					"requester": {
+						"name": "Eno Rivel",
+						"org": "Virepot"
+					},
+					"site": "Cour Luse",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"VP-5984"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-010",
+					"at": "2026-12-01T11:24:00+01:00",
+					"summary": "Re: FB-4812",
+					"description": "Toujours dessus. Voir mon mail de ce matin svp, je pars en pause.",
+					"requester": {
+						"name": "Lise Auvrel",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"FB-4812"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-008",
+					"at": "2026-12-01T10:06:00+01:00",
+					"summary": "Reprint gives me nothing either",
+					"description": "LV-7681, GLS to Kiel. There's no tracking number in history to reprint from actually. Can someone get this one off my station.",
+					"requester": {
+						"name": "Ren Ollive",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"LV-7681"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-005",
+					"at": "2026-12-01T08:52:00+01:00",
+					"summary": "Germany bench filling up",
+					"description": "BC-9108 BC-9110. Both GLS. We get as far as confirming the parcel then thrown back to pack. German customer on the phone for one of them.",
+					"requester": {
+						"name": "Ivo Pellan",
+						"org": "Bocalume"
+					},
+					"site": "Nef Sorne",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"BC-9108",
+						"BC-9110"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-003",
+					"at": "2026-12-01T08:04:00+01:00",
+					"summary": "PS-2216 allemagne",
+					"description": "Pas moyen de sortir le bon GLS. Celle pour Gand juste avant est sortie nickel.",
+					"requester": {
+						"name": "Malo Tilvin",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"PS-2216"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-001",
+					"at": "2026-12-01T07:43:00+01:00",
+					"summary": "FB-4812 reste sur la balance",
+					"description": "GLS pour Essen. Le poids remonte, le rond tourne puis ça me rend la main sans étiquette. J'ai déjà repesé deux fois.",
+					"requester": {
+						"name": "Lise Auvrel",
+						"org": "Fenoufle"
+					},
+					"site": "Quai Brumel",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"FB-4812"
+					],
+					"state": "verified",
+					"told": true
+				}
+			],
+			"why": [
+				{
+					"kind": "carrier",
+					"title": "Carrier",
+					"label": "GLS",
+					"matches": [
+						"T-001",
+						"T-003",
+						"T-005",
+						"T-008",
+						"T-012",
+						"T-013",
+						"T-015",
+						"T-021",
+						"T-023",
+						"T-028",
+						"T-030",
+						"T-032",
+						"T-034",
+						"T-035",
+						"T-039",
+						"T-048",
+						"T-050",
+						"T-052",
+						"T-058"
+					]
+				},
+				{
+					"kind": "country",
+					"title": "Destination",
+					"label": "Germany",
+					"matches": [
+						"T-001",
+						"T-003",
+						"T-005",
+						"T-008",
+						"T-010",
+						"T-012",
+						"T-013",
+						"T-015",
+						"T-016",
+						"T-021",
+						"T-023",
+						"T-028",
+						"T-030",
+						"T-032",
+						"T-034",
+						"T-035",
+						"T-039",
+						"T-042",
+						"T-044",
+						"T-048",
+						"T-050",
+						"T-052",
+						"T-058"
+					]
+				},
+				{
+					"kind": "quote",
+					"title": "Quoted",
+					"label": "503 Service Unavailable",
+					"matches": [
+						"T-058"
+					],
+					"quote": {
+						"requestId": "T-058",
+						"text": "503 Service Unavailable"
+					}
+				}
+			],
+			"blast": {
+				"requests": 25,
+				"requesters": 10,
+				"clients": [
+					"Bocalume",
+					"Fenoufle",
+					"Loom Vetchlet",
+					"Nubrelia",
+					"Pli Sélive",
+					"Virepot"
+				],
+				"sites": [
+					"Clos Tilve",
+					"Cour Luse",
+					"Halle Ormeil",
+					"Nef Sorne",
+					"Patio Nubal",
+					"Quai Brumel"
+				],
+				"orders": [
+					"BC-9108",
+					"BC-9110",
+					"BC-9137",
+					"BC-9162",
+					"BC-9204",
+					"FB-4812",
+					"FB-4829",
+					"FB-4840",
+					"FB-4851",
+					"FB-4923",
+					"FB-4963",
+					"LV-7681",
+					"LV-7792",
+					"LV-7821",
+					"NB-3098",
+					"NB-3226",
+					"PS-2216",
+					"PS-2314",
+					"PS-2370",
+					"VP-5984",
+					"VP-6129"
+				]
+			},
+			"verified": 8,
+			"waiting": 17,
+			"foldedAt": "2026-12-01T08:52:00+01:00",
+			"updates": [
+				{
+					"n": 1,
+					"sentAt": "2026-12-01T09:52:00+01:00",
+					"requesters": 3,
+					"byLang": {
+						"FR": 2,
+						"EN": 1
+					}
+				},
+				{
+					"n": 2,
+					"sentAt": "2026-12-04T10:46:00+01:00",
+					"requesters": 10,
+					"byLang": {
+						"FR": 5,
+						"EN": 4,
+						"ES": 1
+					}
+				}
+			],
+			"untold": {},
+			"drafts": null
+		},
+		{
+			"id": "G-shopify-orders",
+			"headline": "Shopify orders not in WMS",
+			"state": "cleared",
+			"first": "2026-12-01T07:51:00+01:00",
+			"last": "2026-12-02T13:29:00+01:00",
+			"members": [
+				{
+					"id": "T-031",
+					"at": "2026-12-02T13:29:00+01:00",
+					"summary": "LV-7776 missed as well",
+					"description": "Forwarded from storefront\nPayment: complete\nFulfilment: unfulfilled\nThe girls have refreshed pick/pack all morning, Shopify batch hasn't appeared.",
+					"requester": {
+						"name": "Jo Sennel",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"LV-7776"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-027",
+					"at": "2026-12-02T10:41:00+01:00",
+					"summary": "No entra NB-3174 de la tienda",
+					"description": "Cobrado en Shopify ayer. Buscando por apellido tampoco sale en almacén. El último pedido que vemos es anterior a las siete y media de ayer.",
+					"requester": {
+						"name": "Ina Treval",
+						"org": "Nubrelia"
+					},
+					"site": "Patio Nubal",
+					"channel": "portal",
+					"lang": "ES",
+					"orders": [
+						"NB-3174"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-022",
+					"at": "2026-12-02T08:48:00+01:00",
+					"summary": "Shop orders missing from morning wave",
+					"description": "PS-2291 onwards are visible in our Shopify orders. Warehouse search including archived comes back empty. Wholesale upload went in fine.",
+					"requester": {
+						"name": "Nell Varo",
+						"org": "Pli Sélive"
+					},
+					"site": "Clos Tilve",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"PS-2291"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-018",
+					"at": "2026-12-02T07:22:00+01:00",
+					"summary": "VP-6011 toujours pas en prépa",
+					"description": "La boutique m'a envoyé la capture de Shopify. Elle existe bel et bien. Relance du bouton importer, zéro ligne.",
+					"requester": {
+						"name": "Maé Sorlin",
+						"org": "Virepot"
+					},
+					"site": "Cour Luse",
+					"channel": "portal",
+					"lang": "FR",
+					"orders": [
+						"VP-6011"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-011",
+					"at": "2026-12-01T12:36:00+01:00",
+					"summary": "Fwd: another sale after 7743",
+					"description": "> Order confirmed LV-7759\n> View in Shopify admin\nStill ends at 7740 on the warehouse screen. Please don't ask the shop to put them through again.",
+					"requester": {
+						"name": "Kit Marven",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "email",
+					"lang": "EN",
+					"orders": [
+						"LV-7759"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-006",
+					"at": "2026-12-01T09:10:00+01:00",
+					"summary": "TR: commande boutique VP-6011",
+					"description": "De : caisse web\nObjet : paiement capturé\n> VP-6011 / retrait stock principal\nRien chez nous même en enlevant le filtre du jour. Idem 6012. On lance la vague quand ?",
+					"requester": {
+						"name": "Maé Sorlin",
+						"org": "Virepot"
+					},
+					"site": "Cour Luse",
+					"channel": "email",
+					"lang": "FR",
+					"orders": [
+						"VP-6011"
+					],
+					"state": "verified",
+					"told": true
+				},
+				{
+					"id": "T-002",
+					"at": "2026-12-01T07:51:00+01:00",
+					"summary": "Where's web 7743?",
+					"description": "Shopify says paid at 07:18. Last thing in our pick list is LV-7740. Usually I can barely get the page open before it's in there.",
+					"requester": {
+						"name": "Kit Marven",
+						"org": "Loom Vetchlet"
+					},
+					"site": "Halle Ormeil",
+					"channel": "portal",
+					"lang": "EN",
+					"orders": [
+						"LV-7740"
+					],
+					"state": "verified",
+					"told": true
+				}
+			],
+			"why": [
+				{
+					"kind": "carrier",
+					"title": "System",
+					"label": "Shopify",
+					"matches": [
+						"T-002",
+						"T-006",
+						"T-011",
+						"T-018",
+						"T-022",
+						"T-027",
+						"T-031"
+					]
+				},
+				{
+					"kind": "symptom",
+					"title": "Symptom",
+					"label": "Paid order missing",
+					"matches": [
+						"T-002",
+						"T-006",
+						"T-011",
+						"T-018",
+						"T-022",
+						"T-027",
+						"T-031"
+					]
+				}
+			],
+			"blast": {
+				"requests": 7,
+				"requesters": 5,
+				"clients": [
+					"Loom Vetchlet",
+					"Nubrelia",
+					"Pli Sélive",
+					"Virepot"
+				],
+				"sites": [
+					"Clos Tilve",
+					"Cour Luse",
+					"Halle Ormeil",
+					"Patio Nubal"
+				],
+				"orders": [
+					"LV-7740",
+					"LV-7759",
+					"LV-7776",
+					"NB-3174",
+					"PS-2291",
+					"VP-6011"
+				]
+			},
+			"verified": 7,
+			"waiting": 0,
+			"foldedAt": "2026-12-01T12:36:00+01:00",
+			"updates": [
+				{
+					"n": 1,
+					"sentAt": "2026-12-01T13:36:00+01:00",
+					"requesters": 2,
+					"byLang": {
+						"EN": 1,
+						"FR": 1
+					}
+				},
+				{
+					"n": 2,
+					"sentAt": "2026-12-02T14:29:00+01:00",
+					"requesters": 5,
+					"byLang": {
+						"EN": 3,
+						"FR": 1,
+						"ES": 1
+					}
+				}
+			],
+			"untold": {},
+			"drafts": null
+		}
+	],
+	"oneOffs": [
+		{
+			"id": "T-091",
+			"at": "2026-12-06T13:24:00+01:00",
+			"summary": "Old supervisor still on handover PDF",
+			"org": "Loom Vetchlet",
+			"lang": "EN"
+		},
+		{
+			"id": "T-089",
+			"at": "2026-12-06T12:04:00+01:00",
+			"summary": "Besoin d'ouvrir allée C dimanche",
+			"org": "Virepot",
+			"lang": "FR"
+		},
+		{
+			"id": "T-087",
+			"at": "2026-12-06T10:38:00+01:00",
+			"summary": "NB-3312 cinta rota al recibir",
+			"org": "Nubrelia",
+			"lang": "ES"
+		},
+		{
+			"id": "T-085",
+			"at": "2026-12-06T09:27:00+01:00",
+			"summary": "GLS LV-8014 address correction",
+			"org": "Loom Vetchlet",
+			"lang": "EN"
+		},
+		{
+			"id": "T-082",
+			"at": "2026-12-06T07:47:00+01:00",
+			"summary": "Need an extra copy of one manifest",
+			"org": "Fenoufle",
+			"lang": "EN"
+		},
+		{
+			"id": "T-080",
+			"at": "2026-12-05T17:02:00+01:00",
+			"summary": "Prix d'achat visible au picking",
+			"org": "Fenoufle",
+			"lang": "FR"
+		},
+		{
+			"id": "T-079",
+			"at": "2026-12-05T15:44:00+01:00",
+			"summary": "One return has someone else's photo",
+			"org": "Tavelune",
+			"lang": "EN"
+		},
+		{
+			"id": "T-077",
+			"at": "2026-12-05T13:18:00+01:00",
+			"summary": "Can we have CSV dates as year-month-day?",
+			"org": "Loom Vetchlet",
+			"lang": "EN"
+		},
+		{
+			"id": "T-074",
+			"at": "2026-12-05T11:15:00+01:00",
+			"summary": "Commande VP-6185 en double dans mon fichier",
+			"org": "Virepot",
+			"lang": "FR"
+		},
+		{
+			"id": "T-072",
+			"at": "2026-12-05T10:08:00+01:00",
+			"summary": "Avoir pour le retour à vide",
+			"org": "Bocalume",
+			"lang": "FR"
+		},
+		{
+			"id": "T-070",
+			"at": "2026-12-05T09:12:00+01:00",
+			"summary": "Bip continu du lecteur à la réception",
+			"org": "Pli Sélive",
+			"lang": "FR"
+		},
+		{
+			"id": "T-067",
+			"at": "2026-12-05T07:58:00+01:00",
+			"summary": "Cambio de punto de recogida NB-3284",
+			"org": "Nubrelia",
+			"lang": "ES"
+		},
+		{
+			"id": "T-065",
+			"at": "2026-12-04T16:34:00+01:00",
+			"summary": "LV-7890 one digit missing on phone",
+			"org": "Loom Vetchlet",
+			"lang": "EN"
+		},
+		{
+			"id": "T-063",
+			"at": "2026-12-04T13:28:00+01:00",
+			"summary": "Annuler mon inventaire brouillon",
+			"org": "Fenoufle",
+			"lang": "FR"
+		},
+		{
+			"id": "T-060",
+			"at": "2026-12-04T10:49:00+01:00",
+			"summary": "Étiquettes décalées sur le rouleau rose",
+			"org": "Tavelune",
+			"lang": "FR"
+		},
+		{
+			"id": "T-057",
+			"at": "2026-12-04T09:22:00+01:00",
+			"summary": "Please change invoice contact",
+			"org": "Loom Vetchlet",
+			"lang": "EN"
+		},
+		{
+			"id": "T-054",
+			"at": "2026-12-04T08:03:00+01:00",
+			"summary": "Déplacer BC-9215 de la vague",
+			"org": "Bocalume",
+			"lang": "FR"
+		},
+		{
+			"id": "T-049",
+			"at": "2026-12-03T15:22:00+01:00",
+			"summary": "Rajouter filtre « avec cadeau »",
+			"org": "Pli Sélive",
+			"lang": "FR"
+		},
+		{
+			"id": "T-046",
+			"at": "2026-12-03T12:17:00+01:00",
+			"summary": "GLS BC-9180 nom de rue tronqué par moi",
+			"org": "Bocalume",
+			"lang": "FR"
+		},
+		{
+			"id": "T-043",
+			"at": "2026-12-03T10:18:00+01:00",
+			"summary": "Où retrouver le poids réel de VP-5772 ?",
+			"org": "Virepot",
+			"lang": "FR"
+		},
+		{
+			"id": "T-040",
+			"at": "2026-12-03T08:32:00+01:00",
+			"summary": "Retour FB-4620 mauvais motif",
+			"org": "Fenoufle",
+			"lang": "FR"
+		},
+		{
+			"id": "T-037",
+			"at": "2026-12-03T07:12:00+01:00",
+			"summary": "Stuck again",
+			"org": "Tavelune",
+			"lang": "FR"
+		},
+		{
+			"id": "T-033",
+			"at": "2026-12-02T15:37:00+01:00",
+			"summary": "Can't sign out a borrowed scanner",
+			"org": "Fenoufle",
+			"lang": "EN"
+		},
+		{
+			"id": "T-029",
+			"at": "2026-12-02T12:08:00+01:00",
+			"summary": "GLS refuse le CP sur PS-2278",
+			"org": "Pli Sélive",
+			"lang": "FR"
+		},
+		{
+			"id": "T-024",
+			"at": "2026-12-02T09:34:00+01:00",
+			"summary": "Changer le nom qui sort en expéditeur",
+			"org": "Nubrelia",
+			"lang": "FR"
+		},
+		{
+			"id": "T-020",
+			"at": "2026-12-02T08:09:00+01:00",
+			"summary": "Enlever le doublon de rouleau",
+			"org": "Fenoufle",
+			"lang": "FR"
+		},
+		{
+			"id": "T-014",
+			"at": "2026-12-01T15:11:00+01:00",
+			"summary": "Compte du renfort du soir",
+			"org": "Pli Sélive",
+			"lang": "FR"
+		},
+		{
+			"id": "T-009",
+			"at": "2026-12-01T10:47:00+01:00",
+			"summary": "Tarif palette sur la facture de novembre",
+			"org": "Bocalume",
+			"lang": "FR"
+		},
+		{
+			"id": "T-007",
+			"at": "2026-12-01T09:38:00+01:00",
+			"summary": "Una caja mojada NB-3052",
+			"org": "Nubrelia",
+			"lang": "ES"
+		},
+		{
+			"id": "T-004",
+			"at": "2026-12-01T08:19:00+01:00",
+			"summary": "Autre colis FB-4791 adresse GLS",
+			"org": "Fenoufle",
+			"lang": "FR"
+		}
+	],
+	"selectedPileId": "G-colissimo-us-ddp",
+	"unreadDemo": [
+		{
+			"id": "T-089",
+			"at": "2026-12-06T12:04:00+01:00",
+			"summary": "Besoin d'ouvrir allée C dimanche",
+			"org": "Virepot",
+			"lang": "FR"
+		},
+		{
+			"id": "T-067",
+			"at": "2026-12-05T07:58:00+01:00",
+			"summary": "Cambio de punto de recogida NB-3284",
+			"org": "Nubrelia",
+			"lang": "ES"
+		}
+	]
+}

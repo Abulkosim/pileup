@@ -1,0 +1,40 @@
+{
+  "name": "pileup-frontend",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "fixture": "node scripts/make-fixture.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "shots": "node scripts/shots.mjs"
+  },
+  "dependencies": {
+    "@atlaskit/app-provider": "^8.3.0",
+    "@atlaskit/button": "^25.8.6",
+    "@atlaskit/checkbox": "^19.3.4",
+    "@atlaskit/flag": "^19.0.11",
+    "@atlaskit/heading": "^8.0.1",
+    "@atlaskit/icon": "^38.3.0",
+    "@atlaskit/lozenge": "^17.0.12",
+    "@atlaskit/primitives": "^23.0.0",
+    "@atlaskit/section-message": "^10.3.1",
+    "@atlaskit/skeleton": "^4.4.5",
+    "@atlaskit/tabs": "^21.3.2",
+    "@atlaskit/textarea": "^11.0.1",
+    "@atlaskit/tokens": "^20.15.0",
+    "@atlaskit/tooltip": "^24.4.8",
+    "@atlaskit/visually-hidden": "^4.4.0",
+    "@forge/bridge": "^7.5.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

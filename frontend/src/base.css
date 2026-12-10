@@ -1,0 +1,24 @@
+/* Page base. Colours and fonts are ADS tokens; the host (or the preview) loads the token themes.
+   The font shorthand goes on body, never html: ADS sizes are in rem and must stay relative to 16px. */
+html {
+	background-color: var(--ds-surface);
+}
+body {
+	margin: 0;
+	background-color: var(--ds-surface);
+	color: var(--ds-text);
+	font: var(--ds-font-body);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+::selection {
+	background-color: var(--ds-background-selected-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0s !important;
+		animation-duration: 0s !important;
+	}
+}

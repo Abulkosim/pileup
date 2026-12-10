@@ -1,0 +1,151 @@
+# Pileup queue page (frontend)
+
+The JSM agent queue page for Pileup, as a Forge Custom UI resource. Layout C from `design/sketches/c-timeline.html`: a 7-day arrivals strip with one lane per pile, then the selected pile, with its requests fanned out of a sliver stack and the update draft beside them.
+
+Built with Atlassian's own components and tokens (Atlaskit), so it looks like today's Jira.
+
+## Run it
+
+```sh
+cd frontend
+npm install
+npm run fixture          # rebuild src/data/fixture.json from data/dev/raw.json
+npx vite build           # dist/index.html (Forge) + dist/preview.html (local preview)
+node scripts/shots.mjs   # screenshot every state into shots/ (1440x900 and 1024x768)
+node scripts/drive.mjs   # drive the story (send, verify, j/k, f, x, undo) and check each step
+npm run dev              # live preview at /preview.html
+```
+
+Preview URL parameters (preview.html only):
+
+| Param | Values | Shows |
+|---|---|---|
+| `state` | `empty`, `loading`, `error`, `long` | no piles, skeleton lanes, couldn't-read banner, longest headlines and client names |
+| `theme` | `dark`, `light` | colour mode |
+| `pile` | a pile id, e.g. `G-gls-de-labels` | open that pile first |
+
+Keyboard: `j`/`k` move between piles, `f` folds a forming pile, `x` pulls the focused request out of its pile.
+
+## Stack and versions
+
+React **18.3.1**. Every Atlaskit package accepts React 18 or 19 at the top level, but their shared dependencies (`@atlaskit/analytics-next`, `interaction-context`, `portal`, `browser-apis`) still declare `react ^18.2.0` only. With React 19, npm nested a second react-dom 18 under them and the page crashed at load. React 18 is the version the whole tree supports.
+
+| Package | Version | Used for |
+|---|---|---|
+| @atlaskit/tokens | 20.15.0 | every colour, space, radius, font and motion value; light, dark, typography, spacing, shape themes |
+| @atlaskit/app-provider | 8.3.0 | theme provider |
+| @atlaskit/primitives | 23.0.0 | Box, Inline, Stack, Text, Pressable, xcss |
+| @atlaskit/heading | 8.0.1 | headings |
+| @atlaskit/button | 25.8.6 | new Button, IconButton, ButtonGroup (time window) |
+| @atlaskit/lozenge | 17.0.12 | state lozenges (new semantic appearances) |
+| @atlaskit/tabs | 21.3.2 | one draft per language |
+| @atlaskit/textarea | 11.0.1 | the draft |
+| @atlaskit/icon | 38.3.0 | new core icons (cross, undo, status-success) |
+| @atlaskit/tooltip | 24.4.8 | full request text, full headline |
+| @atlaskit/checkbox | 19.3.4 | "Moving" per order while verifying |
+| @atlaskit/flag | 19.0.11 | confirmations with Undo |
+| @atlaskit/section-message | 10.3.1 | couldn't-read banner |
+| @atlaskit/skeleton | 4.4.5 | loading lanes |
+| @atlaskit/visually-hidden | 4.4.0 | loading announcement |
+| @forge/bridge | 7.5.0 | `view.theme.enable()` in the Forge entry |
+| vite / typescript | 8.4.2 / 7.0.2 | build |
+
+`package.json` has no `"type": "module"` on purpose. Atlaskit's core icons ship as CommonJS with `__esModule`, and in a `type: module` package Vite 8 resolves their default import to the module object, which crashes React.
+
+## Data
+
+- `src/data/types.ts` is the view contract: `QueueView`, `PileView`, `MemberView`, `ArrivalView`, `WhyFact`, `BlastRadius`, `UpdateDraft`. Pile states are `forming | incident | update_sent | verifying | cleared`.
+- `scripts/make-fixture.mjs` builds `src/data/fixture.json` from `data/dev/raw.json`. **It comes from the labels, not from the core:** piles are the dev set's ground-truth groups. The core's real output will fill the same contract later (`src/data/source.ts` is the one place to swap). The page shows a "Demo data" lozenge while `source.kind` is `labels`.
+- Every number is computed by the script or by the page from the fixture: counts, spans, clients, sites, orders named, languages, verified and waiting. Why-facts carry the ids of the requests that support them, so their "n of N" counts stay true when a request is pulled out.
+- Hand-written, and marked as such in the script: headline and signature wording per pile, the patterns that test each why-fact, each pile's demo lifecycle state, and the three drafts.
+
+### Why "now" is Sun 6 Dec 2026, 15:00 (Paris)
+
+Checked against the data. At that moment:
+
+| Pile | Requests | First → last | Shape |
+|---|---|---|---|
+| GLS Germany labels failing | 25 | Tue 1 Dec 07:43 → Fri 4 Dec 09:46 | fast storm, thick band |
+| Colissimo refuses US DDP | 9 | Thu 3 Dec 07:44 → Sun 6 Dec 12:56 | slow pile, long thin band (selected) |
+| GLS Italy tracking stuck | 15 | Wed 2 Dec 07:03 → Sun 6 Dec 14:42 | slow, last request 18 min before now |
+| DPD rejects big consignments | 6 so far | Fri 4 Dec 07:38 → Sun 6 Dec 11:17 | still forming |
+| Shopify orders not in WMS | 7 | Tue 1 Dec → Wed 2 Dec | cleared |
+
+That is 92 requests read and 30 one-offs. 14:00 (the first guess) would cut GLS Italy's last request; 15:00 keeps it. Requests after now are left out, so the fixture is a snapshot at that moment.
+
+The dev set starts on Tue 1 Dec, so a plain 7-day window would be a quarter empty (Sun 29 Nov 15:00 to Tue 1 Dec 07:43). The strip starts no earlier than the day Pileup began reading, hatches the hours before the first request, and says "Pileup started reading Tue 1 Dec."
+
+Demo rules, all in the script: a pile is folded when its 3rd request lands; an update goes out 1 h after the fold (and, for piles past their last request, 1 h after it); in the verifying pile, the first day's orders are the verified ones.
+
+### Drafts
+
+Colissimo (the selected pile) has FR, EN and ES drafts, each under 60 words (the script checks). They say what is known (Colissimo now asks for the sender's customs ID; our customs template doesn't send it yet), that we are fixing the template, that nothing changes for the client, and that the request stays open until the parcel leaves the warehouse. They promise no time. Other piles show an empty draft per language after folding; the real drafts come from Forge LLM in the product.
+
+## Colour: two systems, one meaning each
+
+Lozenges say the **lifecycle step**, so no two states look alike:
+
+| State | Lozenge appearance | Means |
+|---|---|---|
+| Forming | `warning` (moved) | proposed by Pileup, waiting for the lead to fold |
+| Incident | `danger` (removed) | folded, nobody told yet |
+| Update sent | `information` (inprogress) | requesters told, waiting on the fix |
+| Verifying | `discovery` (new) | checking each order |
+| Cleared | `success` | every order moving, requests closed |
+| One-off | `neutral` | not grouped |
+
+The drawn strip and sliver stack say the **orders**, the thing customers feel: red (`color.chart.danger`) = orders still stuck in an open pile, orange (`color.chart.warning.bold`) = a pile still forming, green (`color.chart.success.bold`) = orders verified moving, grey (`color.chart.neutral`) = one-offs. So a blue "Update sent" lozenge sits on a red band: the lead has spoken, the orders are still stuck. The strip header carries the legend. The mapping lives in `src/lib/tone.ts`.
+
+## No truncated text
+
+Nothing on the page ends in "…" at 1440 or 1024, in any state. Text is whole or not shown:
+
+- Headlines are capped at the source: `HEADLINE_MAX` = 28 characters (`src/data/types.ts`, asserted in `make-fixture.mjs`). The core must respect it. The `long` state tests five headlines at that limit.
+- Lanes show at most two short facts ("7 not told · 2 h ago"), with the request count on the headline line.
+- Member rows and one-off rows grow to fit their summary and client name; the fan measures each row's centre, so curves still meet wrapped rows.
+- The why line and blast radius are short titled items ("Carrier Colissimo 9 of 9"); names behind a count (clients, sites, orders) sit in a tooltip.
+- `scripts/drive.mjs` walks every visible text node in 10 states × 2 sizes and fails on "…", ellipsis, line clamp or clipped nowrap text. A self-test proves the check catches a clipped line.
+
+## Drafts and links
+
+- Drafts live in `QueuePage` keyed by pile and update number, so switching piles never loses typing (checked in `drive.mjs`).
+- Sending waits 10 s with Undo and Send now; it also warns about language tabs not opened yet.
+- Request keys are links: `router.navigate('/browse/KEY')` from `@forge/bridge`, imported lazily because the bridge throws outside Jira. In the preview a flag says what would happen.
+
+## Theme and font
+
+- `src/main.tsx` (Forge): `view.theme.enable()` follows the Jira user's light or dark setting. If the bridge isn't there, it falls back to `setGlobalTheme` with light, dark, typography, spacing and shape.
+- `src/preview.tsx` (local only): `setGlobalTheme({ light, dark, typography, spacing, shape })`, colour mode from `?theme=`, plus Atlassian Sans from `frontend/.local-fonts/AtlassianSans-latin.woff2`, added at runtime with `FontFace` so it is never bundled into `dist/`. Download it once:
+
+  ```sh
+  mkdir -p .local-fonts && curl -o .local-fonts/AtlassianSans-latin.woff2 \
+    https://ds-cdn.prod-east.frontend.public.atl-paas.net/assets/fonts/atlassian-sans/v4/AtlassianSans-latin.woff2
+  ```
+
+**The production font is unverified.** In Jira, Atlassian Sans should come from the host's typography theme. Whether the font reaches a Custom UI iframe (and whether the app's CSP allows it) is not tested until this runs on a Jira site. Without it, the token font stack falls back to the system UI font.
+
+## Tokens
+
+Every colour, space, radius, font and motion value in `src/` comes from `@atlaskit/tokens`, through `token()`, xcss token names, or `var(--ds-*)` in `base.css`. There is no hex in `src/`.
+
+- The drawn parts (bands, slivers, ticks, fan curves) use `color.chart.danger`, `color.chart.warning.bold`, `color.chart.success.bold` and `color.chart.neutral`. The bold variants are used for warning and success because the plain ones are under 3:1 on the light surface.
+- Fixed pixel dimensions (lane heights, column widths, the 1600px page cap) are layout sizes, not spacing. ADS has no tokens for them.
+- The key caps (`components/Kbd.tsx`) are drawn with tokens: Atlaskit has no public keyboard-key component.
+
+## Not native (said plainly)
+
+- **The arrivals strip, sliver stack and fan** are hand-drawn SVG. That is intended: it is the one bespoke element.
+- **The member list** is a CSS grid styled like Dynamic Table rows, not `@atlaskit/dynamic-table`, because the fan measures each row to draw its curve.
+- **The window control** (72 h / 7 days / All) is a `ButtonGroup` of new Buttons with `isSelected` and `aria-pressed`. Atlaskit has no public segmented control.
+- **"Show N more" and request keys** are primitives `Pressable`s styled as links. The new Button has no link appearance without an `href`, and keys navigate through the Forge router, not an `href`.
+- **Flags** are `@atlaskit/flag` inside the iframe. In Jira they should become `showFlag` from `@forge/bridge`, so they render in the host.
+- **The Jira frame** (top bar, sidebar) is not drawn: the preview renders the iframe content only, full width. Inside Jira at 1440 the content area is narrower, about the 1024 shot.
+
+## Files
+
+- `src/QueuePage.tsx`: page state, actions (fold, unfold, send, verify, clear, pull out with undo), keyboard.
+- `src/components/ArrivalsStrip.tsx`: lanes and the SVG bands.
+- `src/components/PileDetail.tsx`, `MemberFan.tsx`, `UpdatePanel.tsx`: the selected pile.
+- `src/components/EmptyPiles.tsx`, `UnreadBanner.tsx`, `LoadingPage.tsx`: the empty, error and loading states.
+- `src/data/variants.ts`: preview-only reshaping of the fixture for each state.
+- `shots/`: screenshots from `scripts/shots.mjs` and `scripts/drive.mjs`.

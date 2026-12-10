@@ -1,0 +1,7532 @@
+{
+ "set": "holdout",
+ "method": "core",
+ "params": {
+  "join": 5,
+  "ask": 1.5,
+  "openWindowH": 72,
+  "followupWindowH": 168,
+  "weights": {
+   "error": 3,
+   "carrier": 2,
+   "symptom": 1,
+   "system": 1,
+   "country": 1,
+   "followup": 4,
+   "orderRef": 3,
+   "individual": -3
+  },
+  "decayMax": 1,
+  "maxAdjudications": 2
+ },
+ "elapsedMs": 156736,
+ "cost": {
+  "freshCalls": 110,
+  "cachedCalls": 0,
+  "freshCostUsd": 0.06567264999999997,
+  "totalCostUsd": 0.06567264999999997,
+  "inputTokens": 380217,
+  "outputTokens": 84952,
+  "failedCostUsd": 0.6071254599999999
+ },
+ "variant": "normal",
+ "metrics": {
+  "n": 90,
+  "bcubed": {
+   "precision": 1,
+   "recall": 0.907851851851852,
+   "f1": 0.9517005746233888
+  },
+  "pairwise": {
+   "precision": 1,
+   "recall": 0.8426150121065376,
+   "f1": 0.9145860709592641
+  },
+  "groupsRecovered": 4,
+  "groupsTotal": 6,
+  "recovered": {
+   "G-colissimo-us-ddp": false,
+   "G-dpd-pieces": false,
+   "G-gls-de-503": true,
+   "G-gls-it-tracking": true,
+   "G-shopify-stock": true,
+   "G-dispatch-mail": true
+  },
+  "perGroup": {
+   "G-colissimo-us-ddp": {
+    "size": 3,
+    "recall": 0.5555555555555555,
+    "mainShare": 0.6666666666666666
+   },
+   "G-dpd-pieces": {
+    "size": 3,
+    "recall": 0.5555555555555555,
+    "mainShare": 0.6666666666666666
+   },
+   "G-gls-de-503": {
+    "size": 25,
+    "recall": 0.8495999999999999,
+    "mainShare": 0.92
+   },
+   "G-gls-it-tracking": {
+    "size": 15,
+    "recall": 0.8755555555555555,
+    "mainShare": 0.9333333333333333
+   },
+   "G-shopify-stock": {
+    "size": 2,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dispatch-mail": {
+    "size": 2,
+    "recall": 1,
+    "mainShare": 1
+   }
+  },
+  "falseMerges": [],
+  "crossGroupMerges": 0,
+  "severeMerges": 0,
+  "oneOffsMerged": 0,
+  "oneOffPurity": 1,
+  "missedJoins": [
+   {
+    "id": "T-002",
+    "group": "G-colissimo-us-ddp",
+    "mainCluster": 17,
+    "inCluster": 1
+   },
+   {
+    "id": "T-004",
+    "group": "G-dpd-pieces",
+    "mainCluster": 15,
+    "inCluster": 3
+   },
+   {
+    "id": "T-038",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 20
+   },
+   {
+    "id": "T-051",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 24
+   },
+   {
+    "id": "T-058",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 13,
+    "inCluster": 26
+   }
+  ]
+ },
+ "bar": [
+  {
+   "name": "merges across two true causes (any size)",
+   "target": "0",
+   "value": "0",
+   "pass": true
+  },
+  {
+   "name": "one-offs wrongly attached",
+   "target": "<= 2%",
+   "value": "0.0%",
+   "pass": true
+  },
+  {
+   "name": "merges between true groups of size >= 3",
+   "target": "0",
+   "value": "0",
+   "pass": true
+  },
+  {
+   "name": "B-cubed F1 (normal)",
+   "target": ">= 95%",
+   "value": "95.2",
+   "pass": true
+  }
+ ],
+ "groupStats": {
+  "groups": {
+   "G-colissimo-us-ddp": {
+    "size": 3,
+    "spanH": 49.166666666666664,
+    "slow": true,
+    "recall": 0.5555555555555555,
+    "mainShare": 0.6666666666666666
+   },
+   "G-dpd-pieces": {
+    "size": 3,
+    "spanH": 71.81666666666666,
+    "slow": true,
+    "recall": 0.5555555555555555,
+    "mainShare": 0.6666666666666666
+   },
+   "G-gls-de-503": {
+    "size": 25,
+    "spanH": 52.416666666666664,
+    "slow": true,
+    "recall": 0.8495999999999999,
+    "mainShare": 0.92
+   },
+   "G-gls-it-tracking": {
+    "size": 15,
+    "spanH": 95.38333333333334,
+    "slow": true,
+    "recall": 0.8755555555555555,
+    "mainShare": 0.9333333333333333
+   },
+   "G-shopify-stock": {
+    "size": 2,
+    "spanH": 26.4,
+    "slow": true,
+    "recall": 1,
+    "mainShare": 1
+   },
+   "G-dispatch-mail": {
+    "size": 2,
+    "spanH": 22.316666666666666,
+    "slow": false,
+    "recall": 1,
+    "mainShare": 1
+   }
+  },
+  "slowRecall": 0.8272222222222222,
+  "slowTickets": 48,
+  "fastRecall": 1,
+  "fastTickets": 2
+ },
+ "clusters": [
+  [
+   "T-013",
+   "T-014",
+   "T-017",
+   "T-019",
+   "T-021",
+   "T-024",
+   "T-026",
+   "T-028",
+   "T-030",
+   "T-031",
+   "T-033",
+   "T-035",
+   "T-040",
+   "T-041",
+   "T-044",
+   "T-045",
+   "T-047",
+   "T-049",
+   "T-052",
+   "T-055",
+   "T-057",
+   "T-059",
+   "T-060"
+  ],
+  [
+   "T-015",
+   "T-020",
+   "T-025",
+   "T-029",
+   "T-032",
+   "T-037",
+   "T-042",
+   "T-046",
+   "T-050",
+   "T-054",
+   "T-062",
+   "T-067",
+   "T-070",
+   "T-074"
+  ],
+  [
+   "T-018",
+   "T-056"
+  ],
+  [
+   "T-023",
+   "T-036"
+  ],
+  [
+   "T-066",
+   "T-077"
+  ],
+  [
+   "T-076",
+   "T-084"
+  ]
+ ],
+ "decisions": [
+  {
+   "ticketId": "T-001",
+   "joined": null,
+   "clusterId": "C1",
+   "why": null,
+   "candidates": [],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-002",
+   "joined": null,
+   "clusterId": "C2",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C1",
+     "score": -0.01,
+     "vetoes": [
+      "cluster is a one-off (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-003",
+   "joined": null,
+   "clusterId": "C3",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C2",
+     "score": -3.01,
+     "vetoes": [
+      "symptom families disjoint (access_problem vs label_failure)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C1",
+     "score": -3.02,
+     "vetoes": [
+      "cluster is a one-off (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-004",
+   "joined": null,
+   "clusterId": "C4",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C2",
+     "score": 1.98,
+     "vetoes": [
+      "carriers differ (DPD vs Colissimo)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -0.01,
+     "vetoes": [
+      "symptom families disjoint (label_failure vs access_problem)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C1",
+     "score": -0.03,
+     "vetoes": [
+      "cluster is a one-off (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-005",
+   "joined": null,
+   "clusterId": "C5",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C3",
+     "score": -2.02,
+     "vetoes": [
+      "one-off symptom (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C1",
+     "score": -2.03,
+     "vetoes": [
+      "one-off symptom (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=parcel_damaged_lost",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": -3.01,
+     "vetoes": [
+      "one-off symptom (parcel_damaged_lost)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (parcel_damaged_lost)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-006",
+   "joined": null,
+   "clusterId": "C6",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C5",
+     "score": -3.02,
+     "vetoes": [
+      "one-off symptom (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -3.04,
+     "vetoes": [
+      "one-off symptom (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": -3.05,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C1",
+     "score": -3.05,
+     "vetoes": [
+      "one-off symptom (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-007",
+   "joined": null,
+   "clusterId": "C7",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C5",
+     "score": -2.03,
+     "vetoes": [
+      "cluster is a one-off (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -2.04,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C6",
+     "score": -3.01,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": -3.04,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": -3.05,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-008",
+   "joined": null,
+   "clusterId": "C8",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C7",
+     "score": -2.02,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C5",
+     "score": -2.05,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -2.07,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C6",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": -3.06,
+     "vetoes": [
+      "one-off symptom (how_to)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-009",
+   "joined": null,
+   "clusterId": "C9",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C8",
+     "score": -3.02,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": -3.04,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C6",
+     "score": -3.05,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C5",
+     "score": -3.07,
+     "vetoes": [
+      "cluster is a one-off (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": -3.08,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-010",
+   "joined": null,
+   "clusterId": "C10",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C9",
+     "score": -3.02,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": -3.04,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": -3.06,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C6",
+     "score": -3.07,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C5",
+     "score": -3.09,
+     "vetoes": [
+      "cluster is a one-off (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-011",
+   "joined": null,
+   "clusterId": "C11",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C10",
+     "score": -0.02,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C9",
+     "score": -0.04,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C8",
+     "score": -0.06,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C7",
+     "score": -0.08,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C6",
+     "score": -0.09,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-012",
+   "joined": null,
+   "clusterId": "C12",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C11",
+     "score": -3.02,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C10",
+     "score": -3.04,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C9",
+     "score": -3.06,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": -3.08,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": -3.1,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-013",
+   "joined": null,
+   "clusterId": "C13",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C4",
+     "score": 1.69,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 1.67,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": -0.17,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C11",
+     "score": -0.2,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C10",
+     "score": -0.21,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-014",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 5",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 5,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 1.68,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 1.67,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": -0.18,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C11",
+     "score": -0.2,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-015",
+   "joined": null,
+   "clusterId": "C14",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C8",
+     "score": 3.74,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ],
+     "adjudication": {
+      "same_cause": "no",
+      "reason": "The only cluster member is a WMS how-to question about CSV export. The new ticket is a GLS Italy tracking-update failure in the TMS, so the problem differs."
+     }
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.99,
+     "vetoes": [
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 0.68,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 0.66,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (IT vs US)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": -0.18,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-016",
+   "joined": null,
+   "clusterId": "C15",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 0,
+     "vetoes": [
+      "countries differ (FR vs IT)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -0.01,
+     "vetoes": [
+      "countries differ (FR vs DE)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": -2.33,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": -2.34,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (FR vs US)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": -3.18,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)",
+      "one-off symptom (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-017",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: symptom=label_failure, system=tms, carrier_country=DE; score 2.98; adjudicated: Same window as the GLS Germany label cluster (T-013, T-014). Essen is in Germany, and the blank page with no tracking number is the same label failure. Carrier is not named, but nothing conflicts.",
+   "candidates": [
+    {
+     "clusterId": "C3",
+     "score": 3.66,
+     "vetoes": [
+      "symptom families disjoint (label_failure vs access_problem)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.98,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same window as the GLS Germany label cluster (T-013, T-014). Essen is in Germany, and the blank page with no tracking number is the same label failure. Carrier is not named, but nothing conflicts."
+     }
+    },
+    {
+     "clusterId": "C4",
+     "score": 1.67,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 1.65,
+     "vetoes": [
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 0.99,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-018",
+   "joined": null,
+   "clusterId": "C16",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C4",
+     "score": 3.66,
+     "vetoes": [],
+     "evidence": [
+      "carrier=DPD",
+      "symptom=label_failure",
+      "system=tms"
+     ],
+     "adjudication": {
+      "same_cause": "unsure",
+      "reason": "Same carrier (DPD), TMS label failure, and multi-piece pattern as T-004, but this ticket reports an explicit label_limit_exceeded error, not an endless spinner. That may be a piece-count limit rule rather than the same fault, so it needs checking."
+     }
+    },
+    {
+     "clusterId": "C13",
+     "score": 1.99,
+     "vetoes": [
+      "carriers differ (DPD vs GLS)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 1.64,
+     "vetoes": [
+      "carriers differ (DPD vs Colissimo)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 0.99,
+     "vetoes": [
+      "carriers differ (DPD vs GLS)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 0.98,
+     "vetoes": [
+      "carriers differ (DPD vs GLS)",
+      "errors differ (label_limit_exceeded vs tracking_stale)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-019",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.99; adjudicated: Same GLS Germany TMS label failure: label spins with no print, same 2 Dec window. Tried two workstations, so not local. Destination differs (Bremen), which is expected.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same GLS Germany TMS label failure: label spins with no print, same 2 Dec window. Tried two workstations, so not local. Destination differs (Bremen), which is expected."
+     }
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.98,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.98,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 2,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 1.66,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-020",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 7.97",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 7.97,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.99,
+     "vetoes": [
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.98,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 0.99,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "errors differ (tracking_stale vs label_limit_exceeded)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 0.65,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-021",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: follow-up from same requester or org, same order ref as T-013; score 6.98",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 6.98,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org",
+      "same order ref as T-013"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 3.97,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": 3.68,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -0.01,
+     "vetoes": [
+      "symptom families disjoint (order_blocked vs tracking_not_updating)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C16",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-022",
+   "joined": null,
+   "clusterId": "C17",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C8",
+     "score": -2.3,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": -2.33,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C5",
+     "score": -2.35,
+     "vetoes": [
+      "cluster is a one-off (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -2.37,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -3.01,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-023",
+   "joined": null,
+   "clusterId": "C18",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C2",
+     "score": 4.61,
+     "vetoes": [],
+     "evidence": [
+      "carrier=Colissimo",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=US"
+     ],
+     "adjudication": {
+      "same_cause": "no",
+      "reason": "Same carrier and US destination, but this ticket shows a visible triangle warning tied to the duties-paid checkbox, while T-002 is a silent no-label return. Different mechanism."
+     }
+    },
+    {
+     "clusterId": "C13",
+     "score": 1.99,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "countries differ (US vs DE)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 1.97,
+     "vetoes": [
+      "carriers differ (Colissimo vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 1.63,
+     "vetoes": [
+      "carriers differ (Colissimo vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 0.98,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "countries differ (US vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-024",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.98; adjudicated: Same GLS Germany TMS label-generation failure (spinner/retry, no label printed) as the cluster, with no sign of a different cause.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same GLS Germany TMS label-generation failure (spinner/retry, no label printed) as the cluster, with no sign of a different cause."
+     }
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.97,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.94,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.99,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 1.96,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-025",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 4.96; adjudicated: Same carrier (GLS), country (Italy, Milan), system (TMS) and symptom: GLS tracking shows progress while the platform still shows not shipped.",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 4.96,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same carrier (GLS), country (Italy, Milan), system (TMS) and symptom: GLS tracking shows progress while the platform still shows not shipped."
+     }
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.99,
+     "vetoes": [
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.94,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0.98,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (IT vs US)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 0.95,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-026",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: symptom=label_failure, system=tms, carrier_country=DE; score 2.98; adjudicated: Same pattern as the GLS Germany TMS label-failure cluster (DE, label generation, same morning window). Carrier is unstated, but nothing points to a different cause.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 2.98,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same pattern as the GLS Germany TMS label-failure cluster (DE, label generation, same morning window). Carrier is unstated, but nothing points to a different cause."
+     }
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.97,
+     "vetoes": [
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 1.94,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 1.6,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 1.58,
+     "vetoes": [
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-027",
+   "joined": null,
+   "clusterId": "C19",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C17",
+     "score": -2.05,
+     "vetoes": [
+      "one-off symptom (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": -2.35,
+     "vetoes": [
+      "one-off symptom (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": -2.37,
+     "vetoes": [
+      "one-off symptom (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C5",
+     "score": -2.4,
+     "vetoes": [
+      "one-off symptom (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -2.42,
+     "vetoes": [
+      "one-off symptom (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-028",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier_country=DE, follow-up from same requester or org; score 4.97; adjudicated: Same org and site as T-014, same Bonn destination, and the same missing GLS label. It's a repeat of that failure, with no sign of a separate local printer fault.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier_country=DE",
+      "follow-up from same requester or org"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same org and site as T-014, same Bonn destination, and the same missing GLS label. It's a repeat of that failure, with no sign of a separate local printer fault."
+     }
+    },
+    {
+     "clusterId": "C17",
+     "score": 3.94,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C6",
+     "score": 3.6,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": -0.02,
+     "vetoes": [
+      "cluster is a one-off (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C14",
+     "score": -0.04,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (printing_failure vs tracking_not_updating)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-029",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 7.95",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 7.95,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.99,
+     "vetoes": [
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.89,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0.93,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (IT vs US)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 0.9,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "errors differ (tracking_stale vs label_limit_exceeded)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-030",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.96; adjudicated: Same GLS Germany label failure in the TMS. The 503-style \"service indisponible\" appears before printer selection, and changing the roll did not help, so it is not a local printer fault.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.96,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same GLS Germany label failure in the TMS. The 503-style \"service indisponible\" appears before printer selection, and changing the roll did not help, so it is not a local printer fault."
+     }
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.97,
+     "vetoes": [
+      "errors differ (unavailable vs tracking_stale)",
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.85,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.9,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 1.87,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "errors differ (unavailable vs label_limit_exceeded)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-031",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: follow-up from same requester or org, same order ref as T-017; score 6.84",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 6.84,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org",
+      "same order ref as T-017"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": 4.36,
+     "vetoes": [
+      "symptom families disjoint (order_blocked vs access_problem)"
+     ],
+     "evidence": [
+      "system=wms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": 0.77,
+     "vetoes": [
+      "cluster is a one-off (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms"
+     ]
+    },
+    {
+     "clusterId": "C17",
+     "score": 0.73,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": 0.43,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-032",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 7.79",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 7.79,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.99,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.68,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0.73,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (IT vs US)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 0.69,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "errors differ (tracking_stale vs label_limit_exceeded)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-033",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: symptom=label_failure, system=tms; score 1.99; adjudicated: Same org and site as T-013/T-021, same Kiel tour as TV-6811, and the same label spinner with no label printed, on the cluster's dates. No different cause is indicated.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same org and site as T-013/T-021, same Kiel tour as TV-6811, and the same label spinner with no label printed, on the cluster's dates. No different cause is indicated."
+     }
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.72,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 1.69,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 1.35,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 1.34,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-034",
+   "joined": null,
+   "clusterId": "C20",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C15",
+     "score": 0.67,
+     "vetoes": [
+      "countries differ (ES vs FR)",
+      "one-off symptom (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=address_issue",
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -0.01,
+     "vetoes": [
+      "countries differ (ES vs DE)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -0.01,
+     "vetoes": [
+      "countries differ (ES vs IT)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": -2.28,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (ES vs US)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": -2.32,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-035",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.99; adjudicated: GLS Germany label confirm fails with Retry in the TMS, matching the cluster's carrier, country, system and symptom. The French GLS order succeeding fits a Germany-specific failure. No different cause is indicated.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "GLS Germany label confirm fails with Retry in the TMS, matching the cluster's carrier, country, system and symptom. The French GLS order succeeding fits a Germany-specific failure. No different cause is indicated."
+     }
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.99,
+     "vetoes": [
+      "countries differ (DE vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.98,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.67,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.71,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-036",
+   "joined": "C18",
+   "clusterId": "C18",
+   "why": "shared: carrier=Colissimo, symptom=label_failure, system=tms, carrier_country=US; score 4.7; adjudicated: Same carrier (Colissimo), US destination, TMS label failure, and DDP/duties-paid option with a sender-level error matching T-023's warning at sender level.",
+   "candidates": [
+    {
+     "clusterId": "C18",
+     "score": 4.7,
+     "vetoes": [],
+     "evidence": [
+      "carrier=Colissimo",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=US"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same carrier (Colissimo), US destination, TMS label failure, and DDP/duties-paid option with a sender-level error matching T-023's warning at sender level."
+     }
+    },
+    {
+     "clusterId": "C2",
+     "score": 4.32,
+     "vetoes": [],
+     "evidence": [
+      "carrier=Colissimo",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=US"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 1.99,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)",
+      "countries differ (US vs DE)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 1.67,
+     "vetoes": [
+      "carriers differ (Colissimo vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 1.33,
+     "vetoes": [
+      "carriers differ (Colissimo vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-037",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, symptom=tracking_not_updating, system=tms, follow-up from same requester or org, same order ref as T-015; score 11.97",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 11.97,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "follow-up from same requester or org",
+      "same order ref as T-015"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": 3.74,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": 3.39,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 1,
+     "vetoes": [
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 0.99,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-038",
+   "joined": null,
+   "clusterId": "C21",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 3.98,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C17",
+     "score": 3.69,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C6",
+     "score": 3.35,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -0.01,
+     "vetoes": [
+      "symptom families disjoint (order_blocked vs tracking_not_updating)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C18",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 3 open threads (C13, C17, C6) and nothing but the org ties this ticket to C13, C17, C6"
+  },
+  {
+   "ticketId": "T-039",
+   "joined": null,
+   "clusterId": "C22",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C21",
+     "score": -3.01,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -3.01,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": -3.02,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -3.02,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": -3.03,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-040",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: follow-up from same requester or org, same order ref as T-026; score 6.97",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 6.97,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org",
+      "same order ref as T-026"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": 3.45,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 3.31,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C22",
+     "score": -0.01,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C21",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-041",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.99; adjudicated: Same GLS Germany label failure in the TMS, same org and site as T-019 (Hebra Nube, Nave del Hilo Azul). The customer's toner theory is ruled out by a successful delivery note, so no different cause is shown.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same GLS Germany label failure in the TMS, same org and site as T-019 (Hebra Nube, Nave del Hilo Azul). The customer's toner theory is ruled out by a successful delivery note, so no different cause is shown."
+     }
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.97,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.95,
+     "vetoes": [
+      "countries differ (DE vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.63,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.97,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-042",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 7.96",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 7.96,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.99,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.94,
+     "vetoes": [
+      "countries differ (IT vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.62,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0.96,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (IT vs US)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-043",
+   "joined": null,
+   "clusterId": "C23",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C3",
+     "score": -1.72,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=access_problem",
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": -2.31,
+     "vetoes": [
+      "cluster is a one-off (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C17",
+     "score": -2.35,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": -2.65,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": -2.68,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-044",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.97; adjudicated: Same GLS Germany TMS label failure (spinning, no label, no reference) as the cluster; Fallow Spindle already reported this on T-035, and nothing points to another cause.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same GLS Germany TMS label failure (spinning, no label, no reference) as the cluster; Fallow Spindle already reported this on T-035, and nothing points to another cause."
+     }
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.98,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.93,
+     "vetoes": [
+      "countries differ (DE vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.6,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.94,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-045",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.99; adjudicated: Same GLS Germany label failure in the TMS, same site and day, with no sign of another cause. Lübeck is another German destination; the weight-step loop matches the cluster's silent label failures.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same GLS Germany label failure in the TMS, same site and day, with no sign of another cause. Lübeck is another German destination; the weight-step loop matches the cluster's silent label failures."
+     }
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.98,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.92,
+     "vetoes": [
+      "countries differ (DE vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.59,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.93,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-046",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 7.97",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 7.97,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.99,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.91,
+     "vetoes": [
+      "countries differ (IT vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.58,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0.92,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (IT vs US)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-047",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: error_signature=unavailable, symptom=label_failure, system=tms, carrier_country=DE; score 5.98",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 5.98,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=unavailable",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 4.99,
+     "vetoes": [
+      "errors differ (unavailable vs tracking_stale)",
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "system=tms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": 3.65,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": 3.31,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.91,
+     "vetoes": [
+      "countries differ (DE vs US)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-048",
+   "joined": null,
+   "clusterId": "C24",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C23",
+     "score": -2.05,
+     "vetoes": [
+      "symptom families disjoint (order_status_wrong vs access_problem)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": -2.36,
+     "vetoes": [
+      "cluster is a one-off (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C17",
+     "score": -2.4,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": -2.7,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": -2.73,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-049",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE, follow-up from same requester or org; score 8.97",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 8.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 6.96,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 5.55,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C11",
+     "score": 3.33,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.86,
+     "vetoes": [
+      "countries differ (DE vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-050",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 7.94",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 7.94,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.99,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.85,
+     "vetoes": [
+      "countries differ (IT vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.53,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0.87,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (IT vs US)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-051",
+   "joined": null,
+   "clusterId": "C25",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 3.83,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 3.82,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C22",
+     "score": 3.72,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 3.7,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C10",
+     "score": 3.13,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 6 open threads (C14, C13, C22, C18, C10, C1) and nothing but the org ties this ticket to C14, C13, C22, C18, C10, C1"
+  },
+  {
+   "ticketId": "T-052",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: error_signature=unavailable, carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE, follow-up from same requester or org; score 11.81",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 11.81,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=unavailable",
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C21",
+     "score": 3.7,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C17",
+     "score": 3.39,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C6",
+     "score": 3.05,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.83,
+     "vetoes": [
+      "errors differ (unavailable vs tracking_stale)",
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-053",
+   "joined": null,
+   "clusterId": "C26",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C15",
+     "score": 1.35,
+     "vetoes": [
+      "one-off symptom (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=address_issue",
+      "system=tms",
+      "carrier_country=FR",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 0.67,
+     "vetoes": [
+      "countries differ (FR vs ES)",
+      "one-off symptom (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=address_issue",
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 0,
+     "vetoes": [
+      "countries differ (FR vs DE)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -0.18,
+     "vetoes": [
+      "countries differ (FR vs IT)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": -2.31,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (FR vs US)",
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-054",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 7.81",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 7.81,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 2.99,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.99,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.67,
+     "vetoes": [
+      "countries differ (IT vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.34,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-055",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: error_signature=unavailable, carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 7.98",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 7.98,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=unavailable",
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.99,
+     "vetoes": [
+      "errors differ (unavailable vs tracking_stale)",
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 2.99,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.66,
+     "vetoes": [
+      "countries differ (DE vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.33,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-056",
+   "joined": "C16",
+   "clusterId": "C16",
+   "why": "shared: error_signature=label_limit_exceeded, carrier=DPD, symptom=label_failure, system=tms; score 6.34",
+   "candidates": [
+    {
+     "clusterId": "C16",
+     "score": 6.34,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=label_limit_exceeded",
+      "carrier=DPD",
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "carrier=DPD",
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2,
+     "vetoes": [
+      "carriers differ (DPD vs GLS)",
+      "errors differ (label_limit_exceeded vs unavailable)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 1.67,
+     "vetoes": [
+      "carriers differ (DPD vs Colissimo)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 0.99,
+     "vetoes": [
+      "carriers differ (DPD vs GLS)",
+      "errors differ (label_limit_exceeded vs tracking_stale)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-057",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: error_signature=unavailable, carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 7.99",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 7.99,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=unavailable",
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.98,
+     "vetoes": [
+      "errors differ (unavailable vs tracking_stale)",
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 2.97,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.65,
+     "vetoes": [
+      "countries differ (DE vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.32,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-058",
+   "joined": null,
+   "clusterId": "C27",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C24",
+     "score": 1.75,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=order_status_wrong",
+      "system=wms"
+     ]
+    },
+    {
+     "clusterId": "C23",
+     "score": 0.7,
+     "vetoes": [
+      "symptom families disjoint (order_status_wrong vs access_problem)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": 0.4,
+     "vetoes": [
+      "cluster is a one-off (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms"
+     ]
+    },
+    {
+     "clusterId": "C17",
+     "score": 0.35,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": 0.05,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-059",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier=GLS, symptom=label_failure, system=tms, carrier_country=DE; score 4.98; adjudicated: Same pattern as the GLS Germany TMS label cluster: label spins then fails, destination in Germany (Bremen), same org and site as earlier QP-2604 reports. No sign of a different cause.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure",
+      "system=tms",
+      "carrier_country=DE"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same pattern as the GLS Germany TMS label cluster: label spins then fails, destination in Germany (Bremen), same org and site as earlier QP-2604 reports. No sign of a different cause."
+     }
+    },
+    {
+     "clusterId": "C14",
+     "score": 2.96,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (label_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 2.96,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.63,
+     "vetoes": [
+      "countries differ (DE vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.3,
+     "vetoes": [
+      "countries differ (DE vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-060",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: carrier_country=DE, follow-up from same requester or org; score 4.98; adjudicated: Same org and site as the cluster, a Berlin (DE) parcel stuck at packing, and repeated label relaunch attempts, matching the GLS Germany label failure. No sign of a different cause.",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 4.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier_country=DE",
+      "follow-up from same requester or org"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same org and site as the cluster, a Berlin (DE) parcel stuck at packing, and repeated label relaunch attempts, matching the GLS Germany label failure. No sign of a different cause."
+     }
+    },
+    {
+     "clusterId": "C23",
+     "score": 4.67,
+     "vetoes": [
+      "symptom families disjoint (order_blocked vs access_problem)"
+     ],
+     "evidence": [
+      "system=wms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": 4,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 3.96,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 3.94,
+     "vetoes": [
+      "countries differ (DE vs IT)",
+      "symptom families disjoint (order_blocked vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-061",
+   "joined": null,
+   "clusterId": "C28",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 3.98,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 3.93,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C24",
+     "score": 3.71,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C9",
+     "score": 3.02,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 4 open threads (C13, C14, C9, C2) and nothing but the org ties this ticket to C13, C14, C9, C2"
+  },
+  {
+   "ticketId": "T-062",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT; score 7.91",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 7.91,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.96,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 2.9,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.57,
+     "vetoes": [
+      "countries differ (IT vs ES)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 2.25,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-063",
+   "joined": null,
+   "clusterId": "C29",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": -2.02,
+     "vetoes": [],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -2.06,
+     "vetoes": [],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": -2.11,
+     "vetoes": [],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": -2.12,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": -2.44,
+     "vetoes": [],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-064",
+   "joined": null,
+   "clusterId": "C30",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C29",
+     "score": -3.03,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -3.05,
+     "vetoes": [
+      "symptom families disjoint (printing_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C28",
+     "score": -3.07,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -3.09,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C27",
+     "score": -3.12,
+     "vetoes": [
+      "symptom families disjoint (printing_failure vs order_status_wrong)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-065",
+   "joined": null,
+   "clusterId": "C31",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C30",
+     "score": -3.18,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C29",
+     "score": -3.21,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -3.23,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C28",
+     "score": -3.25,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -3.27,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-066",
+   "joined": null,
+   "clusterId": "C32",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C31",
+     "score": -0.01,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C30",
+     "score": -0.18,
+     "vetoes": [
+      "symptom families disjoint (stock_mismatch vs printing_failure)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C29",
+     "score": -0.21,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C14",
+     "score": -0.24,
+     "vetoes": [
+      "errors differ (stock_sync_failed vs tracking_stale)",
+      "symptom families disjoint (stock_mismatch vs tracking_not_updating)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C28",
+     "score": -0.26,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-067",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT, follow-up from same requester or org, same order ref as T-015, T-037; score 14.75",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 14.75,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT",
+      "follow-up from same requester or org",
+      "same order ref as T-015, T-037"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 6.71,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": 3.08,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 2.65,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-068",
+   "joined": null,
+   "clusterId": "C33",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C27",
+     "score": -2.33,
+     "vetoes": [],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C24",
+     "score": -2.58,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C23",
+     "score": -2.63,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": -2.94,
+     "vetoes": [
+      "cluster is a one-off (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C17",
+     "score": -2.98,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-069",
+   "joined": null,
+   "clusterId": "C34",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": -2.03,
+     "vetoes": [
+      "one-off symptom (feature_request)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C29",
+     "score": -2.26,
+     "vetoes": [
+      "one-off symptom (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -2.32,
+     "vetoes": [
+      "one-off symptom (feature_request)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": -2.36,
+     "vetoes": [
+      "one-off symptom (feature_request)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": -2.38,
+     "vetoes": [
+      "one-off symptom (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-070",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT, follow-up from same requester or org; score 11.94",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 11.94,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 6.66,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 4,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)",
+      "countries differ (IT vs US)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C28",
+     "score": 3.68,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C24",
+     "score": 3.38,
+     "vetoes": [
+      "symptom families disjoint (tracking_not_updating vs order_status_wrong)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-071",
+   "joined": null,
+   "clusterId": "C35",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": -3.02,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C34",
+     "score": -3.04,
+     "vetoes": [
+      "one-off symptom (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C33",
+     "score": -3.06,
+     "vetoes": [
+      "one-off symptom (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": -3.09,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C31",
+     "score": -3.1,
+     "vetoes": [
+      "one-off symptom (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-072",
+   "joined": null,
+   "clusterId": "C36",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 3.96,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 3.62,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 3.56,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 3.24,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 5 open threads (C14, C13, C26, C18, C3) and nothing but the org ties this ticket to C14, C13, C26, C18, C3"
+  },
+  {
+   "ticketId": "T-073",
+   "joined": null,
+   "clusterId": "C37",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": -2.08,
+     "vetoes": [],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C34",
+     "score": -2.1,
+     "vetoes": [
+      "cluster is a one-off (feature_request)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C29",
+     "score": -2.36,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -2.42,
+     "vetoes": [],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": -2.46,
+     "vetoes": [],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-074",
+   "joined": "C14",
+   "clusterId": "C14",
+   "why": "shared: error_signature=tracking_stale, carrier=GLS, symptom=tracking_not_updating, system=tms, carrier_country=IT, follow-up from same requester or org; score 11.74",
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 11.74,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=tracking_stale",
+      "carrier=GLS",
+      "symptom=tracking_not_updating",
+      "system=tms",
+      "carrier_country=IT",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 6.4,
+     "vetoes": [
+      "errors differ (tracking_stale vs unavailable)",
+      "countries differ (IT vs DE)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 4,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)",
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "system=tms",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": 3,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 2.33,
+     "vetoes": [
+      "countries differ (IT vs FR)",
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "system=tms"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-075",
+   "joined": null,
+   "clusterId": "C38",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C33",
+     "score": -2.32,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C27",
+     "score": -2.65,
+     "vetoes": [],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C24",
+     "score": -2.89,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C23",
+     "score": -2.94,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -3.01,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-076",
+   "joined": null,
+   "clusterId": "C39",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C38",
+     "score": -0.01,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C14",
+     "score": -0.03,
+     "vetoes": [
+      "errors differ (email_not_sent vs tracking_stale)",
+      "symptom families disjoint (notification_missing vs tracking_not_updating)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C37",
+     "score": -0.21,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C36",
+     "score": -0.25,
+     "vetoes": [
+      "cluster is a one-off (parcel_damaged_lost)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C35",
+     "score": -0.27,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-077",
+   "joined": "C32",
+   "clusterId": "C32",
+   "why": "shared: error_signature=stock_sync_failed, symptom=stock_mismatch, system=shopify; score 4.63; adjudicated: Same system (Shopify), same stock_mismatch symptom and stock_sync_failed signature. Shop shows stale counts while WMS is correct, and other colours are affected too. Different org is expected.",
+   "candidates": [
+    {
+     "clusterId": "C32",
+     "score": 4.63,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=stock_sync_failed",
+      "symptom=stock_mismatch",
+      "system=shopify"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same system (Shopify), same stock_mismatch symptom and stock_sync_failed signature. Shop shows stale counts while WMS is correct, and other colours are affected too. Different org is expected."
+     }
+    },
+    {
+     "clusterId": "C39",
+     "score": -0.01,
+     "vetoes": [
+      "errors differ (stock_sync_failed vs email_not_sent)",
+      "symptom families disjoint (stock_mismatch vs notification_missing)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C38",
+     "score": -0.02,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C14",
+     "score": -0.04,
+     "vetoes": [
+      "errors differ (stock_sync_failed vs tracking_stale)",
+      "symptom families disjoint (stock_mismatch vs tracking_not_updating)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C37",
+     "score": -0.22,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-078",
+   "joined": null,
+   "clusterId": "C40",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C36",
+     "score": -2.27,
+     "vetoes": [
+      "one-off symptom (parcel_damaged_lost)"
+     ],
+     "evidence": [
+      "symptom=parcel_damaged_lost",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": -3.01,
+     "vetoes": [
+      "one-off symptom (parcel_damaged_lost)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C39",
+     "score": -3.02,
+     "vetoes": [
+      "one-off symptom (parcel_damaged_lost)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C38",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -3.05,
+     "vetoes": [
+      "carriers differ (Colis Privé vs GLS)",
+      "one-off symptom (parcel_damaged_lost)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-079",
+   "joined": null,
+   "clusterId": "C41",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C40",
+     "score": -3.02,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (how_to)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C39",
+     "score": -3.04,
+     "vetoes": [
+      "one-off symptom (how_to)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C38",
+     "score": -3.05,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -3.06,
+     "vetoes": [
+      "one-off symptom (how_to)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-080",
+   "joined": null,
+   "clusterId": "C42",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C38",
+     "score": -2.07,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C33",
+     "score": -2.39,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C27",
+     "score": -2.72,
+     "vetoes": [],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C24",
+     "score": -2.97,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": -3.02,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-081",
+   "joined": null,
+   "clusterId": "C43",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C14",
+     "score": 3.88,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C35",
+     "score": 3.64,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C30",
+     "score": 3.37,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 3.28,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 3,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 3 open threads (C14, C30, C13) and nothing but the org ties this ticket to C14, C30, C13"
+  },
+  {
+   "ticketId": "T-082",
+   "joined": null,
+   "clusterId": "C44",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C43",
+     "score": -3.03,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C42",
+     "score": -3.07,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": -3.09,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C40",
+     "score": -3.1,
+     "vetoes": [
+      "carriers differ (Mondial Relay vs Colis Privé)",
+      "cluster is a one-off (parcel_damaged_lost)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": -3.11,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-083",
+   "joined": null,
+   "clusterId": "C45",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C41",
+     "score": -2.26,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": -2.33,
+     "vetoes": [
+      "one-off symptom (how_to)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C37",
+     "score": -2.51,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C34",
+     "score": -2.61,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C29",
+     "score": -2.87,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=tms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-084",
+   "joined": "C39",
+   "clusterId": "C39",
+   "why": "shared: error_signature=email_not_sent, symptom=notification_missing, system=email; score 4.69; adjudicated: Same email failure: dispatch notices not delivered, shown as queued in Resend, same error signature as T-076. Different org is expected for a shared mail worker outage.",
+   "candidates": [
+    {
+     "clusterId": "C39",
+     "score": 4.69,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=email_not_sent",
+      "symptom=notification_missing",
+      "system=email"
+     ],
+     "adjudication": {
+      "same_cause": "yes",
+      "reason": "Same email failure: dispatch notices not delivered, shown as queued in Resend, same error signature as T-076. Different org is expected for a shared mail worker outage."
+     }
+    },
+    {
+     "clusterId": "C45",
+     "score": -0.01,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C44",
+     "score": -0.19,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C43",
+     "score": -0.22,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C42",
+     "score": -0.25,
+     "vetoes": [
+      "symptom families disjoint (notification_missing vs order_blocked)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-085",
+   "joined": null,
+   "clusterId": "C46",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C45",
+     "score": -2.03,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C42",
+     "score": -2.27,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": -2.29,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C38",
+     "score": -2.34,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C33",
+     "score": -2.66,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-086",
+   "joined": null,
+   "clusterId": "C47",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C30",
+     "score": -1.88,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=printing_failure",
+      "system=printer",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C46",
+     "score": -3.01,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C39",
+     "score": -3.03,
+     "vetoes": [
+      "symptom families disjoint (printing_failure vs notification_missing)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C45",
+     "score": -3.04,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C44",
+     "score": -3.21,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-087",
+   "joined": null,
+   "clusterId": "C48",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C46",
+     "score": -2.03,
+     "vetoes": [
+      "cluster is a one-off (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C42",
+     "score": -2.3,
+     "vetoes": [
+      "symptom families disjoint (stock_mismatch vs order_blocked)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": -2.35,
+     "vetoes": [],
+     "evidence": [
+      "symptom=stock_mismatch",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C38",
+     "score": -2.37,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C33",
+     "score": -2.69,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-088",
+   "joined": null,
+   "clusterId": "C49",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C46",
+     "score": -1.06,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C48",
+     "score": -2.03,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C45",
+     "score": -2.09,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C42",
+     "score": -2.33,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": -2.35,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-089",
+   "joined": null,
+   "clusterId": "C50",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C49",
+     "score": -2.03,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C46",
+     "score": -2.09,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C45",
+     "score": -2.12,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": -2.38,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C48",
+     "score": -3.06,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-090",
+   "joined": null,
+   "clusterId": "C51",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C49",
+     "score": -1.07,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C46",
+     "score": -1.12,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C50",
+     "score": -2.03,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C48",
+     "score": -2.09,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "system=wms",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C45",
+     "score": -2.15,
+     "vetoes": [
+      "one-off symptom (how_to)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=how_to",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  }
+ ],
+ "signatures": {
+  "T-001": {
+   "lang": "fr",
+   "gist_en": "A storage bin's bottom gave way when pulled from the rack; four cups broke, and the customer asks where to",
+   "symptom": "parcel_damaged_lost",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-1862"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-002": {
+   "lang": "en",
+   "gist_en": "Clicking Buy on a Colissimo shipment to Boston returns to the customs section with no visible error; no label is",
+   "symptom": "label_failure",
+   "carrier": "Colissimo",
+   "carrier_country": "US",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-7318"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-003": {
+   "lang": "fr",
+   "gist_en": "User asks to remove their old phone number from login codes, since the returned phone still receives them; new number",
+   "symptom": "access_problem",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-004": {
+   "lang": "fr",
+   "gist_en": "DPD label generation for a 12-carton shipment spins endlessly, then stops; a 2-carton shipment printed fine.",
+   "symptom": "label_failure",
+   "carrier": "DPD",
+   "carrier_country": null,
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-4408"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-005": {
+   "lang": "es",
+   "gist_en": "Customer signed for three packages at entry but found only two inside the cage; has seal photo and asks who",
+   "symptom": "parcel_damaged_lost",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-182"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-006": {
+   "lang": "en",
+   "gist_en": "Invoice RF-29 lists the Saturday line twice with the same pickup slip number; customer wants a credit for the duplicate.",
+   "symptom": "billing_question",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-29"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-007": {
+   "lang": "fr",
+   "gist_en": "Customer accidentally placed a duplicate order; asks to cancel order TV-2031 before shipping and keep TV-2030.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-2031",
+    "TV-2030"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-008": {
+   "lang": "fr",
+   "gist_en": "Customer asks which screen exports the article/location CSV filtered by aisle code, needed within 20 minutes for inventory.",
+   "symptom": "how_to",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dock Liseron",
+    "Dépôts Filandre"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-009": {
+   "lang": "en",
+   "gist_en": "Spare RF handheld scanner types Q for every character after its keyboard language was changed; customer asks where the reset",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "other",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Spindle Yard",
+    "Fallow Spindle"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-010": {
+   "lang": "fr",
+   "gist_en": "Return link for order MP-1933 expired yesterday; customer was absent, requester asks to reopen only that one.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "other",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-1933"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-011": {
+   "lang": "en",
+   "gist_en": "Vague unspecified problem still unresolved after shift handover; earlier call was made, no order reference given.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-012": {
+   "lang": "fr",
+   "gist_en": "Customer asks to move Friday's Chronopost pickup to 3 pm because the loading dock will be closed that morning.",
+   "symptom": "other",
+   "carrier": "Chronopost",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-013": {
+   "lang": "fr",
+   "gist_en": "GLS Germany label generation spins, then shows a retry prompt; nothing gets printed. Customer re-entered the Kiel postcode.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": "réessayer",
+   "order_refs": [
+    "TV-6811"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-014": {
+   "lang": "en",
+   "gist_en": "GLS label button spins for the Bonn tote order and the printer never starts; local orders print normally.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-5210"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-015": {
+   "lang": "fr",
+   "gist_en": "Customer still sees order in preparation after GLS pickup and tracking shows Parma; WMS shows no updates after creation.",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "DF-8101"
+   ],
+   "sites": [
+    "Dock Liseron",
+    "Dépôts Filandre"
+   ],
+   "scope": "single_order",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-016": {
+   "lang": "fr",
+   "gist_en": "Customer typed letter O instead of zero in postal code 59000 for a Lille order and cannot edit it once",
+   "symptom": "address_issue",
+   "carrier": "GLS",
+   "carrier_country": "FR",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-2046"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-017": {
+   "lang": "fr",
+   "gist_en": "Shipment to Essen ends on a blank page with no parcel number shown; recurring for this customer.",
+   "symptom": "label_failure",
+   "carrier": null,
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-3902"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "several_orders",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-018": {
+   "lang": "en",
+   "gist_en": "DPD label generation fails for an eleven-parcel consignment; the preview worked with ten parcels, so adding the eleventh blocks the",
+   "symptom": "label_failure",
+   "carrier": "DPD",
+   "carrier_country": null,
+   "system": "tms",
+   "error_signature": "label_limit_exceeded",
+   "error_text": null,
+   "order_refs": [
+    "CT-771"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-019": {
+   "lang": "es",
+   "gist_en": "GLS Bremen box label hangs after pressing generate, then the app closes; same on two workstations.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-6104"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-020": {
+   "lang": "en",
+   "gist_en": "Order FS-8803 still shows waiting for handover, though GLS tracking says delivered and the customer has the parcel.",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "FS-8803"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-021": {
+   "lang": "fr",
+   "gist_en": "Customer says the order is still blocked, following up on a morning email, and needs a deadline.",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-6811"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "single_order",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-022": {
+   "lang": "en",
+   "gist_en": "Pick screen shows a pink tin photo, but the blue tin in the slot matches the barcode. Buyer's pink photo",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-2078"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-023": {
+   "lang": "fr",
+   "gist_en": "Colissimo US label shows a warning triangle at sender level when the duties-paid option is ticked.",
+   "symptom": "label_failure",
+   "carrier": "Colissimo",
+   "carrier_country": "US",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": "Erreur étiquette MP-7342",
+   "order_refs": [
+    "MP-7342"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-024": {
+   "lang": "en",
+   "gist_en": "GLS shipment CT-9540 to Mainz shows a grey retry box on both packing logins; the driver is waiting now.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "CT-9540"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-025": {
+   "lang": "es",
+   "gist_en": "GLS tracking link shows out for delivery to Milan, but the internal shipment record still says not shipped; buyer contacting",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-8420"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-026": {
+   "lang": "fr",
+   "gist_en": "Order QP-2604 stuck: the shipping label PDF never arrives while the customer waits; parcel had to be set aside under",
+   "symptom": "label_failure",
+   "carrier": null,
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-2604"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-027": {
+   "lang": "fr",
+   "gist_en": "Customer requests a \"fragile\" filter on waves so glass items can be selected once instead of separated by hand at",
+   "symptom": "feature_request",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-028": {
+   "lang": "en",
+   "gist_en": "Another order for Bonn has no shipping sticker; requester asks to add it to an earlier open ticket.",
+   "symptom": "printing_failure",
+   "carrier": null,
+   "carrier_country": "DE",
+   "system": "printer",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-5214"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "several_orders",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-029": {
+   "lang": "fr",
+   "gist_en": "Parcel already received by the Bari shop, but our system still shows label created for this GLS shipment.",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": "étiquette créée",
+   "order_refs": [
+    "TV-9151"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-030": {
+   "lang": "fr",
+   "gist_en": "GLS Germany label fails at the end with \"service indisponible\" before any printer is selected; changing the printer roll did",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": "http_5xx",
+   "error_text": "service indisponible",
+   "order_refs": [
+    "MP-4710"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-031": {
+   "lang": "fr",
+   "gist_en": "Order BR-3902 is still blocked this morning, same as yesterday; customer refers to an earlier message for details.",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-3902"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-032": {
+   "lang": "en",
+   "gist_en": "Dashboard still shows a GLS Italy parcel on the dock, though the carrier has three later scans. Customer asks which",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "FS-8808"
+   ],
+   "sites": [
+    "Spindle Yard",
+    "Fallow Spindle"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-033": {
+   "lang": "fr",
+   "gist_en": "Shipping label for order TV-6820 never appears; the request spins with no result. Orders 681x on the same tour seem",
+   "symptom": "label_failure",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-6820"
+   ],
+   "sites": [
+    "Dalle des Ormes",
+    "Kiel"
+   ],
+   "scope": "several_orders",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-034": {
+   "lang": "es",
+   "gist_en": "Shipment address entered with wrong house number (71 instead of 17); Lugo recipient says 71 is a vacant lot; correction",
+   "symptom": "address_issue",
+   "carrier": "GLS",
+   "carrier_country": "ES",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-212"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-035": {
+   "lang": "en",
+   "gist_en": "Two Hamburg orders bounce on confirm with a Retry message on GLS; a French order from the same wave ships",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": "Retry",
+   "order_refs": [
+    "FS-3301"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "several_orders",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-036": {
+   "lang": "fr",
+   "gist_en": "Colissimo label for a US DDP shipment fails; the carrier response reports the sender field as null.",
+   "symptom": "label_failure",
+   "carrier": "Colissimo",
+   "carrier_country": "US",
+   "system": "tms",
+   "error_signature": "sender_field_missing",
+   "error_text": "{\"field\":\"sender\",\"value\":null}",
+   "order_refs": [
+    "BR-7380"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-037": {
+   "lang": "fr",
+   "gist_en": "Follow-up: order still stuck on the first line; driver says recipient signed this morning, but the status was not updated.",
+   "symptom": "tracking_not_updating",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "DF-8101"
+   ],
+   "sites": [
+    "Dock Liseron",
+    "Dépôts Filandre"
+   ],
+   "scope": "single_order",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-038": {
+   "lang": "en",
+   "gist_en": "Customer reports another order blocked and unable to ship, same as an earlier email; no details or screenshot provided.",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-5219"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "several_orders",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-039": {
+   "lang": "fr",
+   "gist_en": "Pickup relay shop closed for works; customer went there for nothing; asks to reroute the parcel to the next relay.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-1988"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-040": {
+   "lang": "fr",
+   "gist_en": "Recurring problem on order QP-2604 persists after retrying; same screen as yesterday's report. Cause not described.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-2604"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "single_order",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-041": {
+   "lang": "es",
+   "gist_en": "GLS label for German shipment HN-6111 comes out blank; another similar case, while the delivery note prints fine.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-6111"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "several_orders",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-042": {
+   "lang": "en",
+   "gist_en": "GLS shows parcel delivered in Padua, but the shop still says the order is being prepared and dispatch shows no",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "CT-8570"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-043": {
+   "lang": "fr",
+   "gist_en": "Customer requests a temporary read-only account for a night staff member until Saturday; sees only preparer and chief roles.",
+   "symptom": "access_problem",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-044": {
+   "lang": "en",
+   "gist_en": "Warehouse bench waited a long time for the GLS Dresden label on order FS-3306 and got no reference, before packing.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-3306"
+   ],
+   "sites": [
+    "Spindle Yard",
+    "Fallow Spindle"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-045": {
+   "lang": "fr",
+   "gist_en": "Clicking validate sends the GLS shipment to Lübeck back to the weight step with no message; reweighing did not help.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-6827"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-046": {
+   "lang": "fr",
+   "gist_en": "GLS shows the parcel as delivered to Italy, but our screen still says awaiting handover even after refresh; customer wants",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "MP-8654"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-047": {
+   "lang": "fr",
+   "gist_en": "Label generation for a parcel to Leipzig fails after about a minute with \"upstream unavailable\"; no label appears in the",
+   "symptom": "label_failure",
+   "carrier": null,
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": "http_5xx",
+   "error_text": "upstream unavailable",
+   "order_refs": [
+    "DF-5611"
+   ],
+   "sites": [
+    "Dock Liseron",
+    "Dépôts Filandre"
+   ],
+   "scope": "single_order",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-048": {
+   "lang": "en",
+   "gist_en": "Order FS-2026 is marked dispatched after UPS refused a loose battery at collection; customer wants it moved back to repack.",
+   "symptom": "order_status_wrong",
+   "carrier": "UPS",
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-2026"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-049": {
+   "lang": "en",
+   "gist_en": "Shipping label for the last parcel of a Germany GLS cage stays stuck on \"contacting GLS\", on office PC too.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": "contacting GLS",
+   "order_refs": [
+    "CT-9548"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-050": {
+   "lang": "fr",
+   "gist_en": "GLS tracking for a parcel to Genoa shows two scans, but the customer's portal still shows only \"prêt\" since Tuesday.",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "QP-8309"
+   ],
+   "sites": [
+    "Travée Corail",
+    "Quai Papillon"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-051": {
+   "lang": "fr",
+   "gist_en": "Follow-up to MP-4716: problem persists on the same workstation and setup; customer resending the requested file.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-4716"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-052": {
+   "lang": "en",
+   "gist_en": "GLS label for a Berlin parcel timed out again, so nothing can be printed to stick on the box; customer",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": "timeout",
+   "error_text": "GLS attempt timed out again at 06:40",
+   "order_refs": [
+    "RF-5223"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-053": {
+   "lang": "fr",
+   "gist_en": "Customer swapped street numbers 24 and 42 when copying the Nantes address onto a GLS label; asks how to replace",
+   "symptom": "address_issue",
+   "carrier": "GLS",
+   "carrier_country": "FR",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-1950"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-054": {
+   "lang": "es",
+   "gist_en": "Rome shop parcels collected yesterday show pickup times in GLS, but WMS shows no tracking date after label printing.",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "HN-8425"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-055": {
+   "lang": "fr",
+   "gist_en": "GLS labels for Hannover fail three times, then show \"temporarily unavailable\". Urgent northern route blocked.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": "http_5xx",
+   "error_text": "momentanément indisponible",
+   "order_refs": [
+    "DF-5617"
+   ],
+   "sites": [
+    "Dock Liseron",
+    "Dépôts Filandre"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-056": {
+   "lang": "fr",
+   "gist_en": "DPD label fails when 14 parcels are entered for one delivery; a draft with 10 parcels works. Customer asks whether",
+   "symptom": "label_failure",
+   "carrier": "DPD",
+   "carrier_country": null,
+   "system": "tms",
+   "error_signature": "label_limit_exceeded",
+   "error_text": null,
+   "order_refs": [
+    "TV-4461"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-057": {
+   "lang": "en",
+   "gist_en": "Order FS-3312 stuck at print; GLS Germany returns 503 Service Unavailable; site already rebooted scales without effect.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": "http_5xx",
+   "error_text": "GLS / DE / 503 Service Unavailable",
+   "order_refs": [
+    "FS-3312"
+   ],
+   "sites": [
+    "Spindle Yard",
+    "Fallow Spindle"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-058": {
+   "lang": "en",
+   "gist_en": "Return RF-8962 shows waiting for dispatch in the returns screen, while GLS tracking shows it delivered to the customer in",
+   "symptom": "order_status_wrong",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-8962"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-059": {
+   "lang": "fr",
+   "gist_en": "Label for order QP-2618 to Bremen never appears; it shows pending, then drops, under the GLS contract.",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-2618"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-060": {
+   "lang": "fr",
+   "gist_en": "Parcel for Berlin stays stuck on packing table 2 after repeated clicks; the order will not advance.",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": "DE",
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-6833"
+   ],
+   "sites": [
+    "Dalle des Ormes",
+    "Maison Tavelune"
+   ],
+   "scope": "single_order",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-061": {
+   "lang": "en",
+   "gist_en": "Requester says the earlier support fix did not help their screen; no details given and they missed the callback.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-062": {
+   "lang": "fr",
+   "gist_en": "GLS tracking shows parcel at Modena delivery depot, but the merchant portal still shows only the created shipment from Wednesday.",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "BR-8784"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-063": {
+   "lang": "fr",
+   "gist_en": "Customer entered 400 in the weight field, so a 400 g scarf shows as 400 kg; the field is greyed",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-2097"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-064": {
+   "lang": "es",
+   "gist_en": "Desk printer 3 cuts off half of each document since a narrow roll was loaded; customer asks which roll size",
+   "symptom": "printing_failure",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "printer",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-065": {
+   "lang": "en",
+   "gist_en": "Key snapped off in the cash drawer at the trade counter; customer needs a spare and cannot close the till.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "other",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "CT-206"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-066": {
+   "lang": "fr",
+   "gist_en": "Shopify kept showing 6 sanded bowls as available after warehouse stock hit zero, so the shop oversold; order MP-2147 just",
+   "symptom": "stock_mismatch",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "shopify",
+   "error_signature": "stock_sync_failed",
+   "error_text": null,
+   "order_refs": [
+    "MP-2147"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-067": {
+   "lang": "fr",
+   "gist_en": "Parcel to Naples shows received on GLS site since yesterday, but our system still shows prepared; customer follows up on",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "DF-8118",
+    "DF-8101"
+   ],
+   "sites": [
+    "Dock Liseron",
+    "Dépôts Filandre"
+   ],
+   "scope": "several_orders",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-068": {
+   "lang": "en",
+   "gist_en": "Packer placed the normal invoice, showing prices, in a gift sleeve; customer wants a copy of the enclosed contents.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-2099"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-069": {
+   "lang": "fr",
+   "gist_en": "Driver instructions truncated, cutting off door code when hours and guard name added; customer wants longer limit.",
+   "symptom": "feature_request",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-070": {
+   "lang": "en",
+   "gist_en": "Italy GLS orders show no status change after dispatch, though the recipient has signed for the parcels. Same as an",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "FS-8817"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "several_orders",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-071": {
+   "lang": "es",
+   "gist_en": "Customer bought as a private person and now needs the already-issued invoice under another name for their workshop; asks how",
+   "symptom": "billing_question",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-225"
+   ],
+   "sites": [
+    "Nave del Hilo Azul",
+    "Hebra Nube"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-072": {
+   "lang": "fr",
+   "gist_en": "Problem recurred after an earlier phone call; a parcel left the site but the customer cannot tell which order it",
+   "symptom": "parcel_damaged_lost",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-073": {
+   "lang": "en",
+   "gist_en": "Pallet pickup was booked for the wrong day; the booking exists but its edit option is greyed out, and a",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-2122"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-074": {
+   "lang": "fr",
+   "gist_en": "Order QP-8316 still shows as at dock in the record, though the Pisa store scanned it received and GLS shows",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": "tms",
+   "error_signature": "tracking_stale",
+   "error_text": null,
+   "order_refs": [
+    "QP-8316"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "single_order",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-075": {
+   "lang": "fr",
+   "gist_en": "Pallet measured up to 2.10 m is too tall for the carrier's truck; driver left. Customer wants the pallet unpacked",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "DF-2094"
+   ],
+   "sites": [
+    "Dock Liseron",
+    "Dépôts Filandre"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-076": {
+   "lang": "en",
+   "gist_en": "Dispatch and tracking emails for morning orders show as sent but buyers never receive them; Resend shows them queued.",
+   "symptom": "notification_missing",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "email",
+   "error_signature": "email_not_sent",
+   "error_text": "Resend says queued",
+   "order_refs": [
+    "CT-2190",
+    "CT-2191"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "several_orders",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-077": {
+   "lang": "en",
+   "gist_en": "Shopify shows stale stock (8 moss wraps) while WMS count after Friday close is 2; other colours also out of",
+   "symptom": "stock_mismatch",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "shopify",
+   "error_signature": "stock_sync_failed",
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "several_orders",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-078": {
+   "lang": "fr",
+   "gist_en": "Parcel marked delivered but signed by a neighbour who had the keys; customer wants to file a Colis Privé claim.",
+   "symptom": "parcel_damaged_lost",
+   "carrier": "Colis Privé",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-2151"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-079": {
+   "lang": "en",
+   "gist_en": "Customer asks where to change the ship-from address on a return slip for one sample order, without changing the account",
+   "symptom": "how_to",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-2181"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-080": {
+   "lang": "fr",
+   "gist_en": "Order TV-2165 is blocked at lot check: the jar shows lot 9F but the order needs 6F after a wrong-bin",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-2165"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-081": {
+   "lang": "es",
+   "gist_en": "Same problem recurring; the previous shift said to report it, but no error number or screen was recorded.",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-082": {
+   "lang": "fr",
+   "gist_en": "Mondial Relay locker offered for this order is too small for the tube, even diagonally; customer needs another drop point.",
+   "symptom": "other",
+   "carrier": "Mondial Relay",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-2196"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-083": {
+   "lang": "fr",
+   "gist_en": "Shipping labels print with the returns service instead of outbound because a remembered choice was saved on a workstation; customer",
+   "symptom": "how_to",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "tms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dock Liseron",
+    "Dépôts Filandre"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-084": {
+   "lang": "fr",
+   "gist_en": "Customers and the shop copy received no shipping notification for two shipped orders; resent notifications stay queued since yesterday.",
+   "symptom": "notification_missing",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "email",
+   "error_signature": "email_not_sent",
+   "error_text": null,
+   "order_refs": [
+    "TV-2204",
+    "TV-2206"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "several_orders",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-085": {
+   "lang": "en",
+   "gist_en": "Picking kit list shows LEFT boot twice instead of left and right; customer asks how to replace the second line.",
+   "symptom": "how_to",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "CT-2227"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-086": {
+   "lang": "fr",
+   "gist_en": "Printed label smudged by leaked liquid, barcode unreadable; customer asks how to reissue without paying shipping again.",
+   "symptom": "printing_failure",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "printer",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-2230"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-087": {
+   "lang": "fr",
+   "gist_en": "After scanning the same item twice, WMS stock shows zero though a second unit is on the shelf; customer asks",
+   "symptom": "stock_mismatch",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-2241"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-088": {
+   "lang": "en",
+   "gist_en": "Order RF-2255 won't release, still shows unpaid after buyer's bank transfer used surname as reference; asks how to match payment.",
+   "symptom": "how_to",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-2255"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-089": {
+   "lang": "fr",
+   "gist_en": "Customs at DHL Express requires the material composition; the product sheet only says \"étui\". Customer asks where to add the",
+   "symptom": "how_to",
+   "carrier": "DHL Express",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-2261"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "single_order",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-090": {
+   "lang": "fr",
+   "gist_en": "End-of-day handover PDF still shows the former manager as signatory; customer asks where to change it for future documents.",
+   "symptom": "how_to",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "wms",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  }
+ }
+}

@@ -1,0 +1,6265 @@
+{
+ "set": "holdout",
+ "method": "baseline",
+ "params": {
+  "join": 5,
+  "ask": 1.5,
+  "openWindowH": 72,
+  "followupWindowH": 168,
+  "weights": {
+   "error": 3,
+   "carrier": 2,
+   "symptom": 1,
+   "system": 1,
+   "country": 1,
+   "followup": 4,
+   "orderRef": 3,
+   "individual": -3
+  },
+  "decayMax": 1,
+  "maxAdjudications": 2
+ },
+ "elapsedMs": 67,
+ "cost": {
+  "freshCalls": 0,
+  "cachedCalls": 0,
+  "freshCostUsd": 0,
+  "totalCostUsd": 0,
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "failedCostUsd": 0
+ },
+ "variant": "normal",
+ "metrics": {
+  "n": 90,
+  "bcubed": {
+   "precision": 0.9777777777777777,
+   "recall": 0.5197037037037033,
+   "f1": 0.6786791540254141
+  },
+  "pairwise": {
+   "precision": 0.7777777777777778,
+   "recall": 0.01694915254237288,
+   "f1": 0.03317535545023697
+  },
+  "groupsRecovered": 0,
+  "groupsTotal": 6,
+  "recovered": {
+   "G-colissimo-us-ddp": false,
+   "G-dpd-pieces": false,
+   "G-gls-de-503": false,
+   "G-gls-it-tracking": false,
+   "G-shopify-stock": false,
+   "G-dispatch-mail": false
+  },
+  "perGroup": {
+   "G-colissimo-us-ddp": {
+    "size": 3,
+    "recall": 0.3333333333333333,
+    "mainShare": 0.3333333333333333
+   },
+   "G-dpd-pieces": {
+    "size": 3,
+    "recall": 0.3333333333333333,
+    "mainShare": 0.3333333333333333
+   },
+   "G-gls-de-503": {
+    "size": 25,
+    "recall": 0.04960000000000002,
+    "mainShare": 0.08
+   },
+   "G-gls-it-tracking": {
+    "size": 15,
+    "recall": 0.10222222222222221,
+    "mainShare": 0.2
+   },
+   "G-shopify-stock": {
+    "size": 2,
+    "recall": 0.5,
+    "mainShare": 0.5
+   },
+   "G-dispatch-mail": {
+    "size": 2,
+    "recall": 0.5,
+    "mainShare": 0.5
+   }
+  },
+  "falseMerges": [
+   {
+    "clusterIndex": 46,
+    "members": [
+     "T-052",
+     "T-058"
+    ],
+    "groups": {
+     "G-gls-de-503": [
+      "T-052"
+     ],
+     "G-gls-it-tracking": [
+      "T-058"
+     ]
+    },
+    "oneOffs": []
+   },
+   {
+    "clusterIndex": 52,
+    "members": [
+     "T-059",
+     "T-074"
+    ],
+    "groups": {
+     "G-gls-de-503": [
+      "T-059"
+     ],
+     "G-gls-it-tracking": [
+      "T-074"
+     ]
+    },
+    "oneOffs": []
+   }
+  ],
+  "crossGroupMerges": 2,
+  "severeMerges": 2,
+  "oneOffsMerged": 0,
+  "oneOffPurity": 1,
+  "missedJoins": [
+   {
+    "id": "T-023",
+    "group": "G-colissimo-us-ddp",
+    "mainCluster": 1,
+    "inCluster": 21
+   },
+   {
+    "id": "T-036",
+    "group": "G-colissimo-us-ddp",
+    "mainCluster": 1,
+    "inCluster": 32
+   },
+   {
+    "id": "T-018",
+    "group": "G-dpd-pieces",
+    "mainCluster": 3,
+    "inCluster": 17
+   },
+   {
+    "id": "T-056",
+    "group": "G-dpd-pieces",
+    "mainCluster": 3,
+    "inCluster": 50
+   },
+   {
+    "id": "T-014",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 13
+   },
+   {
+    "id": "T-017",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 16
+   },
+   {
+    "id": "T-019",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 18
+   },
+   {
+    "id": "T-024",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 22
+   },
+   {
+    "id": "T-026",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 24
+   },
+   {
+    "id": "T-028",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 26
+   },
+   {
+    "id": "T-030",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 28
+   },
+   {
+    "id": "T-031",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 16
+   },
+   {
+    "id": "T-033",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 29
+   },
+   {
+    "id": "T-035",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 31
+   },
+   {
+    "id": "T-038",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 33
+   },
+   {
+    "id": "T-040",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 35
+   },
+   {
+    "id": "T-041",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 36
+   },
+   {
+    "id": "T-044",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 31
+   },
+   {
+    "id": "T-045",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 39
+   },
+   {
+    "id": "T-047",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 41
+   },
+   {
+    "id": "T-049",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 43
+   },
+   {
+    "id": "T-051",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 45
+   },
+   {
+    "id": "T-052",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 46
+   },
+   {
+    "id": "T-055",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 49
+   },
+   {
+    "id": "T-057",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 51
+   },
+   {
+    "id": "T-059",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 52
+   },
+   {
+    "id": "T-060",
+    "group": "G-gls-de-503",
+    "mainCluster": 12,
+    "inCluster": 53
+   },
+   {
+    "id": "T-020",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 19
+   },
+   {
+    "id": "T-025",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 23
+   },
+   {
+    "id": "T-029",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 27
+   },
+   {
+    "id": "T-032",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 19
+   },
+   {
+    "id": "T-042",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 37
+   },
+   {
+    "id": "T-046",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 40
+   },
+   {
+    "id": "T-050",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 44
+   },
+   {
+    "id": "T-054",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 48
+   },
+   {
+    "id": "T-058",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 46
+   },
+   {
+    "id": "T-062",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 55
+   },
+   {
+    "id": "T-070",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 62
+   },
+   {
+    "id": "T-074",
+    "group": "G-gls-it-tracking",
+    "mainCluster": 14,
+    "inCluster": 52
+   },
+   {
+    "id": "T-077",
+    "group": "G-shopify-stock",
+    "mainCluster": 59,
+    "inCluster": 68
+   },
+   {
+    "id": "T-084",
+    "group": "G-dispatch-mail",
+    "mainCluster": 67,
+    "inCluster": 75
+   }
+  ]
+ },
+ "bar": [
+  {
+   "name": "merges across two true causes (any size)",
+   "target": "0",
+   "value": "2",
+   "pass": false
+  },
+  {
+   "name": "one-offs wrongly attached",
+   "target": "<= 2%",
+   "value": "0.0%",
+   "pass": true
+  },
+  {
+   "name": "merges between true groups of size >= 3",
+   "target": "0",
+   "value": "2",
+   "pass": false
+  },
+  {
+   "name": "B-cubed F1 (normal)",
+   "target": ">= 95%",
+   "value": "67.9",
+   "pass": false
+  }
+ ],
+ "groupStats": {
+  "groups": {
+   "G-colissimo-us-ddp": {
+    "size": 3,
+    "spanH": 49.166666666666664,
+    "slow": true,
+    "recall": 0.3333333333333333,
+    "mainShare": 0.3333333333333333
+   },
+   "G-dpd-pieces": {
+    "size": 3,
+    "spanH": 71.81666666666666,
+    "slow": true,
+    "recall": 0.3333333333333333,
+    "mainShare": 0.3333333333333333
+   },
+   "G-gls-de-503": {
+    "size": 25,
+    "spanH": 52.416666666666664,
+    "slow": true,
+    "recall": 0.04960000000000002,
+    "mainShare": 0.08
+   },
+   "G-gls-it-tracking": {
+    "size": 15,
+    "spanH": 95.38333333333334,
+    "slow": true,
+    "recall": 0.10222222222222221,
+    "mainShare": 0.2
+   },
+   "G-shopify-stock": {
+    "size": 2,
+    "spanH": 26.4,
+    "slow": true,
+    "recall": 0.5,
+    "mainShare": 0.5
+   },
+   "G-dispatch-mail": {
+    "size": 2,
+    "spanH": 22.316666666666666,
+    "slow": false,
+    "recall": 0.5,
+    "mainShare": 0.5
+   }
+  },
+  "slowRecall": 0.12027777777777778,
+  "slowTickets": 48,
+  "fastRecall": 0.5,
+  "fastTickets": 2
+ },
+ "clusters": [
+  [
+   "T-013",
+   "T-021"
+  ],
+  [
+   "T-015",
+   "T-037",
+   "T-067"
+  ],
+  [
+   "T-017",
+   "T-031"
+  ],
+  [
+   "T-020",
+   "T-032"
+  ],
+  [
+   "T-035",
+   "T-044"
+  ],
+  [
+   "T-052",
+   "T-058"
+  ],
+  [
+   "T-059",
+   "T-074"
+  ]
+ ],
+ "decisions": [
+  {
+   "ticketId": "T-001",
+   "joined": null,
+   "clusterId": "C1",
+   "why": null,
+   "candidates": [],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-002",
+   "joined": null,
+   "clusterId": "C2",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C1",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-003",
+   "joined": null,
+   "clusterId": "C3",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C2",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C1",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-004",
+   "joined": null,
+   "clusterId": "C4",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C2",
+     "score": 0.98,
+     "vetoes": [
+      "carriers differ (DPD vs Colissimo)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C1",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-005",
+   "joined": null,
+   "clusterId": "C5",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C4",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C3",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C2",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C1",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-006",
+   "joined": null,
+   "clusterId": "C6",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C5",
+     "score": -3.02,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": -3.04,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": -3.05,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C1",
+     "score": -3.05,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-007",
+   "joined": null,
+   "clusterId": "C7",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C6",
+     "score": -0.01,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C5",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C4",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C3",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C2",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-008",
+   "joined": null,
+   "clusterId": "C8",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C7",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C6",
+     "score": -0.03,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C5",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C4",
+     "score": -0.06,
+     "vetoes": [
+      "symptom families disjoint (stock_mismatch vs label_failure)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C3",
+     "score": -0.07,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-009",
+   "joined": null,
+   "clusterId": "C9",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C8",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C7",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C6",
+     "score": -0.05,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C5",
+     "score": -0.07,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C4",
+     "score": -0.08,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-010",
+   "joined": null,
+   "clusterId": "C10",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C9",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C8",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C7",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C6",
+     "score": -0.07,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C5",
+     "score": -0.09,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-011",
+   "joined": null,
+   "clusterId": "C11",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C10",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C9",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C8",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C7",
+     "score": -0.08,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C6",
+     "score": -0.09,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-012",
+   "joined": null,
+   "clusterId": "C12",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C11",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C10",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C9",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C8",
+     "score": -0.08,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C7",
+     "score": -0.1,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-013",
+   "joined": null,
+   "clusterId": "C13",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C12",
+     "score": -0.17,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C11",
+     "score": -0.2,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C10",
+     "score": -0.21,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C9",
+     "score": -0.23,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C8",
+     "score": -0.25,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-014",
+   "joined": null,
+   "clusterId": "C14",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 2,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": -0.18,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C11",
+     "score": -0.2,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C10",
+     "score": -0.22,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C9",
+     "score": -0.23,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-015",
+   "joined": null,
+   "clusterId": "C15",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C8",
+     "score": 3.74,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": -0.18,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C11",
+     "score": -0.2,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-016",
+   "joined": null,
+   "clusterId": "C16",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C15",
+     "score": 2,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": -0.18,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C11",
+     "score": -0.21,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-017",
+   "joined": null,
+   "clusterId": "C17",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C16",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C15",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C14",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C13",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C12",
+     "score": -0.19,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-018",
+   "joined": null,
+   "clusterId": "C18",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C4",
+     "score": 2.66,
+     "vetoes": [],
+     "evidence": [
+      "carrier=DPD",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 0.64,
+     "vetoes": [
+      "carriers differ (DPD vs Colissimo)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C17",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C16",
+     "score": -0.01,
+     "vetoes": [
+      "carriers differ (DPD vs GLS)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C15",
+     "score": -0.02,
+     "vetoes": [
+      "carriers differ (DPD vs GLS)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-019",
+   "joined": null,
+   "clusterId": "C19",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C16",
+     "score": 1.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 1.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 1.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 1.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0,
+     "vetoes": [
+      "carriers differ (GLS vs DPD)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-020",
+   "joined": null,
+   "clusterId": "C20",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C9",
+     "score": 3.73,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 3.63,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 1.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 1.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-021",
+   "joined": "C13",
+   "clusterId": "C13",
+   "why": "shared: follow-up from same requester or org, same order ref as T-013; score 6.96",
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 6.96,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org",
+      "same order ref as T-013"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 3.97,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C7",
+     "score": 3.68,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C19",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-022",
+   "joined": null,
+   "clusterId": "C21",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C20",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C19",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C18",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C17",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-023",
+   "joined": null,
+   "clusterId": "C22",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C2",
+     "score": 2.61,
+     "vetoes": [],
+     "evidence": [
+      "carrier=Colissimo",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0.97,
+     "vetoes": [
+      "carriers differ (Colissimo vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 0.63,
+     "vetoes": [
+      "carriers differ (Colissimo vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C21",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C13",
+     "score": -0.01,
+     "vetoes": [
+      "carriers differ (Colissimo vs GLS)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-024",
+   "joined": null,
+   "clusterId": "C23",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C22",
+     "score": -3.01,
+     "vetoes": [
+      "symptom families disjoint (access_problem vs label_failure)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C21",
+     "score": -3.02,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -3.02,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": -3.03,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": -3.04,
+     "vetoes": [],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-025",
+   "joined": null,
+   "clusterId": "C24",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 1.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 1.96,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": 1.95,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 1.94,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 1.93,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-026",
+   "joined": null,
+   "clusterId": "C25",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C17",
+     "score": 0.93,
+     "vetoes": [],
+     "evidence": [
+      "symptom=order_blocked"
+     ]
+    },
+    {
+     "clusterId": "C24",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C23",
+     "score": -0.02,
+     "vetoes": [
+      "symptom families disjoint (order_blocked vs access_problem)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C22",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C21",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-027",
+   "joined": null,
+   "clusterId": "C26",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C25",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C24",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C23",
+     "score": -0.03,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C22",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C21",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-028",
+   "joined": null,
+   "clusterId": "C27",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C26",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C25",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C24",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C23",
+     "score": -0.05,
+     "vetoes": [
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C22",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-029",
+   "joined": null,
+   "clusterId": "C28",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C24",
+     "score": 1.95,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 1.92,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 1.91,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": 1.9,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C16",
+     "score": 1.89,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-030",
+   "joined": null,
+   "clusterId": "C29",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C28",
+     "score": 1.97,
+     "vetoes": [
+      "symptom families disjoint (printing_failure vs tracking_not_updating)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C24",
+     "score": 1.92,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 1.89,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 1.88,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C19",
+     "score": 1.87,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-031",
+   "joined": "C17",
+   "clusterId": "C17",
+   "why": "shared: symptom=order_blocked, follow-up from same requester or org, same order ref as T-017; score 7.7",
+   "candidates": [
+    {
+     "clusterId": "C17",
+     "score": 7.7,
+     "vetoes": [],
+     "evidence": [
+      "symptom=order_blocked",
+      "follow-up from same requester or org",
+      "same order ref as T-017"
+     ]
+    },
+    {
+     "clusterId": "C3",
+     "score": 3.36,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C25",
+     "score": 0.77,
+     "vetoes": [],
+     "evidence": [
+      "symptom=order_blocked"
+     ]
+    },
+    {
+     "clusterId": "C29",
+     "score": -0.16,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C28",
+     "score": -0.2,
+     "vetoes": [
+      "symptom families disjoint (order_blocked vs tracking_not_updating)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-032",
+   "joined": "C20",
+   "clusterId": "C20",
+   "why": "shared: carrier=GLS, follow-up from same requester or org; score 5.71",
+   "candidates": [
+    {
+     "clusterId": "C20",
+     "score": 5.71,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C9",
+     "score": 3.44,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 3.34,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C29",
+     "score": 1.83,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C28",
+     "score": 1.79,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-033",
+   "joined": null,
+   "clusterId": "C30",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C22",
+     "score": 0.72,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0.69,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 0.35,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 0.34,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 0,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-034",
+   "joined": null,
+   "clusterId": "C31",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C20",
+     "score": -1.01,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C29",
+     "score": -1.18,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C28",
+     "score": -1.22,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C24",
+     "score": -1.26,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": -1.3,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "carrier=GLS",
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-035",
+   "joined": null,
+   "clusterId": "C32",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C31",
+     "score": 1.99,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 1.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C29",
+     "score": 1.81,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C28",
+     "score": 1.78,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C24",
+     "score": 1.73,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-036",
+   "joined": null,
+   "clusterId": "C33",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C22",
+     "score": 2.7,
+     "vetoes": [],
+     "evidence": [
+      "carrier=Colissimo",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 2.32,
+     "vetoes": [],
+     "evidence": [
+      "carrier=Colissimo",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C30",
+     "score": 0.98,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C18",
+     "score": 0.67,
+     "vetoes": [
+      "carriers differ (Colissimo vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 0.33,
+     "vetoes": [
+      "carriers differ (Colissimo vs DPD)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-037",
+   "joined": "C15",
+   "clusterId": "C15",
+   "why": "shared: follow-up from same requester or org, same order ref as T-015; score 6.65",
+   "candidates": [
+    {
+     "clusterId": "C15",
+     "score": 6.65,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org",
+      "same order ref as T-015"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 3.74,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": 3.39,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C33",
+     "score": 0,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C32",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-038",
+   "joined": null,
+   "clusterId": "C34",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C27",
+     "score": 3.75,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C21",
+     "score": 3.69,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 3.64,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C6",
+     "score": 3.35,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C17",
+     "score": 0.96,
+     "vetoes": [],
+     "evidence": [
+      "symptom=order_blocked"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 4 open threads (C27, C21, C14, C6) and nothing but the org ties this ticket to C27, C21, C14, C6"
+  },
+  {
+   "ticketId": "T-039",
+   "joined": null,
+   "clusterId": "C35",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C34",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C15",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C33",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C32",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C31",
+     "score": -0.03,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-040",
+   "joined": null,
+   "clusterId": "C36",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C25",
+     "score": 2.71,
+     "vetoes": [],
+     "evidence": [
+      "same order ref as T-026"
+     ]
+    },
+    {
+     "clusterId": "C35",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C34",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C15",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C33",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-041",
+   "joined": null,
+   "clusterId": "C37",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C13",
+     "score": 2.66,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "carrier_country=DE"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 1.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 1.96,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C31",
+     "score": 1.95,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 1.94,
+     "vetoes": [
+      "countries differ (DE vs IT)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-042",
+   "joined": null,
+   "clusterId": "C38",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C37",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 1.96,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 1.95,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C31",
+     "score": 1.94,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 1.93,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-043",
+   "joined": null,
+   "clusterId": "C39",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C8",
+     "score": 0.35,
+     "vetoes": [],
+     "evidence": [
+      "symptom=stock_mismatch"
+     ]
+    },
+    {
+     "clusterId": "C38",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C37",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C36",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C35",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-044",
+   "joined": "C32",
+   "clusterId": "C32",
+   "why": "shared: carrier=GLS, follow-up from same requester or org; score 5.93",
+   "candidates": [
+    {
+     "clusterId": "C32",
+     "score": 5.93,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 5.92,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C2",
+     "score": 4.26,
+     "vetoes": [
+      "carriers differ (GLS vs Colissimo)"
+     ],
+     "evidence": [
+      "symptom=label_failure",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C9",
+     "score": 3.36,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C38",
+     "score": 1.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-045",
+   "joined": null,
+   "clusterId": "C40",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C32",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C38",
+     "score": 1.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C37",
+     "score": 1.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 1.94,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C31",
+     "score": 1.92,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-046",
+   "joined": null,
+   "clusterId": "C41",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C20",
+     "score": 2.9,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C40",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 1.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C38",
+     "score": 1.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C37",
+     "score": 1.96,
+     "vetoes": [
+      "countries differ (IT vs DE)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-047",
+   "joined": null,
+   "clusterId": "C42",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C15",
+     "score": 3.91,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 3.65,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": 3.31,
+     "vetoes": [
+      "symptom families disjoint (label_failure vs stock_mismatch)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 0.97,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C33",
+     "score": 0.91,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 2 open threads (C15, C26) and nothing but the org ties this ticket to C15, C26"
+  },
+  {
+   "ticketId": "T-048",
+   "joined": null,
+   "clusterId": "C43",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C42",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C41",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C40",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C32",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C39",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-049",
+   "joined": null,
+   "clusterId": "C44",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C37",
+     "score": 2.91,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "carrier_country=DE"
+     ]
+    },
+    {
+     "clusterId": "C13",
+     "score": 2.57,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "carrier_country=DE"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": 1.96,
+     "vetoes": [
+      "countries differ (DE vs IT)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C40",
+     "score": 1.95,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 1.94,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-050",
+   "joined": null,
+   "clusterId": "C45",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C44",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": 1.94,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C40",
+     "score": 1.93,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 1.93,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C38",
+     "score": 1.91,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-051",
+   "joined": null,
+   "clusterId": "C46",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C45",
+     "score": -0.17,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C44",
+     "score": -0.18,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C43",
+     "score": -0.2,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C42",
+     "score": -0.21,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C41",
+     "score": -0.22,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-052",
+   "joined": null,
+   "clusterId": "C47",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C45",
+     "score": 1.83,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C44",
+     "score": 1.81,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": 1.77,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C40",
+     "score": 1.76,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 1.75,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-053",
+   "joined": null,
+   "clusterId": "C48",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C32",
+     "score": 2.75,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C47",
+     "score": 2,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C45",
+     "score": 1.82,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C44",
+     "score": 1.81,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": 1.77,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-054",
+   "joined": null,
+   "clusterId": "C49",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C48",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C47",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C45",
+     "score": 1.81,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C44",
+     "score": 1.8,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C41",
+     "score": 1.76,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-055",
+   "joined": null,
+   "clusterId": "C50",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C49",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C48",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C47",
+     "score": 1.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C45",
+     "score": 1.81,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C44",
+     "score": 1.79,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-056",
+   "joined": null,
+   "clusterId": "C51",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C18",
+     "score": 2.34,
+     "vetoes": [],
+     "evidence": [
+      "carrier=DPD",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C4",
+     "score": 2,
+     "vetoes": [],
+     "evidence": [
+      "carrier=DPD",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C48",
+     "score": 0.98,
+     "vetoes": [
+      "carriers differ (DPD vs GLS)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C42",
+     "score": 0.76,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 0.73,
+     "vetoes": [
+      "carriers differ (DPD vs GLS)"
+     ],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-057",
+   "joined": null,
+   "clusterId": "C52",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C47",
+     "score": 4.97,
+     "vetoes": [],
+     "evidence": [
+      "error_signature=unavailable",
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C50",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C48",
+     "score": 1.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C45",
+     "score": 1.79,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C44",
+     "score": 1.78,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-058",
+   "joined": "C47",
+   "clusterId": "C47",
+   "why": "shared: carrier=GLS, follow-up from same requester or org; score 5.96",
+   "candidates": [
+    {
+     "clusterId": "C47",
+     "score": 5.96,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C14",
+     "score": 5.3,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C34",
+     "score": 3.66,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C27",
+     "score": 3.41,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C21",
+     "score": 3.35,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-059",
+   "joined": null,
+   "clusterId": "C53",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C48",
+     "score": 2.96,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 2.7,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C47",
+     "score": 1.99,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C52",
+     "score": 1.98,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C50",
+     "score": 1.97,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-060",
+   "joined": null,
+   "clusterId": "C54",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C51",
+     "score": 3.96,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C40",
+     "score": 3.69,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C39",
+     "score": 3.67,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C30",
+     "score": 3.61,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C28",
+     "score": 3.4,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 8 open threads (C51, C40, C39, C30, C28, C13, C16, C7) and nothing but the org ties this ticket to C51, C40, C39, C30, C28, C13, C16, C7"
+  },
+  {
+   "ticketId": "T-061",
+   "joined": null,
+   "clusterId": "C55",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C52",
+     "score": 3.95,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C43",
+     "score": 3.71,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C32",
+     "score": 3.67,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 3.58,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C9",
+     "score": 3.02,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 6 open threads (C52, C43, C32, C20, C9, C2) and nothing but the org ties this ticket to C52, C43, C32, C20, C9, C2"
+  },
+  {
+   "ticketId": "T-062",
+   "joined": null,
+   "clusterId": "C56",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C28",
+     "score": 2.36,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "symptom=tracking_not_updating"
+     ]
+    },
+    {
+     "clusterId": "C53",
+     "score": 1.94,
+     "vetoes": [
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C47",
+     "score": 1.93,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C52",
+     "score": 1.93,
+     "vetoes": [
+      "symptom families disjoint (tracking_not_updating vs printing_failure)"
+     ],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C50",
+     "score": 1.91,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-063",
+   "joined": null,
+   "clusterId": "C57",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C56",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C55",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C54",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C53",
+     "score": -0.08,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C47",
+     "score": -0.09,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-064",
+   "joined": null,
+   "clusterId": "C58",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C57",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C56",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C55",
+     "score": -0.07,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C54",
+     "score": -0.09,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C53",
+     "score": -0.11,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-065",
+   "joined": null,
+   "clusterId": "C59",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C58",
+     "score": -0.18,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C57",
+     "score": -0.21,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C56",
+     "score": -0.23,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C55",
+     "score": -0.25,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C54",
+     "score": -0.27,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-066",
+   "joined": null,
+   "clusterId": "C60",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C59",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C58",
+     "score": -0.18,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C57",
+     "score": -0.21,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C56",
+     "score": -0.24,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C55",
+     "score": -0.26,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-067",
+   "joined": "C15",
+   "clusterId": "C15",
+   "why": "shared: carrier=GLS, follow-up from same requester or org, same order ref as T-015, T-037; score 8.34",
+   "candidates": [
+    {
+     "clusterId": "C15",
+     "score": 8.34,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "follow-up from same requester or org",
+      "same order ref as T-015, T-037"
+     ]
+    },
+    {
+     "clusterId": "C50",
+     "score": 5.66,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C42",
+     "score": 3.43,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C26",
+     "score": 3.08,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C8",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-068",
+   "joined": null,
+   "clusterId": "C61",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C15",
+     "score": -3.02,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C60",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C59",
+     "score": -3.04,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C58",
+     "score": -3.21,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C57",
+     "score": -3.24,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-069",
+   "joined": null,
+   "clusterId": "C62",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C61",
+     "score": -0.02,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C15",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C60",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C59",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C58",
+     "score": -0.23,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-070",
+   "joined": null,
+   "clusterId": "C63",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C41",
+     "score": 2.36,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C20",
+     "score": 2.26,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "carrier_country=IT"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": 1.94,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C56",
+     "score": 1.69,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    },
+    {
+     "clusterId": "C53",
+     "score": 1.64,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-071",
+   "joined": null,
+   "clusterId": "C64",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C61",
+     "score": -2.06,
+     "vetoes": [
+      "one-off symptom (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": [
+      "symptom=billing_question",
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C63",
+     "score": -3.02,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C62",
+     "score": -3.04,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C15",
+     "score": -3.08,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C60",
+     "score": -3.09,
+     "vetoes": [
+      "one-off symptom (billing_question)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-072",
+   "joined": null,
+   "clusterId": "C65",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C64",
+     "score": -0.02,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C63",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C62",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C61",
+     "score": -0.08,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C15",
+     "score": -0.09,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-073",
+   "joined": null,
+   "clusterId": "C66",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C65",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C64",
+     "score": -0.05,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C63",
+     "score": -0.08,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C62",
+     "score": -0.1,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C61",
+     "score": -0.11,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-074",
+   "joined": "C53",
+   "clusterId": "C53",
+   "why": "shared: carrier=GLS, follow-up from same requester or org; score 5.38",
+   "candidates": [
+    {
+     "clusterId": "C53",
+     "score": 5.38,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C45",
+     "score": 5.15,
+     "vetoes": [],
+     "evidence": [
+      "carrier=GLS",
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C36",
+     "score": 3.05,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C25",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C12",
+     "score": 3,
+     "vetoes": [
+      "carriers differ (GLS vs Chronopost)"
+     ],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-075",
+   "joined": null,
+   "clusterId": "C67",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C39",
+     "score": 0.06,
+     "vetoes": [],
+     "evidence": [
+      "symptom=stock_mismatch"
+     ]
+    },
+    {
+     "clusterId": "C53",
+     "score": -0.01,
+     "vetoes": [
+      "symptom families disjoint (stock_mismatch vs label_failure)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C66",
+     "score": -0.2,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C65",
+     "score": -0.24,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C64",
+     "score": -0.25,
+     "vetoes": [
+      "cluster is a one-off (billing_question)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-076",
+   "joined": null,
+   "clusterId": "C68",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C56",
+     "score": 0.41,
+     "vetoes": [],
+     "evidence": [
+      "symptom=tracking_not_updating"
+     ]
+    },
+    {
+     "clusterId": "C67",
+     "score": -0.01,
+     "vetoes": [
+      "symptom families disjoint (tracking_not_updating vs stock_mismatch)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C53",
+     "score": -0.03,
+     "vetoes": [
+      "symptom families disjoint (tracking_not_updating vs label_failure)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C66",
+     "score": -0.21,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C65",
+     "score": -0.25,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-077",
+   "joined": null,
+   "clusterId": "C69",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C61",
+     "score": 3.66,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C47",
+     "score": 3.33,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C34",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C27",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C21",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 7 open threads (C61, C47, C34, C27, C21, C14, C6) and nothing but the org ties this ticket to C61, C47, C34, C27, C21, C14, C6"
+  },
+  {
+   "ticketId": "T-078",
+   "joined": null,
+   "clusterId": "C70",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C69",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C68",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C67",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C53",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C66",
+     "score": -0.23,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-079",
+   "joined": null,
+   "clusterId": "C71",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C70",
+     "score": -3.02,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C69",
+     "score": -3.03,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C68",
+     "score": -3.04,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C67",
+     "score": -3.05,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    },
+    {
+     "clusterId": "C53",
+     "score": -3.06,
+     "vetoes": [
+      "one-off symptom (address_issue)"
+     ],
+     "evidence": [
+      "individual cause likely"
+     ]
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-080",
+   "joined": null,
+   "clusterId": "C72",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C71",
+     "score": -0.02,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C70",
+     "score": -0.04,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C69",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C68",
+     "score": -0.06,
+     "vetoes": [
+      "symptom families disjoint (order_blocked vs tracking_not_updating)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C67",
+     "score": -0.07,
+     "vetoes": [
+      "symptom families disjoint (order_blocked vs stock_mismatch)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-081",
+   "joined": null,
+   "clusterId": "C73",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C72",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C71",
+     "score": -0.05,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C70",
+     "score": -0.07,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C69",
+     "score": -0.08,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C68",
+     "score": -0.09,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-082",
+   "joined": null,
+   "clusterId": "C74",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C73",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C72",
+     "score": -0.07,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C71",
+     "score": -0.09,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    },
+    {
+     "clusterId": "C70",
+     "score": -0.1,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C69",
+     "score": -0.11,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-083",
+   "joined": null,
+   "clusterId": "C75",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C53",
+     "score": 0.67,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C51",
+     "score": 0.03,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C48",
+     "score": 0.01,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C74",
+     "score": -0.17,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C73",
+     "score": -0.21,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-084",
+   "joined": null,
+   "clusterId": "C76",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C75",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C74",
+     "score": -0.19,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C73",
+     "score": -0.22,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C72",
+     "score": -0.25,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C71",
+     "score": -0.27,
+     "vetoes": [
+      "cluster is a one-off (address_issue)",
+      "cluster is one person's problem (all members individual)"
+     ],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-085",
+   "joined": null,
+   "clusterId": "C77",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C76",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C75",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C74",
+     "score": -0.2,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C73",
+     "score": -0.24,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C72",
+     "score": -0.27,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-086",
+   "joined": null,
+   "clusterId": "C78",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C75",
+     "score": 0.96,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C53",
+     "score": 0.64,
+     "vetoes": [],
+     "evidence": [
+      "symptom=label_failure"
+     ]
+    },
+    {
+     "clusterId": "C77",
+     "score": -0.01,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C76",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C74",
+     "score": -0.21,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-087",
+   "joined": null,
+   "clusterId": "C79",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C78",
+     "score": -0.02,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C77",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C76",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C75",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C74",
+     "score": -0.23,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-088",
+   "joined": null,
+   "clusterId": "C80",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C79",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C78",
+     "score": -0.05,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C77",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C76",
+     "score": -0.07,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C75",
+     "score": -0.09,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-089",
+   "joined": null,
+   "clusterId": "C81",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C80",
+     "score": -0.03,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C79",
+     "score": -0.06,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C78",
+     "score": -0.08,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C77",
+     "score": -0.09,
+     "vetoes": [],
+     "evidence": []
+    },
+    {
+     "clusterId": "C76",
+     "score": -0.11,
+     "vetoes": [],
+     "evidence": []
+    }
+   ],
+   "needs_look": false
+  },
+  {
+   "ticketId": "T-090",
+   "joined": null,
+   "clusterId": "C82",
+   "why": null,
+   "candidates": [
+    {
+     "clusterId": "C76",
+     "score": 3.86,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C72",
+     "score": 3.61,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C62",
+     "score": 3.24,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C57",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    },
+    {
+     "clusterId": "C54",
+     "score": 3,
+     "vetoes": [],
+     "evidence": [
+      "follow-up from same requester or org"
+     ]
+    }
+   ],
+   "needs_look": false,
+   "note": "ambiguous follow-up: the org has 13 open threads (C76, C72, C62, C57, C54, C51, C40, C39, C30, C28, C13, C16, C7) and nothing but the org ties this ticket to C76, C72, C62, C57, C54, C51, C40, C39, C30, C28, C13, C16, C7"
+  }
+ ],
+ "signatures": {
+  "T-001": {
+   "lang": "other",
+   "gist_en": "Le bac 6 est par terre",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-1862"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-002": {
+   "lang": "other",
+   "gist_en": "label error FS-7318",
+   "symptom": "label_failure",
+   "carrier": "Colissimo",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-7318"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-003": {
+   "lang": "other",
+   "gist_en": "Enlever mon ancien numéro svp",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-004": {
+   "lang": "other",
+   "gist_en": "label error QP-4408",
+   "symptom": "label_failure",
+   "carrier": "DPD",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-4408"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-005": {
+   "lang": "other",
+   "gist_en": "HN-182 me falta un bulto",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-006": {
+   "lang": "other",
+   "gist_en": "invoice RF-29 has the Saturday line twice",
+   "symptom": "billing_question",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-007": {
+   "lang": "other",
+   "gist_en": "TV-2031 surtout ne pas expédier",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-2031"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-008": {
+   "lang": "other",
+   "gist_en": "CSV emplacements",
+   "symptom": "stock_mismatch",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-009": {
+   "lang": "other",
+   "gist_en": "RF gun reads everything as a Q",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-010": {
+   "lang": "other",
+   "gist_en": "MP-1933 retour trop tard ?",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-1933"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-011": {
+   "lang": "other",
+   "gist_en": "Anything on the thing from lunch",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-012": {
+   "lang": "other",
+   "gist_en": "Décaler notre enlèvement de vendredi",
+   "symptom": "other",
+   "carrier": "Chronopost",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-013": {
+   "lang": "other",
+   "gist_en": "TV-6811 rien ne sort",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-6811"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-014": {
+   "lang": "other",
+   "gist_en": "RF-5210 label?",
+   "symptom": "printing_failure",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-5210"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-015": {
+   "lang": "other",
+   "gist_en": "DF-8101 le client voit toujours en préparation",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "DF-8101"
+   ],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-016": {
+   "lang": "other",
+   "gist_en": "TV-2046 mal saisi le CP",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-2046"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-017": {
+   "lang": "other",
+   "gist_en": "commande bloquée BR-3902",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-3902"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-018": {
+   "lang": "other",
+   "gist_en": "CT-771 label error",
+   "symptom": "label_failure",
+   "carrier": "DPD",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-019": {
+   "lang": "other",
+   "gist_en": "HN-6104 no sale la pegatina",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-6104"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-020": {
+   "lang": "other",
+   "gist_en": "FS-8803 says waiting for handover",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-8803"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-021": {
+   "lang": "other",
+   "gist_en": "Re: TV-6811",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-6811"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-022": {
+   "lang": "other",
+   "gist_en": "RF-2078 wrong product picture at pick",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-2078"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-023": {
+   "lang": "other",
+   "gist_en": "Erreur étiquette MP-7342",
+   "symptom": "label_failure",
+   "carrier": "Colissimo",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-7342"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-024": {
+   "lang": "other",
+   "gist_en": "CT-9540 needs to be on the noon truck",
+   "symptom": "access_problem",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "CT-9540"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-025": {
+   "lang": "other",
+   "gist_en": "HN-8420 Milán sin noticias",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-8420"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-026": {
+   "lang": "other",
+   "gist_en": "QP-2604 bloquée",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-2604"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-027": {
+   "lang": "other",
+   "gist_en": "Ajouter filtre « fragile » aux vagues ?",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-028": {
+   "lang": "other",
+   "gist_en": "Fwd: RF-5214",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-5214"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-029": {
+   "lang": "other",
+   "gist_en": "Suivi TV-9151",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-9151"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-030": {
+   "lang": "other",
+   "gist_en": "MP-4710 impression HS ?",
+   "symptom": "printing_failure",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-4710"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-031": {
+   "lang": "other",
+   "gist_en": "BR-3902 / ce matin pareil",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-3902"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-032": {
+   "lang": "other",
+   "gist_en": "FS-8808 customer chasing their GLS box",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-8808"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-033": {
+   "lang": "other",
+   "gist_en": "TV-6820 pas d'étiquette",
+   "symptom": "label_failure",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-6820"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-034": {
+   "lang": "other",
+   "gist_en": "HN-212 GLS dirección mal",
+   "symptom": "address_issue",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-035": {
+   "lang": "other",
+   "gist_en": "FS-3301 just get Retry",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-3301"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-036": {
+   "lang": "other",
+   "gist_en": "label error BR-7380",
+   "symptom": "label_failure",
+   "carrier": "Colissimo",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-7380"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-037": {
+   "lang": "other",
+   "gist_en": "DF-8101 suite au mail",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "DF-8101"
+   ],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-038": {
+   "lang": "other",
+   "gist_en": "RF-5219 another one",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-5219"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-039": {
+   "lang": "other",
+   "gist_en": "MP-1988 relais fermé ce midi",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-1988"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-040": {
+   "lang": "other",
+   "gist_en": "tjs QP-2604",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-2604"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-041": {
+   "lang": "other",
+   "gist_en": "HN-6111 se queda en blanco",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-6111"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-042": {
+   "lang": "other",
+   "gist_en": "CT-8570 GLS says delivered in Padua",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "CT-8570"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-043": {
+   "lang": "other",
+   "gist_en": "Compte intérim lecture seule",
+   "symptom": "stock_mismatch",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-044": {
+   "lang": "other",
+   "gist_en": "FW: FS-3306 packing copy attached apparently",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-3306"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-045": {
+   "lang": "other",
+   "gist_en": "TV-6827 bouton valider",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-6827"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-046": {
+   "lang": "other",
+   "gist_en": "MP-8654 / Italie",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-8654"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-047": {
+   "lang": "other",
+   "gist_en": "DF-5611 ça bloque au colis",
+   "symptom": "label_failure",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "DF-5611"
+   ],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-048": {
+   "lang": "other",
+   "gist_en": "FS-2026 came back marked batteries",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-2026"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-049": {
+   "lang": "other",
+   "gist_en": "CT-9548 no joy on late shift either",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": "DE",
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "CT-9548"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-050": {
+   "lang": "other",
+   "gist_en": "QP-8309 pas bougé depuis mardi ?",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-8309"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-051": {
+   "lang": "other",
+   "gist_en": "MP-4716 même souci",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-4716"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-052": {
+   "lang": "other",
+   "gist_en": "RF-5223 picking lead wants to switch service",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": "timeout",
+   "error_text": null,
+   "order_refs": [
+    "RF-5223"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-053": {
+   "lang": "other",
+   "gist_en": "BR-1950 adresse GLS à reprendre",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-1950"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-054": {
+   "lang": "other",
+   "gist_en": "HN-8425 sale pendiente y ya lo tiene",
+   "symptom": "printing_failure",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "HN-8425"
+   ],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-055": {
+   "lang": "other",
+   "gist_en": "DF-5617 urgence tournée nord",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "DF-5617"
+   ],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-056": {
+   "lang": "other",
+   "gist_en": "Erreur étiquette TV-4461",
+   "symptom": "label_failure",
+   "carrier": "DPD",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-4461"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-057": {
+   "lang": "other",
+   "gist_en": "FS-3312 stuck at print",
+   "symptom": "printing_failure",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": "http_5xx",
+   "error_text": null,
+   "order_refs": [
+    "FS-3312"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-058": {
+   "lang": "other",
+   "gist_en": "RF-8962 looks like we never sent it",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-8962"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-059": {
+   "lang": "other",
+   "gist_en": "QP-2618 pour Brême",
+   "symptom": "label_failure",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-2618"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-060": {
+   "lang": "other",
+   "gist_en": "TV-6833 coincée à l'emballage",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-6833"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-061": {
+   "lang": "other",
+   "gist_en": "Still no good here",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-062": {
+   "lang": "other",
+   "gist_en": "BR-8784 on me demande de confirmer le départ",
+   "symptom": "tracking_not_updating",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-8784"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-063": {
+   "lang": "other",
+   "gist_en": "TV-2097 colis fait 400 kg à l'écran",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-2097"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-064": {
+   "lang": "other",
+   "gist_en": "Impresora de mesa 3 corta la mitad",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-065": {
+   "lang": "other",
+   "gist_en": "CT-206 drawer won't release",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-066": {
+   "lang": "other",
+   "gist_en": "On vend des bols qu'on n'a plus",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "shopify",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-2147"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-067": {
+   "lang": "other",
+   "gist_en": "Relance DF-8118 même écran que DF-8101",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "DF-8118",
+    "DF-8101"
+   ],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-068": {
+   "lang": "other",
+   "gist_en": "RF-2099 gift slip has the price on it",
+   "symptom": "billing_question",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-2099"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-069": {
+   "lang": "other",
+   "gist_en": "Rallonger le texte des consignes chauffeur",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-070": {
+   "lang": "other",
+   "gist_en": "FS-8817 too",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": "IT",
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-8817"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-071": {
+   "lang": "other",
+   "gist_en": "HN-225 cliente pide factura con otro nombre",
+   "symptom": "billing_question",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-072": {
+   "lang": "other",
+   "gist_en": "ça recommence",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-073": {
+   "lang": "other",
+   "gist_en": "Pallet booked for yesterday FS-2122",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-2122"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-074": {
+   "lang": "other",
+   "gist_en": "QP-8316 toujours au quai selon la fiche",
+   "symptom": "other",
+   "carrier": "GLS",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-8316"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-075": {
+   "lang": "other",
+   "gist_en": "DF-2094 palette haute refusée au camion",
+   "symptom": "stock_mismatch",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "DF-2094"
+   ],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-076": {
+   "lang": "other",
+   "gist_en": "No dispatch emails for the morning cage",
+   "symptom": "tracking_not_updating",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "CT-2190"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-077": {
+   "lang": "other",
+   "gist_en": "Shop still has Friday's numbers",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": "shopify",
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  },
+  "T-078": {
+   "lang": "other",
+   "gist_en": "MP-2151 colis marqué livré chez le voisin",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-2151"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-079": {
+   "lang": "other",
+   "gist_en": "Where do I change the ship-from on a return slip",
+   "symptom": "address_issue",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "FS-2181"
+   ],
+   "sites": [
+    "Spindle Yard"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": true
+  },
+  "T-080": {
+   "lang": "other",
+   "gist_en": "TV-2165 bloquée au lot",
+   "symptom": "order_blocked",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-2165"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-081": {
+   "lang": "other",
+   "gist_en": "Otra vez igual",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Nave del Hilo Azul"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-082": {
+   "lang": "other",
+   "gist_en": "BR-2196 consigne pas assez grande",
+   "symptom": "other",
+   "carrier": "Mondial Relay",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-2196"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-083": {
+   "lang": "other",
+   "gist_en": "Les étiquettes sortent chez les retours",
+   "symptom": "label_failure",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dock Liseron"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-084": {
+   "lang": "other",
+   "gist_en": "Aucun avis de départ reçu",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "TV-2204"
+   ],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-085": {
+   "lang": "other",
+   "gist_en": "CT-2227 picking wants a second left boot",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "CT-2227"
+   ],
+   "sites": [
+    "Thimble Arch"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-086": {
+   "lang": "other",
+   "gist_en": "QP-2230 étiquette tachée",
+   "symptom": "label_failure",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "QP-2230"
+   ],
+   "sites": [
+    "Travée Corail"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-087": {
+   "lang": "other",
+   "gist_en": "Double bip MP-2241",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "MP-2241"
+   ],
+   "sites": [
+    "Cour des Aulnes Bleus"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-088": {
+   "lang": "other",
+   "gist_en": "RF-2255 won't release, says unpaid",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "RF-2255"
+   ],
+   "sites": [
+    "Loft Nine"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-089": {
+   "lang": "other",
+   "gist_en": "BR-2261 douane demande la matière",
+   "symptom": "other",
+   "carrier": "DHL Express",
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [
+    "BR-2261"
+   ],
+   "sites": [
+    "Halle Mésange"
+   ],
+   "scope": "unknown",
+   "is_followup": false,
+   "individual_cause_likely": false
+  },
+  "T-090": {
+   "lang": "other",
+   "gist_en": "Bon de fin de journée au nom de l'ancien chef",
+   "symptom": "other",
+   "carrier": null,
+   "carrier_country": null,
+   "system": null,
+   "error_signature": null,
+   "error_text": null,
+   "order_refs": [],
+   "sites": [
+    "Dalle des Ormes"
+   ],
+   "scope": "unknown",
+   "is_followup": true,
+   "individual_cause_likely": false
+  }
+ }
+}

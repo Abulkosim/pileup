@@ -1,7 +1,7 @@
 // Local eval adapter: shells out to the `claude` CLI. Node only; never imported by the Forge app.
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import type { Llm, LlmRequest, LlmUsage } from '../types.js';
+import type { Llm, LlmRequest, LlmUsage } from '../types';
 
 export interface CliOptions {
   concurrency?: number;

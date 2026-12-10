@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same GLS Italy TMS tracking-stale pattern. The new ticket's second label overlaid by the local agency matches T-017, T-029 and T-101's extra-barcode handover."},"usage":{"input_tokens":2894,"output_tokens":282,"cost_usd":0.00045550000000000007}}

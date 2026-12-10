@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"no","reason":"Cluster is missing customs tariff codes on nested items; this ticket says the commodity line is complete and reports the operator registration missing from the shipper block, a different field and cause."},"usage":{"input_tokens":3087,"output_tokens":545,"cost_usd":0.0006256}}

@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same pattern: GLS Italy TMS tracking stuck while delivered, caused by the agency's re-label code differing from ours. Different org is expected."},"usage":{"input_tokens":3160,"output_tokens":303,"cost_usd":0.0005192}}

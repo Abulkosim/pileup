@@ -2,7 +2,7 @@
  "set": "dev",
  "method": "twin",
  "params": null,
- "elapsedMs": 6,
+ "elapsedMs": 4,
  "cost": {
   "freshCalls": 0,
   "cachedCalls": 1,

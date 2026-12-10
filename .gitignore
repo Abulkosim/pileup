@@ -13,3 +13,4 @@ eval/cache/rep*/
 eval/results/*-t[0-9]*.json
 eval/results/*-rep*.json
 eval/results/*-v0.json
+data/*/codex.log

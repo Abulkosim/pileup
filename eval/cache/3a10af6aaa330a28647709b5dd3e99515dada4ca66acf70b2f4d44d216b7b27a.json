@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same Colissimo US DDP label failure in the TMS. The new sender card has an empty customs identity field, matching the cluster's eori_missing pattern, and the old card works."},"usage":{"input_tokens":2766,"output_tokens":285,"cost_usd":0.0004314}}

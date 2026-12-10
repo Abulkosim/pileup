@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same WMS order-import failure: paid shop orders missing from the warehouse, last import just before the gap. No carrier applies to imports, and nothing points to a different cause."},"usage":{"input_tokens":2986,"output_tokens":315,"cost_usd":0.0004904}}

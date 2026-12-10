@@ -19,11 +19,11 @@
   "decayMax": 1,
   "maxAdjudications": 2
  },
- "elapsedMs": 46846,
+ "elapsedMs": 98,
  "cost": {
-  "freshCalls": 9,
-  "cachedCalls": 186,
-  "freshCostUsd": 0.5244042,
+  "freshCalls": 0,
+  "cachedCalls": 195,
+  "freshCostUsd": 0,
   "totalCostUsd": 0.7134645699999999,
   "inputTokens": 794408,
   "outputTokens": 142397,
@@ -12756,7 +12756,9 @@
        ]
       },
       "status": "applied",
-      "warnings": []
+      "warnings": [
+       "T-055 looks like a one-off (individual cause)"
+      ]
      }
     ]
    },

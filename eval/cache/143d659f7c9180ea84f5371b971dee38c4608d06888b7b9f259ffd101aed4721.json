@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"no","reason":"Same carrier, country, system and label failure, but the new ticket reports a blank shipper and customs registration line with goods lines numbered, not the missing tariff code cluster signature."},"usage":{"input_tokens":3321,"output_tokens":504,"cost_usd":0.0006519}}

@@ -6,7 +6,6 @@ import CrossIcon from '@atlaskit/icon/core/cross';
 import Lozenge from '@atlaskit/lozenge';
 import { Box, Pressable, Text, media, xcss } from '@atlaskit/primitives';
 import { token } from '@atlaskit/tokens';
-import Tooltip from '@atlaskit/tooltip';
 
 import type { MemberView, PileView } from '../data/types';
 import { jitter, plural, type Format } from '../lib/format';
@@ -75,6 +74,18 @@ const filedCell = xcss({
 	[media.above.lg]: { visibility: 'visible' },
 });
 const cell = xcss({ minWidth: '0', overflowWrap: 'anywhere' });
+const summaryButton = xcss({
+	font: 'font.body',
+	color: 'color.text',
+	backgroundColor: 'color.background.neutral.subtle',
+	padding: 'space.0',
+	textAlign: 'start',
+	':hover': { textDecoration: 'underline' },
+});
+const descStyles = xcss({ paddingBlockStart: 'space.050', whiteSpace: 'pre-line', textWrap: 'pretty' });
+
+/** The queue view cuts descriptions at 600 characters (or empties them on a very large queue). */
+const isCut = (d: string) => d.length === 0 || d.length >= 600 || d.endsWith('…');
 const keyLink = xcss({
 	font: 'font.body.small',
 	color: 'color.link',
@@ -109,9 +120,21 @@ interface Props {
 	onToggleVerified: (memberId: string) => void;
 	onPullOut: (memberId: string) => void;
 	onOpen: (key: string) => void;
+	loadRequest: (id: string) => Promise<string | null>;
 }
 
-function MemberFanImpl({ pile, cap, fmt, expanded, onExpand, onToggleVerified, onPullOut, onOpen }: Props) {
+function MemberFanImpl({ pile, cap, fmt, expanded, onExpand, onToggleVerified, onPullOut, onOpen, loadRequest }: Props) {
+	// One request's description shown in full under its summary; loaded from getRequest when the view cut it.
+	const [open, setOpen] = useState<string | null>(null);
+	const [full, setFull] = useState<Record<string, string | null | 'loading'>>({});
+	const toggle = (m: MemberView) => {
+		const next = open === m.id ? null : m.id;
+		setOpen(next);
+		if (next && full[m.id] === undefined && isCut(m.description)) {
+			setFull((f) => ({ ...f, [m.id]: 'loading' }));
+			void loadRequest(m.id).then((text) => setFull((f) => ({ ...f, [m.id]: text })));
+		}
+	};
 	const [hot, setHot] = useState<string | null>(null);
 	const wide = useWide();
 	const items = pile.members;
@@ -169,6 +192,9 @@ function MemberFanImpl({ pile, cap, fmt, expanded, onExpand, onToggleVerified, o
 							onToggleVerified={onToggleVerified}
 							onPullOut={onPullOut}
 							onOpen={onOpen}
+							isOpen={open === m.id}
+							onToggle={toggle}
+							text={full[m.id]}
 						/>
 					))}
 					{rest.length > 0 && (
@@ -219,6 +245,9 @@ const Row = memo(function Row({
 	onToggleVerified,
 	onPullOut,
 	onOpen,
+	isOpen,
+	onToggle,
+	text,
 }: {
 	m: MemberView;
 	pile: PileView;
@@ -228,7 +257,11 @@ const Row = memo(function Row({
 	onToggleVerified: (id: string) => void;
 	onPullOut: (id: string) => void;
 	onOpen: (key: string) => void;
+	isOpen: boolean;
+	onToggle: (m: MemberView) => void;
+	text: string | null | 'loading' | undefined;
 }) {
+	const body = text === 'loading' ? null : (text ?? m.description);
 	return (
 		<Box
 			as="li"
@@ -247,13 +280,26 @@ const Row = memo(function Row({
 				{m.id}
 			</Pressable>
 			<Box xcss={cell}>
-				<Tooltip content={m.description} position="bottom-start">
-					{(tp) => (
-						<span {...tp}>
-							<Text>{m.summary}</Text>
-						</span>
-					)}
-				</Tooltip>
+				<Pressable xcss={summaryButton} onClick={() => onToggle(m)} aria-expanded={isOpen} aria-label={`${m.summary}. ${isOpen ? 'Hide' : 'Show'} the request text`}>
+					<Text>{m.summary}</Text>
+				</Pressable>
+				{isOpen && (
+					<Box xcss={descStyles} data-desc-for={m.id}>
+						{text === 'loading' ? (
+							<Text size="small" color="color.text.subtlest">
+								Loading the full text
+							</Text>
+						) : body ? (
+							<Text size="small" color="color.text.subtle">
+								{body}
+							</Text>
+						) : (
+							<Text size="small" color="color.text.subtlest">
+								No text: open {m.id} in Jira to read it.
+							</Text>
+						)}
+					</Box>
+				)}
 			</Box>
 			<Box xcss={cell}>
 				<Text size="small" color="color.text.subtle">

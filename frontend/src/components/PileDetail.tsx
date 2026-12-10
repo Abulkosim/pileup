@@ -74,8 +74,10 @@ interface Props {
 	/** Request key to a short label, for proposals naming requests outside this pile. */
 	name: (id: string) => string;
 	pileName: (id: string) => string;
-	canUnfold: boolean;
-	canClear: boolean;
+	/** The server's last refusal to clear this pile, shown where Clear is. */
+	clearRefusal?: string;
+	/** Load a request's full description (the queue view cuts long ones). */
+	loadRequest: (id: string) => Promise<string | null>;
 	draft: Partial<Record<Lang, string>> | undefined;
 	onDraft: (key: string, bodies: Partial<Record<Lang, string>>) => void;
 }
@@ -96,7 +98,7 @@ export function PileDetail(p: Props) {
 				<Box xcss={noShrink}>
 					<Lozenge appearance={STATE_TONE[pile.state]}>{STATE_LABEL[pile.state]}</Lozenge>
 				</Box>
-				{pile.state === 'incident' && p.canUnfold && (
+				{pile.state === 'incident' && (
 					<Box xcss={[actions, noShrink]}>
 						<Button appearance="subtle" iconBefore={UndoIcon} onClick={p.onUnfold}>
 							Unfold
@@ -146,6 +148,7 @@ export function PileDetail(p: Props) {
 					onToggleVerified={p.onToggleVerified}
 					onPullOut={p.onPullOut}
 					onOpen={p.onOpen}
+					loadRequest={p.loadRequest}
 				/>
 				<UpdatePanel
 					key={`${pile.id}:${pile.state}`}
@@ -155,7 +158,7 @@ export function PileDetail(p: Props) {
 					onSend={p.onSend}
 					sending={p.sending}
 					progress={p.progress}
-					canClear={p.canClear}
+					clearRefusal={p.clearRefusal}
 					draft={p.draft}
 					onDraft={p.onDraft}
 					onStartVerifying={p.onStartVerifying}

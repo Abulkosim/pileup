@@ -1,22 +1,43 @@
 // The one scheduled trigger (fiveMinute). Applies pending migrations (minor versions do not fire the upgrade
-// event), then requests a reconcile pass for each project that is due. The pass itself runs in the consumer,
-// where Forge LLM gets its 5-minute inference limit.
+// event), finishes engine changes a crash cut short, requests a reconcile pass for each project that is due, and re-queues work that never finished: ingests
+// whose job was dropped, and sends that stopped. The work itself runs in the consumer.
 import { now } from './clock';
 import { pushJob } from './jobs';
 import { passDue } from './passes';
 import * as repo from './repo';
 import { runMigrations } from './schema';
+import { EngineBusy, replayJournal, withEngineLock } from './state';
+
+const STUCK_AFTER_MS = 10 * 60_000;
+const MAX_INGEST_TRIES = 5;
 
 /** manifest: scheduledTrigger pileup-sweep -> function sweep. */
-export async function sweep(): Promise<{ requested: string[] }> {
+export async function sweep(): Promise<{ requested: string[]; requeued: number }> {
   await runMigrations({ deadlineMs: 30_000 });
   const t = now();
   const requested: string[] = [];
+  let requeued = 0;
   for (const m of await repo.listMeta()) {
-    if (!passDue(m, t)) continue;
-    await repo.notePassRequested(m.project_key, t);
-    await pushJob({ kind: 'reconcile', projectKey: m.project_key, now: t });
-    requested.push(m.project_key);
+    // A change committed but cut short (a crash) is finished here even if no other writer comes along.
+    if ((await repo.openJournals(m.project_key)).length) {
+      await withEngineLock(m.project_key, () => replayJournal(m.project_key)).catch((e: unknown) => {
+        if (!(e instanceof EngineBusy)) throw e;
+      });
+    }
+    if (passDue(m, t)) {
+      await repo.notePassRequested(m.project_key, t);
+      await pushJob({ kind: 'reconcile', projectKey: m.project_key, now: t, after: Number(m.pass_count ?? 0) });
+      requested.push(m.project_key);
+    }
+    for (const s of await repo.stuckIngests(m.project_key, t - 86_400_000, t - STUCK_AFTER_MS, MAX_INGEST_TRIES, 20)) {
+      await repo.noteIngestTry(s.issue_key);
+      await pushJob({ kind: 'ingest', issueKey: s.issue_key, projectKey: m.project_key });
+      requeued++;
+    }
   }
-  return { requested };
+  for (const p of await repo.unfinishedPlans(t - STUCK_AFTER_MS)) {
+    await pushJob({ kind: 'send', sendId: p.send_id });
+    requeued++;
+  }
+  return { requested, requeued };
 }

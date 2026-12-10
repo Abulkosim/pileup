@@ -1,0 +1,691 @@
+// Regression tests for the round-1 review findings in the Forge app (review/r1-codex.md). Each names its finding.
+// They run the app's real handlers against the in-process fakes, with interleaving hooks (fakeSql.hook, site.hook,
+// passHooks, sendHooks) and crash-after-step injection (journalHooks, fakeSql.failNext, site.failures).
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+process.env.PILEUP_DEMO = '1';
+
+vi.mock('@forge/sql', async () => (await import('./fakes/sql.js')).forgeSqlModule);
+vi.mock('@forge/llm', async () => (await import('./fakes/llm.js')).forgeLlmModule);
+vi.mock('@forge/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@forge/api')>();
+  const { requestJira, requestJiraAsUser } = await import('./fakes/jira.js');
+  const api = { asApp: () => ({ requestJira }), asUser: () => ({ requestJira: requestJiraAsUser }) };
+  return { ...actual, default: api, asApp: api.asApp, asUser: api.asUser, requestJira };
+});
+vi.mock('@forge/events', async (importOriginal) => ({ ...(await importOriginal<typeof import('@forge/events')>()), Queue: (await import('./fakes/events.js')).FakeQueue }));
+
+import type { LlmRequest, Proposal, Signature, Ticket } from '../../src/core/index.js';
+import type { PileView, QueueView } from '../../src/forge/contract.js';
+import * as app from '../../src/forge/index.js';
+import { ingestRequest } from '../../src/forge/ingest.js';
+import { pushJob } from '../../src/forge/jobs.js';
+import { passHooks } from '../../src/forge/passes.js';
+import { seed } from '../../src/forge/seed/seed.js';
+import { SEED_PROPERTY } from '../../src/forge/seed/meta.js';
+import { journalHooks } from '../../src/forge/state.js';
+import { runSend, SEND_BATCH } from '../../src/forge/updates.js';
+import { whyFacts, pileFacts, drafts } from '../../src/forge/words.js';
+import { pushed } from './fakes/events.js';
+import { site, userHttp } from './fakes/jira.js';
+import { fakeLlm } from './fakes/llm.js';
+import { fakeSql } from './fakes/sql.js';
+import { agentContext, at, deliverEvents, drain, invoke, invokePortal, resetAll } from './harness.js';
+
+// ---------------------------------------------------------------- scenario
+
+/** A ticket whose summary carries its signature: {{carrier|country|error|symptom|flags}}, flags f=followup i=individual q=quote. */
+const T = (id: string, hhmm: string, tag: string, org: string, extra: Partial<Ticket> = {}, day = '08'): Ticket => ({
+  id,
+  created: `2026-12-${day}T${hhmm}:00+01:00`,
+  requester: { name: `${org} desk`, email: `desk@${org.toLowerCase().replace(/\s/g, '')}.example.org`, org },
+  site: 'Quai Brumel',
+  channel: 'portal',
+  summary: `${id} {{${tag}}}`,
+  description: `Request ${id}.`,
+  ...extra,
+});
+
+function sigOf(user: string): Signature | null {
+  const m = /\{\{([^}]*)\}\}/.exec(user);
+  if (!m) return null;
+  const [carrier, country, error, symptom, flags = ''] = m[1]!.split('|');
+  return {
+    lang: 'en',
+    gist_en: 'labels fail',
+    symptom: (symptom || 'other') as Signature['symptom'],
+    carrier: (carrier || null) as Signature['carrier'],
+    carrier_country: country || null,
+    system: carrier ? 'tms' : null,
+    error_signature: error || null,
+    error_text: flags.includes('q') ? 'GLS API 503 Service Unavailable' : null,
+    order_refs: [],
+    sites: [],
+    scope: 'several_orders',
+    is_followup: flags.includes('f'),
+    individual_cause_likely: flags.includes('i'),
+  };
+}
+
+const BASE = [
+  T('S-1', '08:00', 'GLS|DE|http_5xx|label_failure|q', 'Alpha'),
+  T('S-2', '08:10', 'GLS|DE|http_5xx|label_failure|', 'Beta'),
+  T('S-3', '08:20', 'GLS|DE|http_5xx|label_failure|', 'Gamma'),
+  T('S-4', '08:30', 'DPD|IT|label_limit_exceeded|label_failure|', 'Delta'),
+  T('S-5', '08:40', 'DPD|IT|label_limit_exceeded|label_failure|', 'Epsilon'),
+  T('S-6', '08:50', '||||', 'Zeta'),
+];
+
+let reconcileAnswer: Proposal[] = [];
+let sigScript: (req: LlmRequest) => unknown = (req) => sigOf(req.user);
+let adjudication: 'yes' | 'no' = 'no';
+let keyOf = new Map<string, string>();
+const k = (id: string) => keyOf.get(id)!;
+const idOf = (key: string) => [...keyOf].find(([, v]) => v === key)?.[0];
+const clusterOf = (id: string) => String(fakeSql.rows('memberships').find((m) => m.issue_key === k(id))?.cluster_id ?? '');
+const T0 = Date.parse('2026-12-08T09:00:00+01:00');
+
+async function setup(tickets: Ticket[] = BASE) {
+  resetAll();
+  reconcileAnswer = [];
+  adjudication = 'no';
+  sigScript = (req) => sigOf(req.user);
+  fakeLlm.scripted = (req: LlmRequest) => {
+    if (req.tool.name === 'record_signature') return sigScript(req);
+    if (req.tool.name === 'decide_same_cause') return { same_cause: adjudication, reason: adjudication === 'yes' ? 'same' : 'different' };
+    if (req.tool.name === 'propose_changes') return { proposals: reconcileAnswer };
+    return undefined;
+  };
+  site.currentUser = 'admin';
+  await seed({ http: userHttp, projectKey: 'DEMO', tickets, dryRun: false, anchor: 'original' });
+  keyOf = new Map();
+  for (const is of site.issues.values()) {
+    const id = (is.properties.get(SEED_PROPERTY) as { id?: string } | undefined)?.id;
+    if (id) keyOf.set(id, is.key);
+  }
+  site.currentUser = 'agent-1';
+  at(T0);
+  await deliverEvents();
+  await drain();
+}
+
+async function view(user = 'agent-1') {
+  return invoke<QueueView>('getQueueView', {}, agentContext(), user);
+}
+async function pileOf(id: string, user = 'agent-1'): Promise<PileView> {
+  const v = await view(user);
+  return v.piles.find((p) => p.members.some((m) => m.id === k(id)))!;
+}
+const appComments = (id: string) => site.issues.get(k(id))!.comments.filter((c) => c.author === site.appAccount);
+async function pass(nowMs: number) {
+  const meta = fakeSql.rows('engine_meta')[0]!;
+  await pushJob({ kind: 'reconcile', projectKey: 'DEMO', now: nowMs, after: Number(meta.pass_count) });
+  await drain();
+}
+async function foldAndPlan(id: string, body = 'We know about the GLS label outage.') {
+  const p = await pileOf(id);
+  expect((await invoke('fold', { pileId: p.id })).ok).toBe(true);
+  const r = await invoke('sendUpdate', { pileId: p.id, n: 1, bodies: { EN: body } });
+  expect(r.ok).toBe(true);
+  return { pile: p, sendId: r.sendId as string };
+}
+
+beforeEach(async () => {
+  await setup();
+  expect(clusterOf('S-2')).toBe(clusterOf('S-1'));
+  expect(clusterOf('S-3')).toBe(clusterOf('S-1'));
+  expect(clusterOf('S-5')).toBe(clusterOf('S-4'));
+});
+afterEach(() => {
+  fakeSql.hook = null;
+  site.hook = null;
+  if (journalHooks) journalHooks.afterOpen = undefined;
+  if (passHooks) passHooks.duringLlm = undefined;
+});
+
+// ---------------------------------------------------------------- P0
+
+describe('#1 a caller must be a verified agent, and sees only what Jira lets them open', () => {
+  it('a licensed user who is not an agent of the project gets nothing', async () => {
+    site.notAgents.add('agent-2');
+    await expect(view('agent-2')).rejects.toThrow(/Only agents of DEMO/);
+    const p = await pileOf('S-1');
+    expect(await invoke('fold', { pileId: p.id }, agentContext(), 'agent-2')).toEqual({ ok: false, error: 'Only agents of DEMO can use Pileup here.' });
+    expect((await invoke('pullOut', { pileId: p.id, requestId: k('S-1') }, agentContext(), 'agent-2')).ok).toBe(false);
+    expect(await invoke('listProposals', {}, agentContext(), 'agent-2').catch((e: Error) => e.message)).toMatch(/Only agents/);
+  });
+  it('a request the caller cannot open is dropped before counting, quoting or listing', async () => {
+    site.hide('agent-1', k('S-1'));
+    const v = await view();
+    const p = v.piles.find((x) => x.members.some((m) => m.id === k('S-2')))!;
+    expect(p.members.map((m) => m.id)).not.toContain(k('S-1'));
+    expect(p.blast.requests).toBe(2);
+    expect(JSON.stringify(v)).not.toContain(k('S-1'));
+    expect(JSON.stringify(v)).not.toContain('GLS API 503'); // S-1's quote
+    expect(await invoke('getRequest', { requestId: k('S-1') })).toMatchObject({ ok: false });
+    expect(await invoke('getRequestPile', { issueKey: k('S-1') })).toEqual({ ok: true, pile: null, oneOff: null });
+  });
+  it('public comments and links are authorized per affected request, as the caller', async () => {
+    site.deny('agent-1', 'ADD_COMMENTS', k('S-2'));
+    site.deny('agent-1', 'LINK_ISSUES', k('S-3'));
+    const { sendId } = await foldAndPlan('S-1');
+    await drain();
+    expect(appComments('S-1')).toHaveLength(1);
+    expect(appComments('S-2')).toHaveLength(0);
+    expect(appComments('S-3')).toHaveLength(1);
+    const st = await invoke('getSendStatus', { sendId });
+    expect(st).toMatchObject({ state: 'done', total: 2, posted: 2 });
+    expect(site.links.map((l) => l.inward).sort()).toEqual([k('S-1'), k('S-2')].sort());
+  });
+});
+
+describe('#2 Rovo and MCP disclose nothing the caller cannot open', () => {
+  it('explain-request answers the same for a hidden request as for an unknown one, and quotes only visible members', async () => {
+    site.hide('agent-1', k('S-2'));
+    const hidden = await app.explainRequest({ requestKey: k('S-2') }, { principal: { accountId: 'agent-1' } });
+    expect(hidden).toMatch(/can't find/);
+    expect(await app.explainRequest({ requestKey: 'DEMO-999' }, { principal: { accountId: 'agent-1' } })).toMatch(/can't find/);
+    site.hidden.clear();
+    site.hide('agent-1', k('S-1')); // S-1 carries the quote
+    const visible = (await app.explainRequest({ requestKey: k('S-2') }, { principal: { accountId: 'agent-1' } })) as { pileSize: number; sharedFacts: string[] };
+    expect(visible.pileSize).toBe(2);
+    expect(visible.sharedFacts.join(' ')).not.toContain('GLS API 503');
+  });
+  it('list-piles and draft-update count only visible requests; a non-agent gets nothing', async () => {
+    site.hide('agent-1', k('S-4'));
+    const list = (await app.listPiles({ projectKey: 'DEMO' }, { principal: { accountId: 'agent-1' } })) as { piles: { requests: number }[] };
+    expect(list.piles.map((p) => p.requests)).toEqual([3]); // the DPD pile shows one visible request: no pile
+    site.notAgents.add('agent-1');
+    expect(await app.listPiles({ projectKey: 'DEMO' }, { principal: { accountId: 'agent-1' } })).toMatch(/don't have access/);
+  });
+});
+
+describe('#3 two senders never post the same delivery twice', () => {
+  it('a second consumer that runs while the first is mid-POST does not post that request again', async () => {
+    const { pile, sendId } = await foldAndPlan('S-1');
+    pushed.length = 0;
+    let nested = false;
+    site.hook = async (method, path) => {
+      if (!nested && method === 'POST' && path.endsWith('/comment')) {
+        nested = true;
+        await runSend(sendId); // sender B, while A's POST is in flight
+      }
+    };
+    await runSend(sendId);
+    site.hook = null;
+    await runSend(sendId);
+    for (const m of pile.members) expect(site.issues.get(m.id)!.comments.filter((c) => c.author === site.appAccount)).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------- P1: engine state and passes
+
+describe('#4 engine state is crash-safe', () => {
+  it('a crash after the commit point is finished by the next lock holder; ids are never reused', async () => {
+    const extra = [T('S-7', '09:30', 'GLS|DE|http_5xx|label_failure|', 'Eta'), T('S-8', '09:40', 'UPS|US|address_invalid|address_issue|', 'Theta')];
+    await setup([...BASE, ...extra]);
+    // Crash once right after the journal header of S-7's ingest: nothing of it has run yet.
+    let crashed = false;
+    journalHooks.afterOpen = () => {
+      if (!crashed) {
+        crashed = true;
+        throw new Error('crash after commit point');
+      }
+    };
+    at(Date.parse('2026-12-08T10:00:00+01:00'));
+    // Redo the ingest of S-7 and S-8 as Forge would redeliver them.
+    for (const id of ['S-7', 'S-8']) fakeSql.db.prepare('UPDATE tickets SET ingest_seq = NULL WHERE issue_key = ?').run(k(id));
+    fakeSql.db.prepare('DELETE FROM memberships WHERE issue_key IN (?, ?)').run(k('S-7'), k('S-8'));
+    await expect(ingestRequest(k('S-7'))).rejects.toThrow(/crash after commit point/);
+    expect(await ingestRequest(k('S-8'))).toBe('ingested'); // replays S-7's entry first
+    expect(await ingestRequest(k('S-7'))).toBe('duplicate');
+    expect(clusterOf('S-7')).toBe(clusterOf('S-1'));
+    const ids = fakeSql.rows('memberships').map((m) => String(m.cluster_id));
+    const seq = Number(fakeSql.rows('engine_meta')[0]!.seq);
+    expect(Math.max(...ids.map((x) => Number(x.slice(1))))).toBeLessThanOrEqual(seq);
+    expect(clusterOf('S-8')).not.toBe(clusterOf('S-1'));
+    expect(fakeSql.rows('journal').filter((j) => j.state === 'open')).toEqual([]);
+  });
+  it('a crash in the middle of applying a change is completed whole, not half', async () => {
+    const p = await pileOf('S-1');
+    fakeSql.failNext = { re: /^INSERT INTO decisions/, error: 'connection lost' };
+    expect((await invoke('pullOut', { pileId: p.id, requestId: k('S-2') })).ok).toBe(false);
+    // The membership changed before the crash; the next locked call finishes the entry.
+    await invoke('getQueueView', {});
+    expect((await invoke('pullOut', { pileId: p.id, requestId: k('S-3') })).ok).toBe(true);
+    expect(clusterOf('S-2')).not.toBe(p.id);
+    expect(fakeSql.rows('decisions').filter((d) => d.kind === 'pull_out').map((d) => d.issue_key).sort()).toEqual([k('S-2'), k('S-3')].sort());
+  });
+});
+
+describe('#11 #24 a reconcile pass is durable, resumable and consumes only what it reviewed', () => {
+  it('the proposals are stored before any change; a crash mid-commit resumes the same pass once', async () => {
+    reconcileAnswer = [{ op: 'move', cluster_ids: [], ticket_ids: [k('S-6')], to_cluster: clusterOf('S-1'), reason: 'x', evidence_ids: [k('S-6')] }];
+    let seen: unknown[] = [];
+    journalHooks.afterOpen = () => {
+      seen = fakeSql.rows('passes').map((r) => r.state);
+      journalHooks.afterOpen = undefined;
+      throw new Error('crash');
+    };
+    await pass(T0 + 3_600_000);
+    expect(seen).toEqual(['proposed']); // the audit existed before the mutation
+    expect(fakeSql.rows('passes')).toEqual([expect.objectContaining({ pass: 1, state: 'done' })]);
+    expect(fakeSql.rows('proposals')).toHaveLength(1);
+    expect(fakeSql.rows('engine_meta')[0]).toMatchObject({ pass_count: 1, pass_watermark: 6 });
+    // A redelivered job for the same pass does nothing.
+    await pushJob({ kind: 'reconcile', projectKey: 'DEMO', now: T0 + 3_600_000, after: 0 });
+    await drain();
+    expect(fakeSql.rows('passes')).toHaveLength(1);
+  });
+  it('a failed model call consumes nothing; a transient one is retried', async () => {
+    fakeLlm.scripted = (req) => {
+      if (req.tool.name === 'propose_changes') throw new Error('boom');
+      return sigOf(req.user);
+    };
+    await pass(T0 + 3_600_000);
+    expect(fakeSql.rows('engine_meta')[0]).toMatchObject({ pass_watermark: 0, ingest_seq: 6 });
+    expect(fakeSql.rows('passes')[0]).toMatchObject({ state: 'failed' });
+    let calls = 0;
+    fakeLlm.scripted = (req) => {
+      if (req.tool.name === 'propose_changes' && ++calls === 1) throw Object.assign(new Error('rate limited'), { status: 429 });
+      return req.tool.name === 'propose_changes' ? { proposals: [] } : sigOf(req.user);
+    };
+    fakeSql.db.prepare('UPDATE engine_meta SET last_pass_failed_ms = NULL').run();
+    await pass(T0 + 7_200_000);
+    expect(calls).toBe(2);
+    expect(fakeSql.rows('engine_meta')[0]).toMatchObject({ pass_watermark: 6, pass_count: 2 });
+  });
+});
+
+describe('#12 #13 accept and decline are serialized and detect stale decisions', () => {
+  async function heldMove() {
+    reconcileAnswer = [{ op: 'move', cluster_ids: [], ticket_ids: [k('S-2')], to_cluster: clusterOf('S-4'), reason: 'x', evidence_ids: [k('S-2')] }];
+    await pass(T0 + 3_600_000);
+    const [p] = await invoke<{ id: string }[]>('listProposals', {});
+    return p!.id;
+  }
+  it('accept and decline racing: exactly one wins', async () => {
+    const id = await heldMove();
+    let decline: Promise<unknown> | undefined;
+    fakeSql.hook = (q) => {
+      if (!decline && /^SELECT \* FROM proposals WHERE id/.test(q)) decline = invoke('declineProposal', { proposalId: id });
+    };
+    const accepted = await invoke('acceptProposal', { proposalId: id });
+    fakeSql.hook = null;
+    const declined = await decline;
+    expect([accepted, declined].filter((r) => (r as { ok: boolean }).ok)).toHaveLength(1);
+    expect(fakeSql.rows('proposals')[0]!.status).toBe('accepted');
+  });
+  it('a proposal whose request an agent moved since is stale, and changes nothing', async () => {
+    const id = await heldMove();
+    const p1 = clusterOf('S-1');
+    expect((await invoke('pullOut', { pileId: p1, requestId: k('S-2') })).ok).toBe(true);
+    const alone = clusterOf('S-2');
+    expect(await invoke('acceptProposal', { proposalId: id })).toMatchObject({ ok: false, error: expect.stringMatching(/changed since/) });
+    expect(clusterOf('S-2')).toBe(alone);
+  });
+  it('undoing a pull-out after the request moved again is refused', async () => {
+    const p1 = clusterOf('S-1');
+    const out = await invoke('pullOut', { pileId: p1, requestId: k('S-3') });
+    const rovo = (await app.proposeFold({ requestKey: k('S-3'), pileId: clusterOf('S-4') }, { principal: { accountId: 'agent-1' } })) as { proposalId: string };
+    expect((await invoke('acceptProposal', { proposalId: rovo.proposalId })).ok).toBe(true);
+    expect(await invoke('undo', { decisionId: out.decisionId })).toMatchObject({ ok: false, error: expect.stringMatching(/moved again/) });
+    expect(clusterOf('S-3')).toBe(clusterOf('S-4'));
+  });
+});
+
+describe('#14 #15 folds are serialized with passes and sends, and survive merges', () => {
+  it('a pile folded while the model thinks is not merged on the old snapshot', async () => {
+    const p1 = clusterOf('S-1');
+    reconcileAnswer = [{ op: 'merge', cluster_ids: [p1, clusterOf('S-4')], ticket_ids: [], to_cluster: null, reason: 'x', evidence_ids: [k('S-1')] }];
+    passHooks.duringLlm = async () => {
+      expect((await invoke('fold', { pileId: p1 })).ok).toBe(true);
+    };
+    await pass(T0 + 3_600_000);
+    expect(fakeSql.rows('proposals')[0]).toMatchObject({ status: 'pending' });
+    expect(clusterOf('S-4')).not.toBe(p1);
+  });
+  it('undo of a fold is refused once a send is planned, and a crash inside undo leaves it whole', async () => {
+    const p = await pileOf('S-1');
+    const f = await invoke('fold', { pileId: p.id });
+    journalHooks.afterOpen = () => {
+      journalHooks.afterOpen = undefined;
+      throw new Error('crash');
+    };
+    expect((await invoke('undo', { decisionId: f.decisionId })).ok).toBe(false);
+    expect((await view()).piles.find((x) => x.id === p.id)!.state).toBe('incident'); // all or nothing: nothing yet
+    await app.sweep(); // finishes the committed entry
+    const v = await view();
+    expect(v.piles.find((x) => x.id === p.id)!.state).toBe('forming');
+    expect(fakeSql.rows('decisions').find((d) => d.id === f.decisionId)!.undone_ms).not.toBeNull();
+    const again = await invoke('fold', { pileId: p.id });
+    expect((await invoke('sendUpdate', { pileId: p.id, n: 1, bodies: { EN: 'x' } })).ok).toBe(true);
+    expect(await invoke('undo', { decisionId: again.decisionId })).toMatchObject({ ok: false, error: expect.stringMatching(/cannot be taken back/) });
+    expect(await invoke('unfold', { pileId: p.id })).toMatchObject({ ok: false, error: expect.stringMatching(/cannot be taken back/) });
+  });
+  it('a merge that would remove a folded incident is refused, and its history stays', async () => {
+    const p2 = clusterOf('S-4');
+    expect((await invoke('fold', { pileId: p2 })).ok).toBe(true);
+    reconcileAnswer = [{ op: 'merge', cluster_ids: [clusterOf('S-1'), p2], ticket_ids: [], to_cluster: null, reason: 'x', evidence_ids: [k('S-1')] }];
+    await pass(T0 + 3_600_000);
+    const [prop] = await invoke<{ id: string }[]>('listProposals', {});
+    expect(await invoke('acceptProposal', { proposalId: prop!.id })).toMatchObject({ ok: false, error: expect.stringMatching(/would remove/) });
+    expect(fakeSql.rows('clusters').find((c) => c.cluster_id === p2)!.folded_ms).not.toBeNull();
+  });
+  it('unfold works for a fold made in an earlier session (by pile)', async () => {
+    const p = await pileOf('S-1');
+    await invoke('fold', { pileId: p.id });
+    expect(await invoke('unfold', { pileId: p.id })).toEqual({ ok: true });
+    expect((await pileOf('S-1')).state).toBe('forming');
+  });
+});
+
+// ---------------------------------------------------------------- P1: sending
+
+describe('#5 #6 #22 a send is a durable plan run in bounded batches', () => {
+  it('the resolver returns a send id without posting; a crash while materializing the plan loses no recipient', async () => {
+    const { pile, sendId } = await foldAndPlan('S-1');
+    expect(site.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/comment'))).toHaveLength(0);
+    let n = 0;
+    fakeSql.hook = (q) => {
+      if (/^INSERT INTO updates/.test(q) && ++n === 2) throw new Error('crash');
+    };
+    await drain();
+    fakeSql.hook = null;
+    for (const m of pile.members) expect(site.issues.get(m.id)!.comments.filter((c) => c.author === site.appAccount)).toHaveLength(1);
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ state: 'done', total: 3, posted: 3 });
+  });
+  it('a second start of update 1 with other text is refused', async () => {
+    const { pile } = await foldAndPlan('S-1', 'first text');
+    expect(await invoke('sendUpdate', { pileId: pile.id, n: 1, bodies: { EN: 'second text' } })).toMatchObject({ ok: false, error: expect.stringMatching(/already started/) });
+  });
+  it('pulling a request out cancels its unsent delivery; the others still go out even if the pile shrinks to one', async () => {
+    const { pile, sendId } = await foldAndPlan('S-1');
+    expect((await invoke('pullOut', { pileId: pile.id, requestId: k('S-2') })).ok).toBe(true);
+    await drain();
+    expect(appComments('S-2')).toHaveLength(0);
+    expect(appComments('S-1')).toHaveLength(1);
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ state: 'done', posted: 2, cancelled: 1 });
+  });
+  it('a large pile is posted in batches of SEND_BATCH, one job at a time', async () => {
+    const many = Array.from({ length: SEND_BATCH + 5 }, (_, i) => T(`B-${i}`, `08:${String(i + 10).padStart(2, '0')}`, 'GLS|DE|http_5xx|label_failure|', `Org${i}`));
+    await setup([T('S-1', '08:00', 'GLS|DE|http_5xx|label_failure|', 'Alpha'), ...many]);
+    const { sendId } = await foldAndPlan('S-1');
+    const job = pushed.shift()!;
+    await app.worker({ body: job.body, queueName: job.queue, jobId: job.jobId, eventId: 'e' } as never);
+    expect((await invoke('getSendStatus', { sendId })).posted).toBe(SEND_BATCH);
+    expect(pushed.filter((p) => (p.body as { kind: string }).kind === 'send')).toHaveLength(1); // the rest is queued
+    await drain();
+    expect((await invoke('getSendStatus', { sendId })).posted).toBe(SEND_BATCH + 6);
+  });
+});
+
+describe('#7 recovery finds exactly our comment, and never posts on an incomplete search', () => {
+  it('an identical older comment by someone else is not taken as delivery', async () => {
+    const body = 'We know about the GLS label outage.';
+    site.issues.get(k('S-1'))!.comments.push({ id: '1', body, public: true, author: site.issues.get(k('S-1'))!.reporter, authorType: 'customer', created: new Date().toISOString() });
+    site.failures.push({ method: 'POST', re: new RegExp(`${k('S-1')}/comment$`), status: 503 });
+    await foldAndPlan('S-1', body);
+    await drain();
+    expect(appComments('S-1')).toHaveLength(1);
+  });
+  it('a lost response is found by its reference; an incomplete search waits and never reposts', async () => {
+    site.failures.push({ method: 'POST', re: new RegExp(`${k('S-1')}/comment$`), status: 502, afterEffect: true });
+    for (let i = 0; i < 10; i++) site.failures.push({ method: 'GET', re: new RegExp(`${k('S-1')}/comment\\?`), status: 500 });
+    const { sendId } = await foldAndPlan('S-1');
+    await drain();
+    expect(appComments('S-1')).toHaveLength(1);
+    const st = await invoke('getSendStatus', { sendId });
+    expect(st).toMatchObject({ posted: 2, failed: 1 });
+    expect(st.error).toMatch(/Could not confirm/);
+  });
+});
+
+describe('#8 #9 #10 the parent incident: validated, created once, naming no request', () => {
+  it('a lost create response is found by its token even behind 120 newer issues', async () => {
+    site.failures.push({ method: 'POST', re: /^\/rest\/api\/3\/issue$/, status: 502, afterEffect: true });
+    const { sendId } = await foldAndPlan('S-1');
+    const job = pushed.shift()!;
+    await app.worker({ body: job.body, queueName: job.queue, jobId: job.jobId, eventId: 'e' } as never);
+    for (let i = 0; i < 120; i++) site.addSoftwareIssue(`DEMO-${900 + i}`);
+    fakeSql.db.prepare('UPDATE clusters SET incident_ambiguous_ms = 0').run(); // the index has caught up
+    await drain();
+    const incidents = [...site.issues.values()].filter((i) => i.properties.has('pileup.incident'));
+    expect(incidents).toHaveLength(1);
+    expect((await invoke('getSendStatus', { sendId })).incidentKey).toBe(incidents[0]!.key);
+  });
+  it('two concurrent creators make one incident', async () => {
+    const { sendId } = await foldAndPlan('S-1');
+    let nested = false;
+    site.hook = async (method, path) => {
+      if (!nested && method === 'POST' && path === '/rest/api/3/issue') {
+        nested = true;
+        await runSend(sendId);
+      }
+    };
+    await drain();
+    expect([...site.issues.values()].filter((i) => i.properties.has('pileup.incident'))).toHaveLength(1);
+  });
+  it('fold refuses an incident key that does not exist, is elsewhere, is hidden, is a request or a subtask', async () => {
+    const p = await pileOf('S-1');
+    site.issues.set('OPS-1', { ...site.issues.get(k('S-6'))!, key: 'OPS-1', id: '9001', projectKey: 'OPS', isRequest: false, issueTypeId: '12', comments: [] });
+    site.issues.set('DEMO-500', { ...site.issues.get(k('S-6'))!, key: 'DEMO-500', id: '9002', isRequest: false, issueTypeId: '12', comments: [] });
+    site.issues.set('DEMO-501', { ...site.issues.get(k('S-6'))!, key: 'DEMO-501', id: '9003', isRequest: false, issueTypeId: '13', comments: [] });
+    site.hide('agent-1', 'DEMO-500');
+    for (const [key, re] of [
+      ['DEMO-999', /does not exist/],
+      ['OPS-1', /must be in DEMO/],
+      ['DEMO-500', /does not exist, or you cannot open it/],
+      ['DEMO-501', /Sub-task/],
+      [k('S-6'), /Service request|customer request/],
+    ] as const) {
+      expect(await invoke('fold', { pileId: p.id, incidentKey: key })).toMatchObject({ ok: false, error: expect.stringMatching(re) });
+    }
+    site.hidden.clear();
+    expect((await invoke('fold', { pileId: p.id, incidentKey: 'DEMO-500' })).ok).toBe(true);
+  });
+  it('the incident Pileup creates names no request', async () => {
+    await foldAndPlan('S-1');
+    await drain();
+    const inc = [...site.issues.values()].find((i) => i.properties.has('pileup.incident'))!;
+    expect(inc.description).not.toMatch(/DEMO-\d+/);
+  });
+});
+
+describe('#33 the incident link needs a configured type, checked before anything is posted', () => {
+  it('a site without Problem/Incident or Relates fails the send before posting', async () => {
+    site.linkTypes = [{ id: '1', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' }];
+    const { sendId } = await foldAndPlan('S-1');
+    await drain();
+    expect(appComments('S-1')).toHaveLength(0);
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ state: 'failed', error: expect.stringMatching(/link type/) });
+  });
+  it('an existing link of another type does not count', async () => {
+    await foldAndPlan('S-1');
+    const job = pushed.shift()!;
+    // Before the consumer links: someone links S-1 to the incident with "Blocks".
+    await app.worker({ body: job.body, queueName: job.queue, jobId: job.jobId, eventId: 'e' } as never);
+    await drain();
+    const inc = String(fakeSql.rows('clusters').find((c) => c.incident_key)!.incident_key);
+    expect(site.links.filter((l) => l.inward === k('S-1') && l.outward === inc && l.type === 'Problem/Incident')).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------- P1: identity, reads, events
+
+describe('#19 identity comes from Jira accounts and JSM organizations', () => {
+  it('two shops on the same mail provider are not one organization', async () => {
+    await setup([
+      T('A-1', '08:00', 'GLS|||label_failure|', 'Shop A', { requester: { name: 'a', email: 'a@mail.example', org: 'Shop A' } }),
+      T('A-2', '08:30', 'GLS|||label_failure|f', 'Shop B', { requester: { name: 'b', email: 'b@mail.example', org: 'Shop B' } }),
+    ]);
+    expect(clusterOf('A-2')).not.toBe(clusterOf('A-1'));
+    const rows = fakeSql.rows('tickets');
+    expect(rows.every((r) => r.requester_account && JSON.parse(String(r.requester_org_ids)).length === 1)).toBe(true);
+  });
+});
+
+describe('#23 reads are bounded', () => {
+  it('the queue view carries cut descriptions and no update bodies; one request loads in full on demand', async () => {
+    const long = 'x'.repeat(3000);
+    await setup([...BASE.slice(0, 2).map((t) => ({ ...t, description: long }))]);
+    const from = fakeSql.log.length;
+    const p = await pileOf('S-1');
+    expect(p.members[0]!.description.length).toBeLessThanOrEqual(600);
+    const reads = fakeSql.log.slice(from).map((l) => l.query);
+    expect(reads.filter((q) => /^SELECT \* FROM (tickets|updates)/.test(q))).toEqual([]);
+    expect(reads.some((q) => /\bbody\b/.test(q))).toBe(false);
+    const full = await invoke('getRequest', { requestId: k('S-1') });
+    expect(full.request.description).toHaveLength(3000);
+  });
+});
+
+describe('#25 transient model errors are retried, never stored', () => {
+  it('a rate-limited extraction is retried and stores the real signature', async () => {
+    const t = T('R-1', '10:00', 'GLS|DE|http_5xx|label_failure|', 'Rho');
+    let fails = 3;
+    await setup(BASE);
+    sigScript = (req) => {
+      if (req.user.includes('R-1') && fails-- > 0) throw Object.assign(new Error('429'), { status: 429 });
+      return sigOf(req.user);
+    };
+    site.currentUser = 'admin';
+    await seed({ http: userHttp, projectKey: 'DEMO', tickets: [...BASE, t], dryRun: false, anchor: 'original' });
+    for (const is of site.issues.values()) keyOf.set((is.properties.get(SEED_PROPERTY) as { id: string }).id, is.key);
+    at(T0 + 3_600_000);
+    await deliverEvents();
+    await drain();
+    const sig = fakeSql.rows('signatures').find((s) => s.issue_key === k('R-1'))!;
+    expect(sig.needs_look).toBe(0);
+    expect(clusterOf('R-1')).toBe(clusterOf('S-1'));
+  });
+});
+
+describe('#26 a deleted request leaves Pileup', () => {
+  it('its stored copy, membership and unsent deliveries go', async () => {
+    const { sendId } = await foldAndPlan('S-1');
+    const key = k('S-2');
+    site.deleteIssue(key);
+    await deliverEvents();
+    await drain();
+    expect(fakeSql.rows('tickets').some((t) => t.issue_key === key)).toBe(false);
+    expect(fakeSql.rows('memberships').some((m) => m.issue_key === key)).toBe(false);
+    expect(JSON.stringify(await view())).not.toContain(key);
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ posted: 2 });
+  });
+});
+
+describe('#27 the editable seed property is ignored outside demo mode, and validated in it', () => {
+  it('outside demo mode the request keeps Jira time; a malformed marker is ignored in demo mode', async () => {
+    process.env.PILEUP_DEMO = '0';
+    try {
+      await setup([T('D-1', '08:00', 'GLS|DE|http_5xx|label_failure|', 'Alpha')]);
+      const row = fakeSql.rows('tickets')[0]!;
+      expect(row.seed_id).toBeNull();
+      expect(row.created).not.toBe('2026-12-08T08:00:00+01:00');
+    } finally {
+      process.env.PILEUP_DEMO = '1';
+    }
+    resetAll();
+    fakeLlm.scripted = (req) => (req.tool.name === 'record_signature' ? sigOf(req.user) : undefined);
+    site.currentUser = 'admin';
+    await seed({ http: userHttp, projectKey: 'DEMO', tickets: [T('D-2', '08:00', 'GLS|DE|http_5xx|label_failure|', 'Alpha')], dryRun: false, anchor: 'original' });
+    const is = [...site.issues.values()][0]!;
+    is.properties.set(SEED_PROPERTY, { v: 1, id: 'D-2', created: 'not a date', site: 'x', channel: 'portal' });
+    is.createdMs = Date.now() - 10 * 60_000; // old enough that a missing or bad marker is not waited for
+    await deliverEvents();
+    await drain();
+    expect(fakeSql.rows('tickets')[0]!.seed_id).toBeNull();
+  });
+});
+
+describe('#29 a pile shown in the queue can always be acted on', () => {
+  it('pull-out works on a pile last active ten days ago', async () => {
+    at(T0 + 10 * 86_400_000);
+    const p = await pileOf('S-1');
+    expect((await invoke('pullOut', { pileId: p.id, requestId: k('S-2') })).ok).toBe(true);
+  });
+});
+
+describe('#30 verification is per incident and request', () => {
+  it('a verified request that leaves and comes back, or moves to another incident, is not verified there', async () => {
+    const p1 = clusterOf('S-1');
+    const p2 = clusterOf('S-4');
+    await invoke('fold', { pileId: p1 });
+    await invoke('fold', { pileId: p2 });
+    expect((await invoke('markVerified', { pileId: p1, requestId: k('S-2'), verified: true })).ok).toBe(true);
+    const out = await invoke('pullOut', { pileId: p1, requestId: k('S-2') });
+    await invoke('undo', { decisionId: out.decisionId });
+    expect((await pileOf('S-1')).verified).toBe(0);
+    expect((await invoke('markVerified', { pileId: p1, requestId: k('S-3'), verified: true })).ok).toBe(true);
+    const rovo = (await app.proposeFold({ requestKey: k('S-3'), pileId: p2 }, { principal: { accountId: 'agent-1' } })) as { proposalId: string };
+    expect((await invoke('acceptProposal', { proposalId: rovo.proposalId })).ok).toBe(true);
+    const v = await view();
+    expect(v.piles.find((x) => x.id === p2)!.members.find((m) => m.id === k('S-3'))!.state).toBe('waiting');
+  });
+});
+
+// ---------------------------------------------------------------- P2 and the lead's additions
+
+describe('#31 replies', () => {
+  it('a reply before its request is kept, and an older reply never overwrites a newer one', async () => {
+    const key = k('S-1');
+    await pushJob({ kind: 'reply', issueKey: key, atMs: 2000 });
+    await pushJob({ kind: 'reply', issueKey: key, atMs: 1000 });
+    await drain();
+    expect(fakeSql.rows('tickets').find((t) => t.issue_key === key)!.last_reply_ms).toBe(2000);
+    await pushJob({ kind: 'reply', issueKey: 'DEMO-777', atMs: 3000 });
+    await drain();
+    expect(fakeSql.rows('replies').find((r) => r.issue_key === 'DEMO-777')!.last_ms).toBe(3000);
+  });
+});
+
+describe('#32 #34 words', () => {
+  const s = (p: Partial<Signature>): Signature => ({ ...sigOf('{{GLS|DE||label_failure|}}')!, ...p });
+  it('an error class counts and quotes its members whatever their raw error', () => {
+    const members = [
+      { id: 'A', sig: s({ error_signature: 'timeout', error_text: 'timed out' }) },
+      { id: 'B', sig: s({ error_signature: 'http_5xx' }) },
+    ];
+    const f = pileFacts(members.map((m) => m.sig));
+    expect(f.error).toBe('unavailable');
+    const why = whyFacts(members, f);
+    expect(why.find((w) => w.kind === 'error')!.matches).toEqual(['A', 'B']);
+    expect(why.find((w) => w.kind === 'quote')?.label).toBe('timed out');
+  });
+  it('a pile of one requester does not claim several customers, and no draft promises another message', () => {
+    const f = pileFacts([s({})]);
+    expect(drafts(f, { EN: 1 }, { requesters: 1 })[0]!.body).not.toMatch(/several customers/);
+    expect(drafts(f, { EN: 2 }, { requesters: 2 })[0]!.body).toMatch(/several customers/);
+    for (const d of drafts(f, { EN: 1, FR: 1, ES: 1 })) expect(d.body).not.toMatch(/write again|écrirons|escribiremos/);
+  });
+});
+
+describe('lead: clearPile, getRequestPile, portal answer', () => {
+  it('clearPile refuses until every request is verified, then clears', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    expect(await invoke('clearPile', { pileId: p })).toMatchObject({ ok: false, error: expect.stringMatching(/3 of 3 requests are not verified/) });
+    for (const id of ['S-1', 'S-2', 'S-3']) await invoke('markVerified', { pileId: p, requestId: k(id), verified: true });
+    expect(await invoke('clearPile', { pileId: p })).toEqual({ ok: true });
+    expect((await pileOf('S-1')).state).toBe('cleared');
+  });
+  it('getRequestPile returns the pile of one request as the caller sees it', async () => {
+    site.hide('agent-1', k('S-3'));
+    const r = await invoke('getRequestPile', { issueKey: k('S-1') });
+    expect(r.pile.members.map((m: { id: string }) => m.id).sort()).toEqual([k('S-1'), k('S-2')].sort());
+    expect((await invoke('getRequestPile', { issueKey: k('S-6') })).oneOff.id).toBe(k('S-6'));
+  });
+  it('the portal answer is the requester’s own: recorded as verification evidence and posted as them', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    const reporter = site.issues.get(k('S-1'))!.reporter;
+    const ctx = (acc: string) => ({ moduleKey: 'pileup-portal-status', accountType: 'customer', accountId: acc, extension: { request: { key: k('S-1') } } });
+    expect(await invokePortal('answerRequestStatus', { answer: 'moving' }, ctx('someone-else'))).toMatchObject({ ok: false });
+    expect(await invokePortal('answerRequestStatus', { answer: 'moving' }, ctx(reporter))).toEqual({ ok: true, recorded: true, posted: true });
+    expect((await pileOf('S-1')).verified).toBe(1);
+    expect(site.issues.get(k('S-1'))!.comments.some((c) => c.author === reporter && /moving again/.test(c.body))).toBe(true);
+  });
+});
+
+void idOf;

@@ -3,7 +3,12 @@
 export interface Requester {
   name: string;
   email: string;
+  /** Organization name, for display. Matching uses `orgIds` when given. */
   org: string;
+  /** Stable requester identity (a Jira account id). When both tickets have one, it decides "same requester". */
+  id?: string;
+  /** Organization ids (JSM organizations). When both tickets have them, they decide "same organization". */
+  orgIds?: string[];
 }
 
 export interface Ticket {
@@ -102,6 +107,36 @@ export interface SignedTicket {
 }
 
 // ---- LLM adapter ----
+
+/**
+ * A model call that failed for a reason that may pass (rate limit, overload, network, timeout, a deadline). The
+ * caller retries later; the failure is never stored as an outcome (a null signature, an "unsure").
+ */
+export class TransientLlmError extends Error {
+  readonly transient = true;
+  constructor(
+    message: string,
+    override readonly cause?: unknown,
+  ) {
+    super(message);
+    this.name = 'TransientLlmError';
+  }
+}
+
+const TRANSIENT_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504, 529]);
+const TRANSIENT_CODES = /^(ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|UND_ERR_\w+|RATE_LIMITED|TOO_MANY_REQUESTS|SERVICE_UNAVAILABLE)$/;
+
+/** True for errors worth retrying later: HTTP 408/429/5xx, network errors, timeouts, TransientLlmError. */
+export function isTransientLlmError(e: unknown): boolean {
+  if (!e || typeof e !== 'object') return false;
+  const x = e as { transient?: unknown; status?: unknown; code?: unknown; name?: unknown; cause?: unknown };
+  if (x.transient === true) return true;
+  if (typeof x.status === 'number' && TRANSIENT_STATUS.has(x.status)) return true;
+  if (typeof x.code === 'string' && TRANSIENT_CODES.test(x.code)) return true;
+  if (x.name === 'AbortError' || x.name === 'TimeoutError' || x.name === 'FetchError') return true;
+  if (e instanceof TypeError && /fetch failed|network/i.test(e.message)) return true;
+  return false;
+}
 
 export interface ToolDef {
   name: string;

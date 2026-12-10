@@ -2,6 +2,9 @@
 // pile an agent folded) is held as pending and nothing is written for it until an agent accepts it.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+// Demo mode: the seeder's replay metadata (original time, site, channel) is read.
+process.env.PILEUP_DEMO = '1';
+
 vi.mock('@forge/sql', async () => (await import('./fakes/sql.js')).forgeSqlModule);
 vi.mock('@forge/llm', async () => (await import('./fakes/llm.js')).forgeLlmModule);
 vi.mock('@forge/api', async (importOriginal) => {
@@ -118,10 +121,15 @@ describe('reconcile accept policy', () => {
     expect((await invoke('acceptProposal', { proposalId: p!.id })).ok).toBe(false); // decided already
   });
 
-  it('applies a proposal without warnings at once', async () => {
+  it('holds a move that nothing in the fields supports, even with no conflict (#16)', async () => {
     reconcileAnswer = [{ op: 'move', cluster_ids: [], ticket_ids: [k('S-5')], to_cluster: clusterOf('S-1'), reason: 'Same outage', evidence_ids: [k('S-5')] }];
     await pass('2026-12-08T11:00:00+01:00');
-    expect(fakeSql.rows('proposals').at(-1)).toMatchObject({ status: 'applied', op: 'move' });
+    const last = fakeSql.rows('proposals').at(-1)!;
+    expect(last).toMatchObject({ status: 'pending', op: 'move' });
+    expect(String(last.warnings)).toMatch(/only the model says so/);
+    expect(clusterOf('S-5')).not.toBe(clusterOf('S-1'));
+    // An agent can still accept it.
+    expect(await invoke('acceptProposal', { proposalId: last.id })).toEqual({ ok: true, status: 'accepted' });
     expect(clusterOf('S-5')).toBe(clusterOf('S-1'));
   });
 
@@ -145,7 +153,7 @@ describe('reconcile accept policy', () => {
     const out = await invoke('pullOut', { pileId: pile, requestId: k('S-2') });
     expect(out.ok).toBe(true);
     const alone = clusterOf('S-2');
-    reconcileAnswer = [{ op: 'merge', cluster_ids: [alone, clusterOf('S-5')], ticket_ids: [], to_cluster: null, reason: 'Same', evidence_ids: [] }];
+    reconcileAnswer = [{ op: 'merge', cluster_ids: [alone, clusterOf('S-5')], ticket_ids: [], to_cluster: null, reason: 'Same', evidence_ids: [k('S-2')] }];
     await pass('2026-12-08T13:00:00+01:00');
     const last = fakeSql.rows('proposals').at(-1)!;
     expect(last.status).toBe('pending');

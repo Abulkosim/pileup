@@ -78,6 +78,8 @@ interface ExistingIssue {
   key: string;
   summary: string;
   reporter: string | null;
+  /** Who raised it: the seeder's own account for a replayed request, the customer for a genuine one. */
+  creator: string | null;
   seed: SeedMeta | null;
 }
 
@@ -88,7 +90,7 @@ async function existingIssues(http: Http, projectKey: string): Promise<ExistingI
     const page = ok(
       await http('POST', '/rest/api/3/search/jql', {
         jql: `project = "${projectKey}" ORDER BY created ASC`,
-        fields: ['summary', 'reporter'],
+        fields: ['summary', 'reporter', 'creator'],
         properties: [SEED_PROPERTY],
         maxResults: 100,
         ...(token ? { nextPageToken: token } : {}),
@@ -97,7 +99,7 @@ async function existingIssues(http: Http, projectKey: string): Promise<ExistingI
     );
     for (const is of page.issues ?? []) {
       const seed = is.properties?.[SEED_PROPERTY];
-      out.push({ key: is.key, summary: is.fields?.summary ?? '', reporter: is.fields?.reporter?.accountId ?? null, seed: seed?.v === 1 ? seed : null });
+      out.push({ key: is.key, summary: is.fields?.summary ?? '', reporter: is.fields?.reporter?.accountId ?? null, creator: is.fields?.creator?.accountId ?? null, seed: seed?.v === 1 ? seed : null });
     }
     token = page.nextPageToken;
     if (!token || page.isLast) break;
@@ -126,6 +128,8 @@ export async function seed(o: SeedOptions): Promise<SeedReport> {
   const delta = o.anchor === 'now' ? Math.floor(((o.nowMs ?? Date.now()) - last) / 60_000) * 60_000 : 0;
 
   const existing = await existingIssues(http, o.projectKey);
+  // Only a request this seeder's account raised (on a customer's behalf) can be an orphan of an earlier run.
+  const me = (ok(await http('GET', '/rest/api/3/myself'), 'who am I') as { accountId?: string }).accountId ?? null;
   const seeded = new Map(existing.filter((e) => e.seed).map((e) => [e.seed!.id, e.key]));
   const unmarked = existing.filter((e) => !e.seed);
   const todo = sorted.filter((t) => !seeded.has(t.id));
@@ -196,7 +200,7 @@ export async function seed(o: SeedOptions): Promise<SeedReport> {
       continue;
     }
     const account = accountOf.get(t.requester.email.toLowerCase())!;
-    const orphan = unmarked.find((e) => e.summary === t.summary && e.reporter === account);
+    const orphan = unmarked.find((e) => e.summary === t.summary && e.reporter === account && !!me && e.creator === me);
     let key: string;
     if (orphan) {
       key = orphan.key;

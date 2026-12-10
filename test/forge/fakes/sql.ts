@@ -57,12 +57,15 @@ export class FakeForgeSql {
   enqueued: { name: string; statement: string }[] = [];
   /** Throw on the next statement matching this pattern (once). */
   failNext: { re: RegExp; error: string } | null = null;
+  /** Async hook before every statement (interleaving and crash injection: throw to stop the caller there). */
+  hook: ((query: string, params: unknown[]) => Promise<void> | void) | null = null;
 
   reset(): void {
     this.db.close();
     this.db = new DatabaseSync(':memory:');
     this.log = [];
     this.failNext = null;
+    this.hook = null;
   }
 
   validate(query: string): void {
@@ -118,6 +121,7 @@ class Statement {
     return this;
   }
   async execute() {
+    if (fakeSql.hook) await fakeSql.hook(this.query, this.params);
     return fakeSql.execute(this.query, this.params);
   }
 }

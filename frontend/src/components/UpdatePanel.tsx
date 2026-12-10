@@ -26,8 +26,8 @@ interface Props {
 	sending: boolean;
 	/** The latest background send of this pile, while it runs and after. */
 	progress?: SendProgress;
-	/** Whether this backend can close a verified pile. Without it, the lead closes the requests in Jira. */
-	canClear: boolean;
+	/** The server's last refusal to clear this pile. */
+	clearRefusal?: string;
 	/** The draft kept for this pile's next update, so switching piles never loses typing. */
 	draft: Partial<Record<Lang, string>> | undefined;
 	onDraft: (key: string, bodies: Partial<Record<Lang, string>>) => void;
@@ -158,15 +158,16 @@ function Draft({ pile, sending, onSend, onCancel, draft, onDraft }: Props & { on
 /** Real progress of a background send, read from getSendStatus. */
 function Progress({ progress }: { progress?: SendProgress }) {
 	if (!progress) return null;
-	const { n, state, posted, total, failed } = progress;
+	const { n, state, posted, total, failed, cancelled } = progress;
+	const tail = `${failed && state === 'done' ? `, ${failed} failed` : ''}${cancelled ? `, ${cancelled} cancelled (left the pile)` : ''}`;
 	const label =
 		state === 'queued'
 			? `Update ${n} queued for ${plural(total, 'requester')}`
 			: state === 'sending'
 				? `Posting update ${n}: ${posted} of ${total} requesters`
 				: state === 'done'
-					? `Update ${n} posted to ${posted} of ${total} requesters`
-					: `Update ${n}: ${posted} of ${total} posted, ${failed} failed`;
+					? `Update ${n} posted to ${posted} of ${total} requesters${tail}`
+					: `Update ${n} stopped: ${posted} of ${total} posted, ${failed} failed${cancelled ? `, ${cancelled} cancelled` : ''}`;
 	return (
 		<Stack space="space.075">
 			<Text size="small" color={state === 'failed' ? 'color.text.danger' : 'color.text.subtle'} aria-live="polite">
@@ -245,7 +246,7 @@ function Sent(props: Props & { onWrite: () => void }) {
 }
 
 function Verifying(props: Props & { onWrite: () => void }) {
-	const { pile, onClear, onWrite, canClear } = props;
+	const { pile, onClear, onWrite, clearRefusal } = props;
 	return (
 		<Stack space="space.150">
 			<Heading size="xsmall" as="h3">
@@ -257,20 +258,19 @@ function Verifying(props: Props & { onWrite: () => void }) {
 			</Text>
 			<UpdateList {...props} />
 			<Untold pile={pile} onWrite={onWrite} primary={false} />
-			{canClear ? (
-				<Inline space="space.150" alignBlock="center">
-					<Button appearance="primary" isDisabled={pile.waiting > 0} onClick={onClear}>
-						Clear the pile
-					</Button>
-					{pile.waiting > 0 && (
-						<Text size="small" color="color.text.subtlest">
-							{plural(pile.waiting, 'request')} still waiting
-						</Text>
-					)}
-				</Inline>
-			) : (
-				<Text size="small" color="color.text.subtlest">
-					{pile.waiting > 0 ? `${plural(pile.waiting, 'request')} still waiting.` : 'Every order is moving: close the requests in Jira.'}
+			<Inline space="space.150" alignBlock="center">
+				<Button appearance="primary" isDisabled={pile.waiting > 0} onClick={onClear}>
+					Clear the pile
+				</Button>
+				{pile.waiting > 0 && (
+					<Text size="small" color="color.text.subtlest">
+						{plural(pile.waiting, 'request')} still waiting
+					</Text>
+				)}
+			</Inline>
+			{clearRefusal && (
+				<Text size="small" color="color.text.danger" aria-live="polite">
+					Not cleared: {clearRefusal}
 				</Text>
 			)}
 		</Stack>

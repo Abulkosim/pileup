@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"no","reason":"Different cause: the new ticket is a WMS kit-explosion issue where a spare part lacks a customs tariff code, and the sender number is present, unlike the TMS EORI-missing label failures."},"usage":{"input_tokens":2723,"output_tokens":323,"cost_usd":0.0004418}}

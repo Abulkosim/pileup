@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same GLS Germany label-generation failure in the TMS: the wait then dropout matches the cluster, and Bracken Dial already reported it in T-047."},"usage":{"input_tokens":3411,"output_tokens":234,"cost_usd":0.0005349}}

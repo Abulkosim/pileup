@@ -1,0 +1,1 @@
+{"model":"claude-haiku-5-5","tool":"decide_same_cause","args":{"same_cause":"yes","reason":"Same org and site as T-082, same GLS Germany TMS label rejection on a parcel just over 31 kg, bouncing immediately at weight entry. No sign of a different cause."},"usage":{"input_tokens":3281,"output_tokens":330,"cost_usd":0.0005569}}

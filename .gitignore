@@ -1,0 +1,15 @@
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.local-fonts/
+.claude/
+.impeccable/live/
+# private working notes: contain facts about the owner's workplace
+JOURNAL.md
+BRIEF.md
+private/
+# tuning snapshots and repeat caches (reports in .md are kept)
+eval/cache/rep*/
+eval/results/*-t[0-9]*.json
+eval/results/*-rep*.json
+eval/results/*-v0.json

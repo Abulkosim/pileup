@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react';
 import Lozenge from '@atlaskit/lozenge';
 import { Box, Inline, Pressable, Text, media, xcss } from '@atlaskit/primitives';
 import { token } from '@atlaskit/tokens';
+import VisuallyHidden from '@atlaskit/visually-hidden';
 
 import type { PileView, QueueView } from '../data/types';
 import { plural, type Format } from '../lib/format';
@@ -135,13 +136,7 @@ function ArrivalsStripImpl({ queue, piles, oneOffAts, selectedId, onSelect, win,
 	const lanesH = rows * LANE_H;
 
 	const midnights = useMemo(() => fmt.midnights(start, end), [fmt, start, end]);
-	const noons = useMemo(
-		() =>
-			win === '72h'
-				? [...midnights.map((m) => m + 12 * HOUR), (midnights[0] ?? end) - 12 * HOUR].filter((t) => t > start && t < end)
-				: [],
-		[win, midnights, start, end],
-	);
+	const noons = useMemo(() => (win === '72h' ? fmt.noons(start, end).filter((t) => t > start && t < end) : []), [win, fmt, start, end]);
 	// A tick label is drawn only when it has room before the next label and before "Now".
 	const fits = (ms: number, labelW: number) => plotW > 0 && ((end - ms) / span) * plotW > NOW_LABEL_W + labelW;
 
@@ -208,6 +203,20 @@ function ArrivalsStripImpl({ queue, piles, oneOffAts, selectedId, onSelect, win,
 				</Box>
 			</Box>
 
+			{/* The plot is drawn for eyes; screen readers get the one-off arrival times as a list instead. */}
+			<VisuallyHidden>
+				<ul aria-label="One-off arrivals in this window">
+					{oneOffAts
+						.filter((at) => {
+							const t = Date.parse(at);
+							return t >= start && t <= end;
+						})
+						.sort()
+						.map((at, i) => (
+							<li key={`${at}-${i}`}>{fmt.dayTime(at)}</li>
+						))}
+				</ul>
+			</VisuallyHidden>
 			<Box xcss={plotStyles} aria-hidden="true" ref={plotRef}>
 				<svg width="100%" height={height} style={{ display: 'block', overflow: 'visible' }}>
 					<defs>

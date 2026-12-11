@@ -16,14 +16,17 @@ const noteStyles = xcss({
 });
 
 /** What the proposal would do, said from this pile's side. */
-function whatItDoes(p: PendingProposalView, pile: PileView, name: (id: string) => string, pileName: (id: string) => string): string {
+function whatItDoes(p: PendingProposalView, pile: PileView | null, name: (id: string) => string, pileName: (id: string) => string): string {
 	const who = p.ticketIds.map(name).join(', ');
 	if (p.op === 'merge') {
-		const others = p.clusterIds.filter((c) => c !== pile.id).map(pileName);
+		const others = p.clusterIds.filter((c) => c !== pile?.id).map(pileName);
 		return `Merge this pile with ${others.join(', ') || 'another pile'}`;
 	}
-	if (p.op === 'move') return p.toCluster === pile.id ? `Move ${who} into this pile` : `Move ${who} out to ${p.toCluster ? pileName(p.toCluster) : 'another pile'}`;
-	if (p.op === 'split') return `Split ${who} out of this pile`;
+	if (p.op === 'move') {
+		if (pile && p.toCluster === pile.id) return `Move ${who} into this pile`;
+		return `Move ${who} to ${p.toCluster ? pileName(p.toCluster) : 'another pile'}`;
+	}
+	if (p.op === 'split') return pile ? `Split ${who} out of this pile` : `Split ${who} out of its pile`;
 	return `Start a new pile with ${who}`;
 }
 
@@ -39,7 +42,8 @@ export function ProposalNote({
 	onDecide,
 }: {
 	p: PendingProposalView;
-	pile: PileView;
+	/** The pile the note sits on, or null when the proposal touches no pile on screen. */
+	pile: PileView | null;
 	name: (id: string) => string;
 	pileName: (id: string) => string;
 	onDecide: (p: PendingProposalView, accept: boolean) => void;

@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Box, Text, xcss } from '@atlaskit/primitives';
 import SectionMessage, { SectionMessageAction } from '@atlaskit/section-message';
 
 import { LoadingPage } from './components/LoadingPage';
 import { DeniedState } from './components/DeniedState';
-import { DeniedError } from './data/denied';
+import { SettingUp } from './components/SettingUp';
+import { DeniedError, isSettingUp } from './data/denied';
 import type { PortalSource, QueueSource } from './data/source';
 import type { OneOffView, QueueView } from './data/types';
 import { QueuePage } from './QueuePage';
@@ -37,13 +38,21 @@ function QueueSurface({ source, loading, prepare }: { source: QueueSource; loadi
 	const [error, setError] = useState<string | null>(null);
 	const [denied, setDenied] = useState<string | null>(null);
 	const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	const reload = useCallback(async () => {
+	// Every read gets a number; only the newest one may replace the view, so an older snapshot never lands last.
+	const seq = useRef(0);
+	const reload = useCallback(async (): Promise<boolean> => {
+		const mine = ++seq.current;
 		try {
-			setQueue(await source.load(tz));
+			const q = await source.load(tz);
+			if (mine !== seq.current) return false;
+			setQueue(q);
 			setError(null);
+			return true;
 		} catch (e) {
+			if (mine !== seq.current) return false;
 			if (e instanceof DeniedError) setDenied(e.message);
 			else setError((e as Error)?.message || 'Pileup could not load its piles.');
+			return false;
 		}
 	}, [source, tz]);
 	useEffect(() => {
@@ -51,6 +60,7 @@ function QueueSurface({ source, loading, prepare }: { source: QueueSource; loadi
 	}, [loading, reload]);
 
 	if (denied) return <DeniedState message={denied} />;
+	if (error && !queue && isSettingUp(error)) return <SettingUp onCheck={() => void reload()} />;
 	if (error && !queue) {
 		return (
 			<Box xcss={errorWrap}>
@@ -61,8 +71,11 @@ function QueueSurface({ source, loading, prepare }: { source: QueueSource; loadi
 		);
 	}
 	if (loading || !queue) return <LoadingPage />;
+	// Right after install: the backend answers with an empty view whose note says it is still setting up.
+	if (isSettingUp(queue.source.note) && !queue.piles.length && !queue.readCount) return <SettingUp onCheck={() => void reload()} />;
 	const p = prepare ? prepare(queue) : { queue, unread: queue.unreadDemo };
-	return <QueuePage queue={p.queue} unread={p.unread} source={source} reload={reload} />;
+	// Once a view is on screen, a failed reload keeps it but says so, with Retry, until a reload succeeds.
+	return <QueuePage queue={p.queue} unread={p.unread} source={source} reload={reload} refreshError={error} />;
 }
 
 export function App({ surface, source, loading, prepare }: { surface: Surface; source: QueueSource; loading?: boolean; prepare?: (q: QueueView) => Prepared }) {

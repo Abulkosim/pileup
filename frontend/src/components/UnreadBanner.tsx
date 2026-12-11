@@ -8,14 +8,14 @@ const listStyles = xcss({ listStyle: 'none', margin: 'space.0', padding: 'space.
 const rowStyles = xcss({ display: 'flex', flexWrap: 'wrap', columnGap: 'space.100', minWidth: '0' });
 
 /** The reader failed on some requests. They are listed here, not grouped, so nobody loses them. */
-export function UnreadBanner({ unread, fmt, onRetry }: { unread: OneOffView[]; fmt: Format; onRetry?: () => void }) {
+export function UnreadBanner({ unread, fmt, onRetry }: { unread: OneOffView[]; fmt: Format; onRetry: () => void }) {
 	return (
 		<SectionMessage
 			appearance="warning"
 			title={`Couldn’t read ${plural(unread.length, 'request')}, so ${unread.length === 1 ? 'it is' : 'they are'} in no pile`}
 			actions={[
-				<SectionMessageAction key="retry" onClick={onRetry ?? (() => window.location.reload())}>
-					Try reading again
+				<SectionMessageAction key="retry" onClick={onRetry}>
+					Refresh queue
 				</SectionMessageAction>,
 			]}
 		>

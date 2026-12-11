@@ -168,22 +168,43 @@ export async function ingestRequest(issueKey: string, projectKeyHint?: string, l
 }
 
 /**
- * A request edited in Jira (summary, description, reporter): the stored copy follows, so a redacted text is not
- * kept and the portal checks the current requester. The signature and the grouping stay as they are.
+ * A request edited in Jira (summary, description, reporter): the stored copy follows. A new reporter brings their own
+ * organizations. New text makes the signature (order numbers, quoted error, gist) stale: it is dropped at once, so
+ * nothing derived from the old text is shown, and extracted again from the new text. The grouping stays as it is.
  */
-export async function refreshRequest(issueKey: string): Promise<'refreshed' | 'unknown' | 'gone'> {
+export async function refreshRequest(issueKey: string, llm: Llm = forgeLlm): Promise<'refreshed' | 'unknown' | 'gone'> {
   const row = await repo.getTicket(issueKey);
   if (!row) return 'unknown';
   const req = await getRequest(issueKey);
   if (!req || (req.issueKey && req.issueKey !== issueKey)) return 'gone';
+  const summary = plainText(field(req, 'summary')).slice(0, 512);
+  const description = plainText(field(req, 'description'));
+  const account = req.reporter?.accountId ?? null;
+  const orgs = account !== row.requester_account ? (account ? (await organizationsOf(account)).sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id)) : []) : null;
   await repo.refreshTicket(issueKey, {
-    summary: plainText(field(req, 'summary')).slice(0, 512),
-    description: plainText(field(req, 'description')),
+    summary,
+    description,
     requester_name: req.reporter?.displayName ?? 'Unknown',
     requester_email: (req.reporter?.emailAddress ?? '').toLowerCase(),
-    requester_account: req.reporter?.accountId ?? null,
+    requester_account: account,
+    ...(orgs ? { requester_org: orgs[0]?.name ?? '', requester_org_ids: JSON.stringify(orgs.map((o) => o.id)) } : {}),
   });
   if (!row.issue_id && req.issueId) await repo.setIssueId(issueKey, String(req.issueId));
+  if (summary !== row.summary || description !== row.description) {
+    await repo.deleteSignature(issueKey);
+    const fresh = (await repo.getTicket(issueKey))!;
+    const signed = await llmSignatureExtractor(llm)(signedFromRows(fresh, undefined).ticket);
+    await repo.upsertSignature({
+      issue_key: issueKey,
+      project_key: row.project_key,
+      sig: signed.signature ? JSON.stringify(signed.signature) : null,
+      needs_look: signed.needs_look ? 1 : 0,
+      model: SIGNATURE_MODEL,
+      input_tokens: 0,
+      output_tokens: 0,
+      extracted_ms: now(),
+    });
+  }
   return 'refreshed';
 }
 

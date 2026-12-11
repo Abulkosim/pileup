@@ -103,8 +103,14 @@ export async function loadSnapshot(projectKey: string, nowMs: number, visible: V
 const iso = (ms: number) => new Date(ms).toISOString();
 const STATE_ORDER: PileState[] = ['forming', 'incident', 'update_sent', 'verifying', 'cleared'];
 
+/**
+ * A pile: two or more requests the caller can see, or a folded incident with at least one. An incident stays
+ * addressable (send, clear, unfold) when pull-outs leave it a single visible request; its history stays with it.
+ */
 export function isPile(s: Snapshot, clusterId: string): boolean {
-  return (s.members.get(clusterId)?.length ?? 0) >= 2;
+  const n = s.members.get(clusterId)?.length ?? 0;
+  const c = s.clusters.get(clusterId);
+  return n >= 2 || (n >= 1 && !!c && c.folded_ms !== null && c.folded_ms !== undefined);
 }
 
 export function factsOf(s: Snapshot, clusterId: string): PileFacts {
@@ -263,9 +269,14 @@ export function boundView(v: QueueView, max = VIEW_MAX_CHARS): QueueView {
     v.oneOffs = v.oneOffs.slice(0, Math.max(0, v.oneOffs.length - n));
     if (!v.oneOffs.length) v.arrivals = v.arrivals.slice(Math.ceil(v.arrivals.length / 10));
   }
-  // Last resort: each pile shows its newest members only (counts stay whole in `blast`).
+  while (size() > max && v.unreadDemo.length) v.unreadDemo = v.unreadDemo.slice(0, Math.floor(v.unreadDemo.length / 2));
+  // Then each pile shows its newest members only (counts stay whole in `blast`), with its evidence cut to ids.
   for (let keep = 200; size() > max && keep >= 10; keep = Math.floor(keep / 2)) for (const p of v.piles) p.members = p.members.slice(0, keep);
+  for (const p of v.piles) if (size() > max) p.why = p.why.map((w) => ({ ...w, matches: w.matches.slice(0, 20) }));
   v.source = { ...v.source, note: `${v.source.note} The queue is too large to show whole: descriptions open per request${trimmed ? `, and the ${trimmed} oldest one-offs are not listed` : ''}.` };
+  // Measured again with the note. If it still does not fit, the newest piles that fit are kept: never an oversized answer.
+  while (size() > max && v.piles.length) v.piles = v.piles.slice(0, v.piles.length - 1);
+  if (v.selectedPileId && !v.piles.some((p) => p.id === v.selectedPileId)) v.selectedPileId = v.piles[0]?.id ?? null;
   return v;
 }
 

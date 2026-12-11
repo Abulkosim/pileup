@@ -140,3 +140,28 @@ describe('#27 a malformed model response is not an empty review', () => {
     expect(sanitizeProposals({ proposals: [] }).proposals).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------- round 3 (review/r3-backend-codex.md)
+
+describe('r3 #13 a move checks incoming tickets against each other', () => {
+  it('two lone tickets with different carriers moving into a carrier-less pile are held', () => {
+    const err = { error_signature: 'http_5xx' };
+    const a = tk(0, err);
+    const b = tk(1, err);
+    const g = tk(2, { ...err, carrier: 'GLS' });
+    const d = tk(3, { ...err, carrier: 'DPD' });
+    const st = state([[a, b], [g], [d]]);
+    const [r] = applyProposals(st, [P({ op: 'move', ticket_ids: [g.ticket.id, d.ticket.id], to_cluster: 'C1' })], policy);
+    expect(r!.status).toBe('declined');
+    expect(r!.warnings.join(' ')).toMatch(/carriers differ/);
+  });
+});
+
+describe('r3 #15 a reference the text supports only by its number stays local', () => {
+  it('the model-added prefix is dropped, so it cannot match across customers', async () => {
+    const { withTextRefs } = await import('../src/core/signature.js');
+    const t = { id: 'X', created: '2026-12-01T08:00:00Z', requester: { name: 'x', email: 'x@x.test', org: 'A' }, site: '', channel: 'portal', summary: 'parcel 123456789 lost', description: '' };
+    // "AB123456789FR" would read as a global S10 number, but only "123456789" is in the text.
+    expect(withTextRefs({ ...base, order_refs: ['AB123456789FR', 'VP-123456789'] }, t).order_refs).toEqual(['123456789', 'VP-123456789']);
+  });
+});

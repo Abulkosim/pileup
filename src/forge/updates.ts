@@ -37,6 +37,19 @@ const MAX_ATTEMPTS = 6;
 /** The search for a possibly-posted comment starts this far before the attempt (clock skew). */
 const SKEW_MS = 10 * 60_000;
 
+/** A link endpoint as approved. */
+export interface LinkTarget {
+  key: string;
+  issueId: string;
+  security: string | null;
+}
+
+/** Called with requests whose stored copy is stale (the resolver queues a refresh). */
+let onDrift: (keys: string[]) => Promise<void> = async () => {};
+export function setDriftHandler(f: (keys: string[]) => Promise<void>): void {
+  onDrift = f;
+}
+
 export const sendIdOf = (projectKey: string, clusterId: string, n: number) => `${projectKey}:${clusterId}#${n}`;
 export const deliveryRef = (sendId: string, issueKey: string) => `${sendId}|${issueKey}`;
 
@@ -67,6 +80,7 @@ export async function planSend(
   actorId: string | null,
   visible: Visibility,
   canCreateIncident: () => Promise<boolean>,
+  audience?: string[],
 ): Promise<ActionResult<{ sendId: string; resumed: boolean }>> {
   if (!Number.isInteger(n) || n < 1) return { ok: false, error: 'n must be a positive integer' };
   const t = now();
@@ -100,6 +114,11 @@ export async function planSend(
   const { untoldRequests } = pileDetail(s, pileId);
   const canLink = await permittedKeys(members, ['BROWSE_PROJECTS', 'LINK_ISSUES']);
   const chosen = untoldRequests.filter((r) => canComment.has(r.issueKey));
+  // The approval covers the requests the agent reviewed: a request that joined since is not added silently.
+  if (audience) {
+    const extra = chosen.filter((r) => !audience.includes(r.issueKey));
+    if (extra.length) return { ok: false, error: `${extra.length} more request${extra.length === 1 ? '' : 's'} joined since you opened this update. Review it again before sending.` };
+  }
   if (!chosen.length) return { ok: false, error: untoldRequests.length ? 'You cannot comment on any request in this pile that is waiting for an update.' : 'Every requester in this pile has been told already.' };
   const need = [...new Set(chosen.map((r) => r.lang))];
   const missing = need.filter((l) => !want[l]);
@@ -108,20 +127,32 @@ export async function planSend(
   if (tooLong.length) return { ok: false, error: `The ${tooLong.join(', ')} update is over ${MAX_BODY} characters.` };
   if (c.incident_key) {
     const target = await jira.issueAsUser(c.incident_key);
-    if (!target) return { ok: false, error: `You cannot open ${c.incident_key}, the incident these requests link to.` };
+    if (!target) return { ok: false, error: 'You cannot open the incident these requests link to.' };
     if (!(await jira.permittedIssues([target.id], ['LINK_ISSUES'])).has(target.id)) return { ok: false, error: `You cannot link issues to ${c.incident_key}.` };
   } else if (!(await canCreateIncident())) {
     return { ok: false, error: `You cannot create the incident issue in ${projectKey}.` };
   }
-  // Each recipient as Jira has it now: what delivery will compare against before posting.
-  const briefs = await jira.issuesAsApp(chosen.map((r) => r.issueKey));
-  const recipients: Recipient[] = chosen
-    .filter((r) => briefs.has(r.issueKey))
-    .map((r) => {
-      const b = briefs.get(r.issueKey)!;
-      return { issueKey: r.issueKey, lang: r.lang, requester: r.requester, issueId: b.id, account: b.reporter, security: b.security };
-    });
-  if (!recipients.length) return { ok: false, error: 'None of the requests waiting for an update could be read in Jira.' };
+  // Each request as Jira has it now. The draft was made from Pileup's copy: if Jira names another reporter or issue,
+  // the copy is stale, so the plan is refused (and the copy refreshed) rather than written to someone else.
+  const linkKeys = members.map((m) => m.issue_key).filter((k) => canLink.has(k));
+  const briefs = await jira.issuesAsApp([...new Set([...chosen.map((r) => r.issueKey), ...linkKeys])]);
+  const drifted = chosen.filter((r) => {
+    const b = briefs.get(r.issueKey);
+    const t0 = s.tickets.get(r.issueKey)!;
+    return !b || (t0.issue_id && b.id !== t0.issue_id) || (b.reporter ?? null) !== (t0.requester_account ?? null);
+  });
+  if (drifted.length) {
+    await onDrift(drifted.map((r) => r.issueKey));
+    return { ok: false, error: `${drifted.map((r) => r.issueKey).join(', ')} changed in Jira since this draft (reporter or issue). Pileup is refreshing it; review the update again.` };
+  }
+  const recipients: Recipient[] = chosen.map((r) => {
+    const b = briefs.get(r.issueKey)!;
+    return { issueKey: r.issueKey, lang: r.lang, requester: r.requester, issueId: b.id, account: b.reporter, security: b.security };
+  });
+  // Link endpoints are snapshot too: a link goes only to the request the agent could link, unchanged.
+  const links: LinkTarget[] = linkKeys.filter((k) => briefs.has(k)).map((k) => ({ key: k, issueId: briefs.get(k)!.id, security: briefs.get(k)!.security }));
+  // The incident title is fixed now, from what this agent sees: the consumer never builds it from hidden requests.
+  const title = pileDetail(s, pileId).view.headline;
   await repo.run(
     repo.insertPlanStmt({
       send_id: id,
@@ -130,7 +161,8 @@ export async function planSend(
       n,
       bodies: JSON.stringify(Object.fromEntries(need.map((l) => [l, want[l]!]))),
       recipients: JSON.stringify(recipients),
-      link_keys: JSON.stringify(members.map((m) => m.issue_key).filter((k) => canLink.has(k))),
+      link_keys: JSON.stringify(links),
+      title,
       actor_id: actorId,
       state: 'queued',
       error: null,
@@ -196,30 +228,48 @@ export async function ensureIncident(plan: repo.PlanRow, title: string): Promise
   }
 }
 
-/** Why a request may no longer receive what was approved for it, or null when it still may. */
-function changedSinceApproval(r: Recipient, b: jira.IssueBrief | null, plan: repo.PlanRow): string | null {
+/** Why a request may no longer receive what was approved for it, or null when it still may. Fails closed. */
+function changedSinceApproval(r: Recipient | undefined, b: jira.IssueBrief | null, plan: repo.PlanRow): string | null {
+  // A plan from before approval snapshots existed (or a row missing from it) cannot be checked: send it again.
+  if (!r || !('issueId' in r) || !('account' in r) || !('security' in r)) return 'approved before Pileup recorded what was approved; send the update again';
   if (!b) return 'the request was deleted';
-  if (b.key !== r.issueKey || b.projectKey !== plan.project_key || (r.issueId && b.id !== r.issueId)) return 'the request was moved';
-  if (r.account && b.reporter !== r.account) return 'the request has a new reporter since the update was approved; send it again';
-  if (b.security !== (r.security ?? null)) return 'the request’s security level changed since the update was approved; send it again';
+  if (b.key !== r.issueKey || b.projectKey !== plan.project_key || b.id !== r.issueId) return 'the request was moved';
+  if ((b.reporter ?? null) !== (r.account ?? null)) return 'the request has a new reporter since the update was approved; send it again';
+  if ((b.security ?? null) !== (r.security ?? null)) return 'the request’s security level changed since the update was approved; send it again';
   return null;
 }
 
-/** One delivery, start to end or to a safe pause. */
-async function deliver(plan: repo.PlanRow, d: repo.UpdateRow, r: Recipient | undefined, owner: string): Promise<void> {
-  if (!(await repo.claimDelivery(d.update_id, d.issue_key, owner, Date.now(), Date.now() + DELIVERY_LEASE_MS))) {
-    await repo.cancelIfNotMember(d.update_id, d.issue_key);
+/**
+ * Counts a delivery only when JSM says the customer sees the comment. The comment id is kept on the row first, so a
+ * failed or unavailable confirmation is retried without another POST.
+ */
+async function confirm(d: repo.UpdateRow, owner: string, commentId: string, attempts: number): Promise<void> {
+  const pub = await jira.commentIsPublic(d.issue_key, commentId);
+  if (pub === true) await repo.markPosted(d.update_id, d.issue_key, owner, commentId, now());
+  else if (pub === false) await repo.endDelivery(d.update_id, d.issue_key, owner, 'failed', `JSM shows the update on ${d.issue_key} as an internal note, so the customer cannot see it. Check the comment.`);
+  else if (attempts >= MAX_ATTEMPTS) await repo.endDelivery(d.update_id, d.issue_key, owner, 'unknown', `The update was posted on ${d.issue_key}, but JSM could not confirm the customer sees it; check the comment.`);
+  else await repo.releaseDelivery(d.update_id, d.issue_key, owner, 'waiting for JSM to confirm the comment is public');
+}
+
+/** One delivery, start to end or to a safe pause. `queued` is the row as listed; only the claimed row is trusted. */
+async function deliver(plan: repo.PlanRow, queued: repo.UpdateRow, r: Recipient | undefined, owner: string): Promise<void> {
+  if (!(await repo.claimDelivery(queued.update_id, queued.issue_key, owner, Date.now(), Date.now() + DELIVERY_LEASE_MS))) {
+    await repo.cancelIfNotMember(queued.update_id, queued.issue_key);
     return;
   }
-  const attempts = Number(d.attempts) + 1;
+  // Re-read under the winning claim: another sender may have posted, or started to, since this batch was listed.
+  const d = (await repo.getDelivery(queued.update_id, queued.issue_key))!;
+  if (d.owner !== owner || d.state !== 'posting') return;
+  const attempts = Number(d.attempts);
   const member = (await repo.membershipOf(d.issue_key))?.cluster_id === plan.cluster_id;
   const ref = d.ref ?? deliveryRef(plan.send_id, d.issue_key);
+  if (d.comment_id) return confirm(d, owner, d.comment_id, attempts);
   if (d.post_started_ms !== null && d.post_started_ms !== undefined) {
     // A POST may have gone out: reconcile it before anything else, member or not.
     const found = await jira.findDelivery(d.issue_key, ref, Number(d.post_started_ms) - SKEW_MS, await appAccountId());
     if ('found' in found) {
-      await repo.markPosted(d.update_id, d.issue_key, owner, found.found, now());
-      return;
+      await repo.setDeliveryComment(d.update_id, d.issue_key, owner, found.found);
+      return confirm(d, owner, found.found, attempts);
     }
     if ('incomplete' in found) {
       // Never post on an incomplete search: it may have missed our comment. After the last attempt the outcome is
@@ -237,22 +287,17 @@ async function deliver(plan: repo.PlanRow, d: repo.UpdateRow, r: Recipient | und
     await repo.endDelivery(d.update_id, d.issue_key, owner, 'failed', `gave up after ${MAX_ATTEMPTS} attempts: ${d.error ?? ''}`);
     return;
   }
-  if (r) {
-    const changed = changedSinceApproval(r, await jira.issueAsApp(d.issue_key), plan);
-    if (changed) {
-      await repo.endDelivery(d.update_id, d.issue_key, owner, 'cancelled', changed);
-      return;
-    }
+  const changed = changedSinceApproval(r, await jira.issueAsApp(d.issue_key), plan);
+  if (changed) {
+    await repo.endDelivery(d.update_id, d.issue_key, owner, 'cancelled', changed);
+    return;
   }
   if (!(await repo.markPostStarted(d.update_id, d.issue_key, owner, Date.now(), Date.now() + DELIVERY_LEASE_MS))) return; // removed, or the lease was lost
   try {
     const c = await jira.postPublicComment(d.issue_key, d.body, ref);
     if (c.authorId && !(await appAccountId())) await repo.putKv('app_account_id', c.authorId);
-    if ((await jira.commentIsPublic(d.issue_key, c.id)) === false) {
-      await repo.endDelivery(d.update_id, d.issue_key, owner, 'failed', `JSM shows the update on ${d.issue_key} as an internal note, so the customer cannot see it. Check the comment.`);
-      return;
-    }
-    await repo.markPosted(d.update_id, d.issue_key, owner, c.id, now());
+    await repo.setDeliveryComment(d.update_id, d.issue_key, owner, c.id);
+    await confirm(d, owner, c.id, attempts);
   } catch (e) {
     if (e instanceof jira.JiraError && !e.transient) {
       // A 4xx: Jira refused it, so nothing was posted.
@@ -287,8 +332,8 @@ export async function runSend(sendId: string, opts: { deadline?: number } = {}):
   if (!c || c.folded_ms === null) return fail('The pile is no longer an incident.');
 
   // 1. incident
-  const s = await loadSnapshot(plan.project_key, now(), null, { clusters: [plan.cluster_id] });
-  const inc = await ensureIncident(plan, pileDetail(s, plan.cluster_id).view.headline);
+  // The title approved with the plan (older plans: a neutral one; never built from requests the agent did not see).
+  const inc = await ensureIncident(plan, plan.title ?? `Incident ${plan.cluster_id}`);
   if ('failed' in inc) return fail(inc.failed);
   if ('retryInMs' in inc) return { state: 'more', retryInMs: inc.retryInMs };
   const target = await jira.issueAsApp(inc.key);
@@ -340,20 +385,30 @@ export async function runSend(sendId: string, opts: { deadline?: number } = {}):
 
   // 4. links: each request the agent could link, if it is still in the pile and still that request. Every outcome is
   // recorded, so a refused link is reported and never blocks the send.
-  const linkKeys = JSON.parse(plan.link_keys) as string[];
+  const targets = (JSON.parse(plan.link_keys) as (LinkTarget | string)[]).map((x) => (typeof x === 'string' ? { key: x, issueId: '', security: null, legacy: true } : x));
+  const linkKeys = targets.map((x) => x.key);
   const results = JSON.parse(plan.link_results ?? '{}') as Record<string, string>;
-  const todo = linkKeys.filter((k) => !(k in results));
-  for (const k of todo.slice(0, LINK_BATCH)) {
+  const cancelled = new Set((await repo.deliveryCounts(sendId)).filter((d) => d.state === 'cancelled').map((d) => d.issue_key));
+  const todo = targets.filter((x) => !(x.key in results));
+  for (const x of todo.slice(0, LINK_BATCH)) {
+    const k = x.key;
     if (late()) break;
+    if ('legacy' in x || cancelled.has(k)) {
+      // No approval snapshot (an older plan), or its update was cancelled as changed since approval: not linked.
+      results[k] = 'left';
+      continue;
+    }
     const m = await repo.membershipOf(k);
     const b = m?.cluster_id === plan.cluster_id ? await jira.issueAsApp(k) : null;
-    if (!b || b.key !== k || b.projectKey !== plan.project_key) {
+    if (!b || b.key !== k || b.projectKey !== plan.project_key || b.id !== x.issueId || (b.security ?? null) !== (x.security ?? null)) {
       results[k] = 'left';
       continue;
     }
     try {
-      if (!(await jira.hasIncidentLink(k, inc.key, linkType))) await jira.linkToIncident(k, inc.key, linkType);
-      await repo.setLinkedIncident(k, inc.key);
+      // Only a link Pileup creates is recorded by id (a pull-out removes it); an existing link is left alone.
+      const had = await jira.hasIncidentLink(k, inc.key, linkType);
+      if (!had) await jira.linkToIncident(k, inc.key, linkType);
+      await repo.setLinkedIncident(k, inc.key, had ? null : await jira.incidentLinkId(k, inc.key, linkType));
       results[k] = 'linked';
     } catch (e) {
       if (!(e instanceof jira.JiraError) || e.transient) {
@@ -365,8 +420,8 @@ export async function runSend(sendId: string, opts: { deadline?: number } = {}):
   }
   await repo.setLinkResults(sendId, results);
   if (linkKeys.some((k) => !(k in results))) return { state: 'more' };
-  const failedLinks = Object.values(results).filter(linkFailure);
-  await repo.setPlanState(sendId, 'done', now(), failedLinks.length ? `${failedLinks.length} request(s) could not be linked to ${inc.key}.` : null, inc.key);
+  // Plan-wide text names no request and no incident: status builds its message per caller (sendStatus).
+  await repo.setPlanState(sendId, 'done', now(), null, inc.key);
   return { state: 'done' };
 }
 
@@ -375,15 +430,22 @@ export async function sendStatus(sendId: string, visible: Visibility, canOpen: (
   const plan = await repo.getPlan(sendId);
   if (!plan) return null;
   const recipients = JSON.parse(plan.recipients) as Recipient[];
-  const rows = recipients.length ? await repo.ticketsByKeys(recipients.map((r) => r.issueKey), 1) : [];
+  const results = JSON.parse(plan.link_results ?? '{}') as Record<string, string>;
+  const keys = [...new Set([...recipients.map((r) => r.issueKey), ...Object.keys(results)])];
+  const rows = keys.length ? await repo.ticketsByKeys(keys, 1) : [];
   const can = await visible(rows);
   const mine = recipients.filter((r) => can.has(r.issueKey));
   if (!mine.length) return null;
   const byKey = new Map((await repo.deliveryCounts(sendId)).map((r) => [r.issue_key, r]));
   const count = (...st: string[]) => mine.filter((r) => st.includes(byKey.get(r.issueKey)?.state ?? '')).length;
-  const errors = [...new Set(mine.map((r) => byKey.get(r.issueKey)).filter((d) => (d?.state === 'failed' || d?.state === 'unknown') && d.error).map((d) => d!.error!))];
-  const error = plan.error ?? (errors.length ? errors.slice(0, 2).join(' ') : undefined);
   const incidentKey = plan.incident_key && (await canOpen(plan.incident_key)) ? plan.incident_key : null;
+  // Every message is built from what this caller may see: their requests' outcomes, and the incident by key only if
+  // they can open it.
+  const redact = (t: string) => (plan.incident_key && !incidentKey ? t.split(plan.incident_key).join('the incident') : t);
+  const errors = [...new Set(mine.map((r) => byKey.get(r.issueKey)).filter((d) => (d?.state === 'failed' || d?.state === 'unknown') && d.error).map((d) => redact(d!.error!)))];
+  const linkFails = Object.entries(results).filter(([k, v]) => can.has(k) && linkFailure(v)).length;
+  if (linkFails) errors.push(`${linkFails} request(s) could not be linked to ${incidentKey ?? 'the incident'}.`);
+  const error = plan.error ? redact(plan.error) : errors.length ? errors.slice(0, 3).join(' ') : undefined;
   return {
     ok: true,
     sendId,

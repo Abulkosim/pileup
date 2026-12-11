@@ -175,6 +175,7 @@ export interface TicketRow {
   description: string;
   seed_id: string | null;
   linked_incident: string | null;
+  linked_link_id?: string | null;
   last_reply_ms: number | null;
   ingested_ms: number;
   ingest_seq: number | null;
@@ -250,24 +251,38 @@ export async function setIssueId(issueKey: string, issueId: string): Promise<voi
 }
 
 /** A request edited in Jira: its stored text and requester follow (the signature, and so the grouping, stays). */
-export async function refreshTicket(issueKey: string, f: { summary: string; description: string; requester_name: string; requester_email: string; requester_account: string | null }): Promise<void> {
+export async function refreshTicket(
+  issueKey: string,
+  f: { summary: string; description: string; requester_name: string; requester_email: string; requester_account: string | null; requester_org?: string; requester_org_ids?: string },
+): Promise<void> {
   await exec(
-    'UPDATE tickets SET summary = ?, description = ?, requester_name = ?, requester_email = ?, requester_account = ? WHERE issue_key = ?',
+    'UPDATE tickets SET summary = ?, description = ?, requester_name = ?, requester_email = ?, requester_account = ?, requester_org = COALESCE(?, requester_org), requester_org_ids = COALESCE(?, requester_org_ids) WHERE issue_key = ?',
     f.summary,
     f.description,
     f.requester_name,
     f.requester_email,
     f.requester_account,
+    f.requester_org ?? null,
+    f.requester_org_ids ?? null,
     issueKey,
   );
+}
+
+export async function deleteSignature(issueKey: string): Promise<void> {
+  await exec('DELETE FROM signatures WHERE issue_key = ?', issueKey);
 }
 
 export async function noteIngestTry(issueKey: string): Promise<void> {
   await exec('UPDATE tickets SET ingest_tries = ingest_tries + 1 WHERE issue_key = ?', issueKey);
 }
 
-export async function setLinkedIncident(issueKey: string, incidentKey: string): Promise<void> {
-  await exec('UPDATE tickets SET linked_incident = ? WHERE issue_key = ?', incidentKey, issueKey);
+/** The incident a request is linked to, and the id of the link Pileup made (null when the link already existed). */
+export async function setLinkedIncident(issueKey: string, incidentKey: string, linkId: string | null = null): Promise<void> {
+  await exec('UPDATE tickets SET linked_incident = ?, linked_link_id = ? WHERE issue_key = ?', incidentKey, linkId, issueKey);
+}
+
+export async function clearLinkedIncident(issueKey: string): Promise<void> {
+  await exec('UPDATE tickets SET linked_incident = NULL, linked_link_id = NULL WHERE issue_key = ?', issueKey);
 }
 
 /** A requester reply, kept apart from the ticket row (it may arrive first) and only ever moved forward. */
@@ -531,6 +546,8 @@ export async function proposalsByStatus(projectKey: string, status: ProposalStat
   return select<ProposalRow>('SELECT * FROM proposals WHERE project_key = ? AND status = ? ORDER BY created_ms LIMIT 500', projectKey, status);
 }
 
+export const setProposalWarningsStmt = (id: string, warnings: string[]): Stmt => ({ q: 'UPDATE proposals SET warnings = ? WHERE id = ?', p: [JSON.stringify(warnings), id] });
+
 /** Journal form of a decision taken under the engine lock (after checking it is still pending). */
 export const decideProposalStmt = (id: string, status: ProposalStatus, ms: number, by: string | null, detail?: string | null): Stmt => ({
   q: 'UPDATE proposals SET status = ?, decided_ms = ?, decided_by = ?, detail = COALESCE(?, detail) WHERE id = ?',
@@ -591,6 +608,8 @@ export interface PlanRow {
   incident_key: string | null;
   created_ms: number;
   updated_ms: number;
+  /** The approved incident title (round 3); older plans have none. */
+  title?: string | null;
   /** JSON Record<issueKey, 'linked' | 'left' | error text>: each link's outcome, so a failure is final, not retried forever. */
   link_results?: string | null;
 }
@@ -601,8 +620,8 @@ export async function setLinkResults(sendId: string, results: Record<string, str
 
 /** The plan is one row, so it exists whole or not at all. Never overwritten. */
 export const insertPlanStmt = (r: PlanRow): Stmt => ({
-  q: `INSERT INTO send_plans (send_id, project_key, cluster_id, n, bodies, recipients, link_keys, actor_id, state, error, incident_key, created_ms, updated_ms) VALUES (${marks(13)}) ON DUPLICATE KEY UPDATE send_id = send_id`,
-  p: [r.send_id, r.project_key, r.cluster_id, r.n, r.bodies, r.recipients, r.link_keys, r.actor_id, r.state, r.error, r.incident_key, r.created_ms, r.updated_ms],
+  q: `INSERT INTO send_plans (send_id, project_key, cluster_id, n, bodies, recipients, link_keys, actor_id, state, error, incident_key, created_ms, updated_ms, title) VALUES (${marks(14)}) ON DUPLICATE KEY UPDATE send_id = send_id`,
+  p: [r.send_id, r.project_key, r.cluster_id, r.n, r.bodies, r.recipients, r.link_keys, r.actor_id, r.state, r.error, r.incident_key, r.created_ms, r.updated_ms, r.title ?? null],
 });
 
 export async function getPlan(sendId: string): Promise<PlanRow | undefined> {
@@ -761,6 +780,15 @@ export async function markPosted(updateId: string, issueKey: string, owner: stri
   );
 }
 
+export async function getDelivery(updateId: string, issueKey: string): Promise<UpdateRow | undefined> {
+  return (await select<UpdateRow>('SELECT * FROM updates WHERE update_id = ? AND issue_key = ?', updateId, issueKey))[0];
+}
+
+/** The comment a POST created (or a search found), kept before its visibility is confirmed. Fenced by the owner. */
+export async function setDeliveryComment(updateId: string, issueKey: string, owner: string, commentId: string): Promise<void> {
+  await exec("UPDATE updates SET comment_id = ? WHERE update_id = ? AND issue_key = ? AND owner = ? AND state = 'posting'", commentId, updateId, issueKey, owner);
+}
+
 /** Ends a delivery without posting (cancelled: no longer wanted; failed: cannot be done or confirmed). */
 export async function endDelivery(updateId: string, issueKey: string, owner: string, state: 'cancelled' | 'failed' | 'unknown', error: string): Promise<void> {
   await exec("UPDATE updates SET state = ?, error = ?, owner = NULL, lease_until = NULL WHERE update_id = ? AND issue_key = ? AND owner = ? AND state = 'posting'", state, error.slice(0, 500), updateId, issueKey, owner);
@@ -807,6 +835,8 @@ export async function verifOf(projectKey: string, clusterId: string, issueKey: s
 export async function getKv(k: string): Promise<string | null> {
   return (await select<{ v: string }>('SELECT v FROM kv WHERE k = ?', k))[0]?.v ?? null;
 }
+
+export const putKvStmt = (k: string, v: string): Stmt => ({ q: 'INSERT INTO kv (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', p: [k, v.slice(0, 255)] });
 
 export async function putKv(k: string, v: string): Promise<void> {
   await exec('INSERT INTO kv (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', k, v);

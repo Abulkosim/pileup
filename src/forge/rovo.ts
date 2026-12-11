@@ -8,12 +8,13 @@
 import { callerVisibility, Denied, permittedKeys, requireAgent } from './auth';
 import { now } from './clock';
 import { isMissingTable } from './db';
+import { schemaReady, SchemaPending } from './schema';
 import * as repo from './repo';
-import { expectOf } from './passes';
+import { expectOf, warningsFor } from './passes';
 import { factsOf, isPile, loadSnapshot, pileDetail } from './view';
 import { drafts, toLang } from './words';
 import type { Lang } from './contract';
-import { fingerprint } from './state';
+import { fingerprint, loadEngine } from './state';
 
 interface ActionPayload {
   projectKey?: string;
@@ -46,10 +47,11 @@ const accountOf = (c?: ActionContext) => c?.principal?.accountId ?? c?.accountId
 async function answer<T>(projectKey: string | null, context: ActionContext | undefined, f: () => Promise<T>): Promise<T | string> {
   try {
     if (projectKey) await requireAgent(projectKey, accountOf(context));
+    await schemaReady();
     return await f();
   } catch (e) {
     if (e instanceof Denied) return NO_ACCESS(projectKey ?? 'that project');
-    if (isMissingTable(e)) return NOT_READY;
+    if (isMissingTable(e) || e instanceof SchemaPending) return NOT_READY;
     throw e;
   }
 }
@@ -61,8 +63,12 @@ async function visibleRequest(key: string): Promise<repo.TicketRow | null> {
   return (await permittedKeys([row])).has(key) ? row : null;
 }
 
+/**
+ * Structured facts only. Rovo's agent can record proposals, so its tool results carry no customer-written text (no
+ * quotes, no gists): only validated fields (carrier, country, error class, symptom, counts).
+ */
 const whyLines = (p: ReturnType<typeof pileDetail>['view']) =>
-  p.why.map((w) => (w.kind === 'quote' ? `quoted "${w.label}"` : `${w.title}: ${w.label} in ${w.matches.length} of ${p.blast.requests}`));
+  p.why.filter((w) => w.kind !== 'quote').map((w) => `${w.title}: ${w.label} in ${w.matches.length} of ${p.blast.requests}`);
 
 export const listPiles = (payload: ActionPayload, context?: ActionContext) => {
   const projectKey = projectOf(payload);
@@ -105,7 +111,7 @@ export const explainRequest = (payload: ActionPayload, context?: ActionContext) 
     const [d] = await repo.engineDecisions([key]);
     const decision = d ? (JSON.parse(d.payload) as { reconciled?: { op: string; pass: number }[] }) : null;
     const read = sig
-      ? { symptom: sig.symptom, carrier: sig.carrier, country: sig.carrier_country, system: sig.system, error: sig.error_signature, orders: sig.order_refs, gist: sig.gist_en }
+      ? { symptom: sig.symptom, carrier: sig.carrier, country: sig.carrier_country, system: sig.system, error: sig.error_signature, orders: sig.order_refs }
       : 'Pileup could not read this request; it is listed for a person to look at and is never grouped silently.';
     if (!isPile(s, m.cluster_id)) {
       return { requestKey: key, inPile: false, read, note: 'No other request you can see shares its cause so far.' };
@@ -186,7 +192,8 @@ export const proposeFold = (payload: ActionPayload, context: ActionContext) => {
       op: 'move',
       payload: JSON.stringify(proposal),
       status: 'pending',
-      warnings: '[]',
+      // The core's warnings now, so the agent sees them before accepting (acceptance re-checks them).
+      warnings: JSON.stringify(warningsFor(proposal, (await loadEngine(m.project_key, t, { clusters: [pileId], tickets: [key] })).state)),
       detail: null,
       created_ms: t,
       decided_ms: null,

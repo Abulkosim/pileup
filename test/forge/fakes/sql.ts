@@ -72,7 +72,8 @@ export class FakeForgeSql {
     for (const [re, msg] of POLICY) if (re.test(query)) throw new FakeSqlError('SQL_POLICY_VIOLATION', msg);
     let ast: unknown;
     try {
-      ast = parser.astify(query, { database: 'MySQL' });
+      // TiDB accepts IF NOT EXISTS on ADD COLUMN and CREATE INDEX; the parser does not, so it checks the rest.
+      ast = parser.astify(query.replace(/\b(ADD COLUMN|CREATE INDEX) IF NOT EXISTS\b/i, '$1'), { database: 'MySQL' });
     } catch (e) {
       throw new FakeSqlError('INVALID_SQL_QUERY', `not valid MySQL: ${String((e as Error).message).slice(0, 200)}\n${query}`);
     }
@@ -89,6 +90,13 @@ export class FakeForgeSql {
       throw new FakeSqlError('SQL_EXECUTION_ERROR', err);
     }
     const bound = params.map((p) => (p === undefined ? null : typeof p === 'boolean' ? (p ? 1 : 0) : p)) as (string | number | null)[];
+    this.rejectAmbiguous(query);
+    // ALTER TABLE ... ADD COLUMN IF NOT EXISTS: a no-op when the column exists (SQLite has no such clause).
+    const addCol = /^\s*ALTER TABLE (\w+) ADD COLUMN IF NOT EXISTS (\w+) ([\s\S]+)$/i.exec(query);
+    if (addCol) {
+      if (!this.columns(addCol[1]!).includes(addCol[2]!.toLowerCase())) this.db.exec(`ALTER TABLE ${addCol[1]} ADD COLUMN ${addCol[2]} ${addCol[3]}`);
+      return { rows: { affectedRows: 0, insertId: 0, fieldCount: 0, info: '', serverStatus: 0, warningStatus: 0 } };
+    }
     try {
       const stmt = this.db.prepare(toSqlite(query));
       if (!write) return { rows: stmt.all(...bound).map((r) => ({ ...r })) };
@@ -101,6 +109,26 @@ export class FakeForgeSql {
       if (m) throw new FakeSqlError('SQL_EXECUTION_ERROR', `Table 'forge.${m[1]}' doesn't exist`);
       throw new FakeSqlError('SQL_EXECUTION_ERROR', `${(e as Error).message}\n${query}`);
     }
+  }
+
+  private columns(table: string): string[] {
+    return (this.db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name.toLowerCase());
+  }
+
+  /**
+   * TiDB resolves names before it reads any row: in INSERT ... SELECT ... ON DUPLICATE KEY UPDATE, an unqualified
+   * column that exists in both the target and a source table is "ambiguous", even when the source is empty.
+   */
+  private rejectAmbiguous(query: string): void {
+    const m = /^\s*INSERT INTO (\w+)[\s\S]*?\bSELECT\b[\s\S]*?\bFROM (\w+)[\s\S]*?ON DUPLICATE KEY UPDATE ([\s\S]+)$/i.exec(query);
+    if (!m) return;
+    const [, target, source, update] = m as unknown as [string, string, string, string];
+    const both = new Set(this.columns(target).filter((c) => this.columns(source).includes(c)));
+    // The right-hand side of each assignment (the left names the target's own column).
+    const rhs = update.split(',').map((a) => a.slice(a.indexOf('=') + 1)).join(' ');
+    const bare = rhs.replace(/VALUES\(\w+\)/gi, '').replace(/\w+\.\w+/g, '').match(/\b[a-z_][a-z0-9_]*\b/gi) ?? [];
+    const amb = bare.find((w) => both.has(w.toLowerCase()));
+    if (amb) throw new FakeSqlError('SQL_EXECUTION_ERROR', `Column '${amb}' in field list is ambiguous`);
   }
 
   /** For an UPDATE: runs it and counts the rows whose values changed (MySQL semantics). Null for other statements. */

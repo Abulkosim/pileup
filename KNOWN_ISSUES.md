@@ -1,6 +1,6 @@
 # Known issues
 
-Left open after hardening rounds 1 and 2 (review/r1-resolution.md, review/r2-resolution.md). Each item gives its
+Left open after hardening rounds 1–3 (review/r1-resolution.md, review/r2-resolution.md, review/r3-resolution.md). Each item gives its
 trigger, its impact and why it is acceptable for now.
 
 ## To verify on the first live deploy
@@ -9,6 +9,7 @@ trigger, its impact and why it is acceptable for now.
 2. **Jira permission keys and limits.** `SERVICEDESK_AGENT` (agent check) and `POST /rest/api/3/permissions/check` (batches of 500 issue ids as the user) are assumed. Every failure counts as no access, so if either is off, agents see an empty queue or are refused.
 3. **asUser in the customer portal.** `answerRequestStatus` posts the customer's comment with `asUser()` from the portal function. If Forge refuses `asUser` for unlicensed portal customers, the answer is still recorded and `posted: false` comes back.
 4. **The incident token is found through the `jira:entityProperty` index.** After a create whose response was lost, Pileup waits 10 minutes for the index before it creates again (with the same token). If indexing takes longer than that, a second incident is possible. Both incidents carry the same token, so the duplicate is detectable.
+4b. **Idempotent DDL.** Migrations use `ADD COLUMN IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`. TiDB documents both, but they were tested only in the fake: the MySQL parser cannot read them, so the fake validates the rest of each statement and applies the existence check itself. Check the first install's migration log.
 5. **New scope `manage:servicedesk-customer`.** Only `GET /rest/servicedeskapi/organization?accountId=` uses it (an experimental endpoint), but the consent screen shows a scope that could manage customers. Admins re-consent on upgrade.
 
 ## Accepted residual risks
@@ -40,7 +41,15 @@ trigger, its impact and why it is acceptable for now.
 24. **Project deletion is not handled.** Forge sends no per-issue events for a cascading project delete, so the deleted project's tickets, signatures and pending work stay in SQL until the app is uninstalled (uninstall drops the app's SQL). Forget now also removes the reply row.
 25. **Rows within one pile are not paged.** Members and update rows of one cluster are read in one query each, with descriptions cut and no bodies. The UI response is bounded in bytes, with a cap on members per pile. A pile of several thousand requests could approach the 4 MiB SQL response limit.
 26. **Proposals are not paged.** The oldest 500 pending proposals are checked with one batched permission call. Proposals the caller cannot see still take places in that window.
-27. **The schema is checked on every invocation.** That is one SQL read when nothing is pending, the price of not caching readiness across installations in a warm runtime.
+27. **The schema is checked on every invocation.** That is one SQL read when nothing is pending, the price of not caching readiness across installations in a warm runtime. Only background functions migrate (round 3). Right after install, until the install consumer or the 5-minute sweep has run, UI calls answer "still setting up".
 28. **A journal replay restarts from its first statement.** Statements are idempotent and each is under 700 kB, so a restart is safe; a very large merge replays in full.
 29. **A refused link is final for that send.** It is reported in the send's error, and the next update retries it.
+
+## Deferred in round 3
+
+30. **Request participants and organization sharing are not part of the approval.** Delivery re-checks the reporter, security level, project and issue id, but not participants or organization sharing. Trigger: someone adds a participant or shares the request with an organization between the agent's send and the POST (seconds to minutes). Impact: that person can also see the update. Covering it would cost two more JSM reads per recipient.
+31. **A portal answer can post twice in one window.** Every answer records its outcome and dedupes posted retries. Trigger: the function dies between a successful comment POST and the commit of its record. Impact: one extra customer comment on retry.
+32. **The instant tier's adjudication keeps its authority.** A ticket in the ask band (for example carrier plus symptom) joins on the model's "yes". This is the evaluated design (dev F1 97.5 instant, 100 with reconcile). It is bounded by the vetoes, and reconcile and the agent see it afterwards. Requiring more evidence would change measured grouping. The prompt marks ticket text as data. Rovo now gets only structured facts (round 3).
+33. **Resuming a demo seed with `--limit` can shift the timeline.** The replay anchor is computed from the subset, so a later full run anchors differently. Operator tooling only: seed the full set in one run.
+34. **`audience` is optional.** A send is bound to the reviewed recipients only when the UI passes `audience`; without it a request that joined while the draft was open is included, as before.
 

@@ -79,8 +79,8 @@ export const fingerprint = (memberIds: string[]) => [...memberIds].sort().join('
  * `include` names clusters (and tickets, whose clusters come too) an agent acts on, loaded whatever their age.
  */
 export async function loadEngine(projectKey: string, nowMs: number, include: { clusters?: string[]; tickets?: string[] } = {}): Promise<LoadedEngine> {
-  await repo.ensureMeta(projectKey);
-  const meta = (await repo.getMeta(projectKey))!;
+  // A read: no write here (withEngineLock creates the meta row for writers; a read-only caller such as Rovo gets zeros).
+  const meta: repo.MetaRow = (await repo.getMeta(projectKey)) ?? { project_key: projectKey, seq: 0, pass_count: 0, first_ticket_ms: null, last_pass_ms: null, tickets_since_pass: 0, pass_requested_ms: null, lock_owner: null, lock_until: null, journal_seq: 0, ingest_seq: 0, pass_watermark: 0, last_pass_failed_ms: null };
   const recent = await repo.clustersActiveSince(projectKey, nowMs - LOAD_WINDOW_MS);
   const named = new Set(include.clusters ?? []);
   if (include.tickets?.length) for (const m of await repo.membershipsByKeys(include.tickets)) if (m.project_key === projectKey) named.add(m.cluster_id);
@@ -141,6 +141,8 @@ export function engineStatements(e: LoadedEngine, nowMs: number): repo.Stmt[] {
         out.push(repo.upsertMembershipStmt({ issue_key: m.ticket.id, project_key: projectKey, cluster_id: c.id, position: i }));
         const from = was?.split('#')[0];
         if (from && from !== c.id) out.push(...repo.leftPileStmts(m.ticket.id, from));
+        // A request joining a cleared incident is not verified there: the incident is open again.
+        if (from !== c.id) out.push(repo.setClearedStmt(projectKey, c.id, null));
       }
     }
   }

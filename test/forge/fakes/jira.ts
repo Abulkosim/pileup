@@ -44,7 +44,7 @@ export class FakeJiraSite {
   deskCustomers = new Set<string>();
   orgs: { id: string; name: string; members: Set<string> }[] = [];
   deskOrgs = new Set<string>();
-  links: { type: string; inward: string; outward: string }[] = [];
+  links: { id?: string; type: string; inward: string; outward: string }[] = [];
   outbox: OutboxEvent[] = [];
   calls: { method: string; path: string; as: 'app' | 'user' }[] = [];
   private seq = 0;
@@ -94,6 +94,8 @@ export class FakeJiraSite {
    * JSDCLOUD-1505). An explicit { internal: false } makes it public.
    */
   appCommentsInternalByDefault = true;
+  /** Issues where JSM makes every new comment internal whatever the request says (a misconfigured site). */
+  forceInternal = new Set<string>();
   /** Edits an issue and emits the updated event with its changelog. */
   editIssue(key: string, f: { summary?: string; description?: string; reporter?: string; security?: string | null }) {
     const is = this.issues.get(key)!;
@@ -313,7 +315,7 @@ export class FakeJiraSite {
       if (method === 'POST') {
         const props = new Map<string, unknown>((body.properties ?? []).map((p: { key: string; value: unknown }) => [p.key, p.value]));
         const flag = (props.get('sd.public.comment') as { internal?: boolean } | undefined)?.internal;
-        const internal = flag === true || (flag === undefined && as === 'app' && this.appCommentsInternalByDefault);
+        const internal = this.forceInternal.has(is.key) || flag === true || (flag === undefined && as === 'app' && this.appCommentsInternalByDefault);
         const text = (body.body?.content ?? []).map((p: { content?: { text?: string }[] }) => (p.content ?? []).map((x) => x.text ?? '').join('')).join('\n\n');
         const c = { id: String(5000 + this.ids++), body: text, public: !internal, author: as === 'app' ? this.appAccount : this.currentUser, authorType: as === 'app' ? 'app' : 'atlassian', created: this.tick(), properties: props };
         is.comments.push(c);
@@ -348,15 +350,21 @@ export class FakeJiraSite {
       if (!is || (as === 'user' && (this.browseDenied.has(this.currentUser) || !this.canSee(this.currentUser, is.key)))) return res(404);
       const issuelinks = this.links
         .filter((l) => l.inward === is.key || l.outward === is.key)
-        .map((l) => (l.inward === is.key ? { type: { name: l.type }, outwardIssue: { key: l.outward } } : { type: { name: l.type }, inwardIssue: { key: l.inward } }));
+        .map((l) => (l.inward === is.key ? { id: l.id, type: { name: l.type }, outwardIssue: { key: l.outward } } : { id: l.id, type: { name: l.type }, inwardIssue: { key: l.inward } }));
       return res(200, { id: is.id, key: is.key, fields: { issuelinks, reporter: { accountId: is.reporter }, security: is.security ? { id: is.security } : null, project: { key: is.projectKey }, issuetype: { id: is.issueTypeId, ...(this.issueTypeNames[is.issueTypeId] ?? { name: 'Task', subtask: false }) } } });
     }
     if (method === 'GET' && path === '/rest/api/3/issueLinkType') return res(200, { issueLinkTypes: this.linkTypes });
     if (method === 'POST' && path === '/rest/api/3/issueLink') {
       if (!this.issues.has(body.inwardIssue.key) || !this.issues.has(body.outwardIssue.key)) return res(404);
       if (!this.linkTypes.some((t) => t.name === body.type.name)) return res(400, { errorMessages: ['No issue link type'] });
-      this.links.push({ type: body.type.name, inward: body.inwardIssue.key, outward: body.outwardIssue.key });
+      this.links.push({ id: String(20000 + this.links.length), type: body.type.name, inward: body.inwardIssue.key, outward: body.outwardIssue.key });
       return res(201);
+    }
+    if (method === 'DELETE' && (r = m(/^\/rest\/api\/3\/issueLink\/(\w+)$/))) {
+      const i = this.links.findIndex((l) => l.id === r![1]);
+      if (i < 0) return res(404);
+      this.links.splice(i, 1);
+      return res(204);
     }
     if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/createmeta\/(\w+)\/issuetypes$/)))
       return res(200, { issueTypes: Object.entries(this.issueTypeNames).map(([id, t]) => ({ id, ...t })), total: Object.keys(this.issueTypeNames).length });

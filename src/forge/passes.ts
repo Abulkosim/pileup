@@ -262,6 +262,20 @@ export async function runReconcile(projectKey: string, jobNow: number, opts: { a
 
 export type AcceptResult = { status: repo.ProposalStatus | 'stale'; decidedBefore?: true; detail?: string };
 
+/** The core's warnings for a proposal against the state as it is now, without changing anything. */
+export function warningsFor(p: Proposal, state: EngineState): string[] {
+  let out: string[] = [];
+  applyProposals(state, [p], {
+    pass: 0,
+    accept: (_p, w) => {
+      out = w;
+      return false;
+    },
+  });
+  state.proposals.pop();
+  return out;
+}
+
 /**
  * Applies a held proposal (or a Rovo proposal) after an agent accepts it, under the engine lock. It is rejected as
  * stale when the piles it names changed since it was proposed, and refused when it would remove a pile with an
@@ -288,7 +302,21 @@ export async function acceptPending(projectKey: string, proposalId: string, acto
       const prot = await protectedPiles(loaded);
       const blocked = agentWarnings(p, loaded, prot).blocked;
       if (blocked) return { status: 'rejected', detail: await reject(blocked) };
-      const [res] = applyProposals(loaded.state, [p], { pass: Number(row.pass), accept: () => true });
+      // The warnings are computed again; one the agent was not shown means they did not approve it: shown now, and the
+      // proposal waits for a new decision.
+      const shown = new Set(JSON.parse(row.warnings) as string[]);
+      let fresh: string[] = [];
+      const [res] = applyProposals(loaded.state, [p], {
+        pass: Number(row.pass),
+        accept: (_p, w) => {
+          fresh = w.filter((x) => !shown.has(x));
+          return fresh.length === 0;
+        },
+      });
+      if (res?.status === 'declined') {
+        await commit(projectKey, null, [repo.setProposalWarningsStmt(proposalId, [...shown, ...fresh])], t);
+        return { status: 'stale', detail: `stale: new warnings since it was proposed: ${fresh.join('; ')}. Review them and accept again.` };
+      }
       if (!res || res.status !== 'applied') return { status: 'rejected', detail: await reject(res?.detail ?? 'no longer applies') };
       await commit(projectKey, loaded, [repo.decideProposalStmt(proposalId, 'accepted', t, actorId)], t);
       return { status: 'accepted' };

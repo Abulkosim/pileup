@@ -84,7 +84,7 @@ export async function worker(event: AsyncEvent): Promise<InvocationError | void>
       const r = await runSend(job.sendId, { deadline: started + LLM_BUDGET_MS });
       if (r.state === 'more') await pushJob(job, (r.retryInMs ?? 0) / 1000);
     } else if (job.kind === 'refresh') {
-      console.log(`refresh ${job.issueKey}: ${await refreshRequest(job.issueKey)}`);
+      console.log(`refresh ${job.issueKey}: ${await refreshRequest(job.issueKey, llm)}`);
     } else if (job.kind === 'forget') {
       console.log(`forget ${job.issueKey}: ${await forgetRequest(job.issueKey, job.issueId)}`);
     }

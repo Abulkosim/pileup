@@ -1,3 +1,4 @@
+import { globalRef } from './engine';
 import {
   CANONICAL_ERRORS,
   CARRIERS,
@@ -164,9 +165,21 @@ export function refSupported(ref: string, text: string): boolean {
   return !!digits && new RegExp(`(^|\\D)${digits}(\\D|$)`).test(text);
 }
 
+/**
+ * The model's references, kept when the text supports them. A reference the text supports only by its number that
+ * would read as a global tracking format (globalRef) is kept as the bare number: a local, customer-scoped reference,
+ * so a prefix or suffix the model added can never give it cross-customer reach. Other references keep their form
+ * ("VP-6012" for "idem 6012"): they are customer-scoped anyway.
+ */
 export function withTextRefs(sig: Signature, t: Ticket): Signature {
   const text = `${t.summary}\n${t.description}`;
-  const refs = [...new Set([...sig.order_refs.filter((r) => refSupported(r, text)), ...textOrderRefs(text)])].slice(0, 30);
+  const whole = normRef(text);
+  const kept = sig.order_refs.flatMap((r) => {
+    if (!refSupported(r, text)) return [];
+    if (whole.includes(normRef(r)) || !globalRef(normRef(r))) return [r];
+    return [/\d{4,}/.exec(normRef(r))![0]];
+  });
+  const refs = [...new Set([...kept, ...textOrderRefs(text)])].slice(0, 30);
   return { ...sig, order_refs: refs };
 }
 

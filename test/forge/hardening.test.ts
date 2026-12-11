@@ -360,7 +360,8 @@ describe('#14 #15 folds are serialized with passes and sends, and survive merges
     expect(fakeSql.rows('decisions').find((d) => d.id === f.decisionId)!.undone_ms).not.toBeNull();
     const again = await invoke('fold', { pileId: p.id });
     expect((await invoke('sendUpdate', { pileId: p.id, n: 1, bodies: { EN: 'x' } })).ok).toBe(true);
-    expect(await invoke('undo', { decisionId: again.decisionId })).toMatchObject({ ok: false, error: expect.stringMatching(/cannot be taken back/) });
+    expect(await invoke('undo', { decisionId: again.decisionId })).toMatchObject({ ok: false, error: expect.stringMatching(/still being sent/) });
+    await drain();
     expect(await invoke('unfold', { pileId: p.id })).toMatchObject({ ok: false, error: expect.stringMatching(/cannot be taken back/) });
   });
   it('a merge that would remove a folded incident is refused, and its history stays', async () => {
@@ -975,5 +976,226 @@ describe('r2 #20 #26 retries and bounds', () => {
     v.piles[0]!.members[0]!.description = 'é'.repeat(3000); // 2 bytes each
     const bounded = boundView(structuredClone(v), JSON.stringify(v).length);
     expect(new TextEncoder().encode(JSON.stringify(bounded)).length).toBeLessThanOrEqual(JSON.stringify(v).length);
+  });
+});
+
+// ================================================================ round 3 (review/r3-backend-codex.md)
+
+describe('r3 #2 a sender works from the row it claimed, not from its batch copy', () => {
+  it('a second sender whose batch predates the first one’s ambiguous POST searches instead of posting again', async () => {
+    const { sendHooks } = await import('../../src/forge/updates.js');
+    const { sendId } = await foldAndPlan('S-1');
+    let nested = false;
+    sendHooks.beforeDelivery = async (key) => {
+      if (!nested && key === k('S-1')) {
+        nested = true;
+        site.failures.push({ method: 'POST', re: new RegExp(`${k('S-1')}/comment$`), status: 502, afterEffect: true });
+        await runSend(sendId); // sender A: posts S-1, loses the response, releases it
+      }
+    };
+    try {
+      await runSend(sendId); // sender B, holding its batch copy of S-1 from before A ran
+    } finally {
+      sendHooks.beforeDelivery = undefined;
+    }
+    await drain();
+    expect(appComments('S-1')).toHaveLength(1);
+  });
+});
+
+describe('r3 #3 approval never goes to someone the draft was not for', () => {
+  it('a reporter changed in Jira before approval refuses the plan and refreshes the copy', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    site.issues.get(k('S-2'))!.reporter = 'bob';
+    pushed.length = 0;
+    expect(await invoke('sendUpdate', { pileId: p, n: 1, bodies: { EN: 'x' } })).toMatchObject({ ok: false, error: expect.stringMatching(/changed in Jira/) });
+    expect(pushed.map((e) => e.body)).toContainEqual({ kind: 'refresh', issueKey: k('S-2') });
+  });
+  it('a plan without an approval snapshot fails closed', async () => {
+    const { sendId } = await foldAndPlan('S-1');
+    const plan = fakeSql.rows('send_plans')[0]!;
+    const bare = (JSON.parse(String(plan.recipients)) as { issueKey: string; lang: string; requester: string }[]).map(({ issueKey, lang, requester }) => ({ issueKey, lang, requester }));
+    fakeSql.db.prepare('UPDATE send_plans SET recipients = ?').run(JSON.stringify(bare));
+    await drain();
+    expect(appComments('S-1')).toHaveLength(0);
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ posted: 0, cancelled: 3 });
+  });
+});
+
+describe('r3 #5 only JSM’s yes counts as delivered', () => {
+  it('an unanswered visibility check is retried without posting again; an internal note is never counted', async () => {
+    site.forceInternal.add(k('S-1'));
+    site.failures.push({ method: 'GET', re: new RegExp(`request/${k('S-1')}/comment/\\w+$`), status: 500 });
+    const { sendId } = await foldAndPlan('S-1');
+    await drain();
+    expect(site.calls.filter((c) => c.method === 'POST' && c.path.endsWith(`${k('S-1')}/comment`))).toHaveLength(1);
+    expect(await invoke('getSendStatus', { sendId })).toMatchObject({ posted: 2, failed: 1, error: expect.stringMatching(/internal note/) });
+  });
+});
+
+describe('r3 #6 #21 links follow the approval and the membership', () => {
+  it('a request cancelled for a security change is not linked', async () => {
+    await foldAndPlan('S-1');
+    site.issues.get(k('S-2'))!.security = '10001';
+    await drain();
+    expect(site.links.some((l) => l.inward === k('S-2'))).toBe(false);
+    expect(site.links.some((l) => l.inward === k('S-1'))).toBe(true);
+  });
+  it('pulling a request out after the send removes the link Pileup made, and only that one', async () => {
+    const { pile } = await foldAndPlan('S-1');
+    await drain();
+    const inc = String(fakeSql.rows('clusters').find((c) => c.incident_key)!.incident_key);
+    site.links.push({ id: '999', type: 'Relates', inward: k('S-3'), outward: inc }); // someone else's link
+    expect((await invoke('pullOut', { pileId: pile.id, requestId: k('S-2') })).ok).toBe(true);
+    expect(site.links.some((l) => l.inward === k('S-2') && l.outward === inc)).toBe(false);
+    expect((await invoke('pullOut', { pileId: pile.id, requestId: k('S-3') })).ok).toBe(true);
+    expect(site.links.some((l) => l.id === '999')).toBe(true);
+  });
+});
+
+describe('r3 #8 the send is bound to what the agent reviewed', () => {
+  it('a recipient the agent did not review refuses the send; the incident title is the approved one', async () => {
+    const p = await pileOf('S-1');
+    await invoke('fold', { pileId: p.id });
+    expect(await invoke('sendUpdate', { pileId: p.id, n: 1, bodies: { EN: 'x' }, audience: [k('S-1'), k('S-2')] })).toMatchObject({ ok: false, error: expect.stringMatching(/joined since/) });
+    expect((await invoke('sendUpdate', { pileId: p.id, n: 1, bodies: { EN: 'x' }, audience: [k('S-1'), k('S-2'), k('S-3')] })).ok).toBe(true);
+    await drain();
+    const inc = [...site.issues.values()].find((i) => i.properties.has('pileup.incident'))!;
+    expect(inc.summary).toBe(`Pileup: ${fakeSql.rows('send_plans')[0]!.title}`);
+  });
+});
+
+describe('r3 #9 #10 portal answers', () => {
+  const ctx = (acc: string, key: string) => ({ moduleKey: 'pileup-portal-status', accountType: 'customer', accountId: acc, extension: { request: { key } } });
+  it('a former reporter cannot answer, even before Pileup’s copy is refreshed', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    const old = site.issues.get(k('S-1'))!.reporter;
+    site.issues.get(k('S-1'))!.reporter = 'new-reporter';
+    expect(await invokePortal('answerRequestStatus', { answer: 'moving' }, ctx(old, k('S-1')))).toMatchObject({ ok: false });
+    expect((await pileOf('S-1')).verified).toBe(0);
+  });
+  it('a failed comment is retried; an answer outside an incident is not posted twice', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    const rep1 = site.issues.get(k('S-1'))!.reporter;
+    site.failures.push({ method: 'POST', re: new RegExp(`servicedeskapi/request/${k('S-1')}/comment$`), status: 500 });
+    expect(await invokePortal('answerRequestStatus', { answer: 'moving' }, ctx(rep1, k('S-1')))).toMatchObject({ ok: true, posted: false });
+    expect(await invokePortal('answerRequestStatus', { answer: 'moving' }, ctx(rep1, k('S-1')))).toMatchObject({ ok: true, posted: true });
+    expect(site.issues.get(k('S-1'))!.comments.filter((c) => c.author === rep1)).toHaveLength(1);
+    const rep6 = site.issues.get(k('S-6'))!.reporter;
+    await invokePortal('answerRequestStatus', { answer: 'blocked' }, ctx(rep6, k('S-6')));
+    await invokePortal('answerRequestStatus', { answer: 'blocked' }, ctx(rep6, k('S-6')));
+    expect(site.issues.get(k('S-6'))!.comments.filter((c) => c.author === rep6)).toHaveLength(1);
+  });
+});
+
+describe('r3 #11 #12 #18 the incident stays workable', () => {
+  it('a first send that failed before posting does not lock the fold', async () => {
+    const p = clusterOf('S-1');
+    site.issues.set('DEMO-500', { ...site.issues.get(k('S-6'))!, key: 'DEMO-500', id: '9002', isRequest: false, issueTypeId: '14', comments: [] });
+    expect((await invoke('fold', { pileId: p, incidentKey: 'DEMO-500' })).ok).toBe(true);
+    site.issues.get('DEMO-500')!.isRequest = true; // it became a customer request
+    const r = await invoke('sendUpdate', { pileId: p, n: 1, bodies: { EN: 'x' } });
+    await drain();
+    expect(await invoke('getSendStatus', { sendId: r.sendId })).toMatchObject({ state: 'failed' });
+    expect(await invoke('unfold', { pileId: p })).toEqual({ ok: true });
+  });
+  it('a folded incident left with one request stays a pile', async () => {
+    await setup([T('S-1', '08:00', 'GLS|DE|http_5xx|label_failure|', 'Alpha'), T('S-2', '08:10', 'GLS|DE|http_5xx|label_failure|', 'Beta')]);
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    expect((await invoke('pullOut', { pileId: p, requestId: k('S-2') })).ok).toBe(true);
+    const v = await view();
+    expect(v.piles.map((x) => x.id)).toContain(p);
+    expect((await invoke('sendUpdate', { pileId: p, n: 1, bodies: { EN: 'x' } })).ok).toBe(true);
+  });
+  it('withdrawing a verification reopens a cleared incident', async () => {
+    const p = clusterOf('S-1');
+    await invoke('fold', { pileId: p });
+    for (const id of ['S-1', 'S-2', 'S-3']) await invoke('markVerified', { pileId: p, requestId: k(id), verified: true });
+    expect((await invoke('clearPile', { pileId: p })).ok).toBe(true);
+    await invoke('markVerified', { pileId: p, requestId: k('S-2'), verified: false });
+    expect((await pileOf('S-1')).state).toBe('verifying');
+  });
+});
+
+describe('r3 #16 #17 #19 nothing hidden leaks through warnings or status', () => {
+  it('a stored warning naming a request the caller cannot open hides the proposal', async () => {
+    await repoInsert({ warnings: JSON.stringify([`${k('S-3')} was not read (needs a look); an agent places it`]) });
+    expect(await invoke('listProposals', {})).toHaveLength(1);
+    site.hide('agent-1', k('S-3'));
+    expect(await invoke('listProposals', {})).toHaveLength(0);
+  });
+  it('send status never names an incident the caller cannot open', async () => {
+    site.failures.push({ method: 'POST', re: /^\/rest\/api\/3\/issueLink$/, status: 403 });
+    const { sendId } = await foldAndPlan('S-1');
+    await drain();
+    const inc = String(fakeSql.rows('clusters').find((c) => c.incident_key)!.incident_key);
+    site.hide('agent-2', inc);
+    const st = await invoke('getSendStatus', { sendId }, agentContext(), 'agent-2');
+    expect(st.incidentKey).toBeNull();
+    expect(JSON.stringify(st)).not.toContain(inc);
+  });
+  it('a Rovo proposal carries the core warnings, and new ones need a fresh review', async () => {
+    const r = (await app.proposeFold({ requestKey: k('S-4'), pileId: clusterOf('S-1') }, { principal: { accountId: 'agent-1' } })) as { proposalId: string };
+    const [p] = await invoke<{ id: string; warnings: string[] }[]>('listProposals', {});
+    expect(p!.warnings.join(' ')).toMatch(/carriers differ/);
+    fakeSql.db.prepare("UPDATE proposals SET warnings = '[]' WHERE id = ?").run(r.proposalId);
+    expect(await invoke('acceptProposal', { proposalId: r.proposalId })).toMatchObject({ ok: false, error: expect.stringMatching(/new warnings/) });
+    expect((await invoke('acceptProposal', { proposalId: r.proposalId })).ok).toBe(true);
+  });
+});
+
+async function repoInsert(over: Record<string, unknown>) {
+  const repo = await import('../../src/forge/repo.js');
+  await repo.insertProposal({
+    id: 'DEMO:test:1',
+    project_key: 'DEMO',
+    pass: 1,
+    source: 'reconcile',
+    op: 'move',
+    payload: JSON.stringify({ op: 'move', cluster_ids: [], ticket_ids: [k('S-6')], to_cluster: clusterOf('S-4'), reason: 'r', evidence_ids: [k('S-6')] }),
+    status: 'pending',
+    warnings: '[]',
+    detail: null,
+    created_ms: T0,
+    decided_ms: null,
+    decided_by: null,
+    expect: null,
+    ...over,
+  } as never);
+}
+
+describe('r3 #4 #14 #23 derived data follows the source; Rovo gets structured facts; the view stays bounded', () => {
+  it('editing the text re-reads the signature; a new reporter brings their organizations', async () => {
+    // As extracted from the original text: an order number the agent later removes in Jira.
+    const row = fakeSql.rows('signatures').find((x) => x.issue_key === k('S-1'))!;
+    fakeSql.db.prepare('UPDATE signatures SET sig = ? WHERE issue_key = ?').run(JSON.stringify({ ...JSON.parse(String(row.sig)), order_refs: ['SECRET-1234'] }), k('S-1'));
+    expect(JSON.stringify(fakeSql.rows('signatures').find((x) => x.issue_key === k('S-1'))!.sig)).toContain('SECRET-1234');
+    site.editIssue(k('S-1'), { summary: 'redacted {{GLS|DE|http_5xx|label_failure|}}', description: 'redacted' });
+    await deliverEvents();
+    await drain();
+    expect(JSON.stringify(fakeSql.rows('signatures').find((x) => x.issue_key === k('S-1'))!.sig)).not.toContain('SECRET-1234');
+    const other = site.issues.get(k('S-4'))!.reporter;
+    site.editIssue(k('S-1'), { reporter: other });
+    await deliverEvents();
+    await drain();
+    const t = fakeSql.rows('tickets').find((x) => x.issue_key === k('S-1'))!;
+    expect(t.requester_org).toBe('Delta');
+  });
+  it('Rovo answers carry no customer-written text', async () => {
+    const list = JSON.stringify(await app.listPiles({ projectKey: 'DEMO' }, { principal: { accountId: 'agent-1' } }));
+    expect(list).not.toContain('GLS API 503');
+    const ex = (await app.explainRequest({ requestKey: k('S-1') }, { principal: { accountId: 'agent-1' } })) as { read: Record<string, unknown> };
+    expect(ex.read.gist).toBeUndefined();
+  });
+  it('a view dominated by unread requests is still bounded', async () => {
+    const { boundView } = await import('../../src/forge/view.js');
+    const v = await view();
+    v.unreadDemo = Array.from({ length: 2000 }, (_, i) => ({ id: `DEMO-${i}`, at: v.now, summary: 'x'.repeat(200), org: 'o', lang: 'EN' as const }));
+    const max = 50_000;
+    expect(new TextEncoder().encode(JSON.stringify(boundView(v, max))).length).toBeLessThanOrEqual(max);
   });
 });

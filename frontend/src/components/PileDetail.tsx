@@ -63,6 +63,13 @@ interface Props {
 	onUnfold: () => void;
 	onSend: (bodies: Partial<Record<Lang, string>>) => void;
 	sending: boolean;
+	pendingDeadline?: number;
+	onCancelSend: () => void;
+	onSendNow: () => void;
+	onRetrySend: () => void;
+	sendRefusal?: string;
+	recounting: boolean;
+	checking: boolean;
 	progress?: SendProgress;
 	onStartVerifying: () => void;
 	onClear: () => void;
@@ -149,6 +156,7 @@ export function PileDetail(p: Props) {
 					onPullOut={p.onPullOut}
 					onOpen={p.onOpen}
 					loadRequest={p.loadRequest}
+					checking={p.checking}
 				/>
 				<UpdatePanel
 					key={`${pile.id}:${pile.state}`}
@@ -157,6 +165,13 @@ export function PileDetail(p: Props) {
 					onFold={p.onFold}
 					onSend={p.onSend}
 					sending={p.sending}
+					pendingDeadline={p.pendingDeadline}
+					onCancelSend={p.onCancelSend}
+					onSendNow={p.onSendNow}
+					onRetrySend={p.onRetrySend}
+					sendRefusal={p.sendRefusal}
+					recounting={p.recounting}
+					checking={p.checking}
 					progress={p.progress}
 					clearRefusal={p.clearRefusal}
 					draft={p.draft}

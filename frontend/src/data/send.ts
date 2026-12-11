@@ -7,6 +7,8 @@ export interface SendStatus {
 	/** No longer sent: the request left the pile, or was deleted or moved. */
 	cancelled: number;
 	error?: string;
+	/** The status could not be read this time (a lost response). The send itself may be fine: read again. */
+	unreadable?: boolean;
 }
 
 export const sendActive = (s: SendStatus) => s.state === 'queued' || s.state === 'sending';

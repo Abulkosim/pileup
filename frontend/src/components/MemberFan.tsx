@@ -121,9 +121,11 @@ interface Props {
 	onPullOut: (memberId: string) => void;
 	onOpen: (key: string) => void;
 	loadRequest: (id: string) => Promise<string | null>;
+	/** The order checklist is open on this page. */
+	checking: boolean;
 }
 
-function MemberFanImpl({ pile, cap, fmt, expanded, onExpand, onToggleVerified, onPullOut, onOpen, loadRequest }: Props) {
+function MemberFanImpl({ pile, cap, fmt, expanded, onExpand, onToggleVerified, onPullOut, onOpen, loadRequest, checking }: Props) {
 	// One request's description shown in full under its summary; loaded from getRequest when the view cut it.
 	const [open, setOpen] = useState<string | null>(null);
 	const [full, setFull] = useState<Record<string, string | null | 'loading'>>({});
@@ -192,6 +194,7 @@ function MemberFanImpl({ pile, cap, fmt, expanded, onExpand, onToggleVerified, o
 							onToggleVerified={onToggleVerified}
 							onPullOut={onPullOut}
 							onOpen={onOpen}
+							checking={checking}
 							isOpen={open === m.id}
 							onToggle={toggle}
 							text={full[m.id]}
@@ -217,12 +220,12 @@ function stateText(m: MemberView, pile: PileView): string {
 	if (m.state === 'proposed') return 'proposed';
 	if (m.state === 'verified') return 'order moving';
 	if (pile.state === 'verifying') return 'order waiting';
-	return m.told ? 'told, waiting' : 'not told';
+	return m.told ? 'received an update, waiting' : 'not told';
 }
 
-function stateCell(m: MemberView, pile: PileView, onToggle: (id: string) => void) {
+function stateCell(m: MemberView, pile: PileView, onToggle: (id: string) => void, checking: boolean) {
 	if (m.state === 'proposed') return <Text color="color.text.subtlest">Proposed</Text>;
-	if (pile.state === 'verifying') {
+	if (pile.state === 'verifying' || (checking && pile.state === 'update_sent')) {
 		return (
 			<Checkbox
 				isChecked={m.state === 'verified'}
@@ -233,7 +236,7 @@ function stateCell(m: MemberView, pile: PileView, onToggle: (id: string) => void
 		);
 	}
 	if (m.state === 'verified') return <Lozenge appearance="success">Verified</Lozenge>;
-	return <Text color="color.text.subtle">{m.told ? 'Told, waiting' : 'Not told'}</Text>;
+	return <Text color="color.text.subtle">{m.told ? 'Updated, waiting' : 'Not told'}</Text>;
 }
 
 const Row = memo(function Row({
@@ -248,6 +251,7 @@ const Row = memo(function Row({
 	isOpen,
 	onToggle,
 	text,
+	checking,
 }: {
 	m: MemberView;
 	pile: PileView;
@@ -258,6 +262,7 @@ const Row = memo(function Row({
 	onPullOut: (id: string) => void;
 	onOpen: (key: string) => void;
 	isOpen: boolean;
+	checking: boolean;
 	onToggle: (m: MemberView) => void;
 	text: string | null | 'loading' | undefined;
 }) {
@@ -268,7 +273,7 @@ const Row = memo(function Row({
 			xcss={rowStyles}
 			tabIndex={0}
 			data-member-id={m.id}
-			aria-label={`${m.id}, ${m.summary}, ${m.requester.org}, ${m.lang}, ${stateText(m, pile)}`}
+			aria-label={`${m.id}, ${m.summary}, ${m.requester.org}, ${m.lang}, filed ${fmt.dayTime(m.at)}, ${stateText(m, pile)}`}
 			onMouseEnter={() => onHot(m.id)}
 			onMouseLeave={() => onHot(null)}
 			onFocus={() => onHot(m.id)}
@@ -310,7 +315,7 @@ const Row = memo(function Row({
 			<Box xcss={filedCell}>
 				<Text size="small" color="color.text.subtlest">{fmt.weekdayTime(m.at)}</Text>
 			</Box>
-			<Box xcss={cell}>{stateCell(m, pile, onToggleVerified)}</Box>
+			<Box xcss={cell}>{stateCell(m, pile, onToggleVerified, checking)}</Box>
 			<Box style={{ opacity: hot || pile.state === 'forming' ? 1 : 0, transition: `opacity ${token('motion.duration.short')} ${token('motion.easing.out.practical')}` }}>
 				<IconButton
 					icon={CrossIcon}

@@ -13,13 +13,22 @@ export async function openRequest(key: string): Promise<boolean> {
 	}
 }
 
-/** Open the Pileup queue page (module pileup-queue) of a project. False in the local preview. */
-export async function openQueuePage(projectKey?: string): Promise<boolean> {
+/**
+ * Open the Pileup queue page (module pileup-queue) of a project.
+ * 'preview': no Jira host (the bridge cannot load). 'failed': Jira refused the navigation; the caller says how to get
+ * there by hand. Whether the router's module target reaches a JSM queue page is unverified until a live test.
+ */
+export async function openQueuePage(projectKey?: string): Promise<'ok' | 'preview' | 'failed'> {
+	let router: typeof import('@forge/bridge')['router'];
 	try {
-		const { router } = await import('@forge/bridge');
-		await router.navigate({ target: 'module', moduleKey: 'pileup-queue', ...(projectKey ? { projectKey } : {}) });
-		return true;
+		({ router } = await import('@forge/bridge'));
 	} catch {
-		return false;
+		return 'preview';
+	}
+	try {
+		await router.navigate({ target: 'module', moduleKey: 'pileup-queue', ...(projectKey ? { projectKey } : {}) });
+		return 'ok';
+	} catch {
+		return 'failed';
 	}
 }

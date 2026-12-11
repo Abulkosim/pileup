@@ -12,3 +12,8 @@ export function deniedProject(message: string): string | null {
 }
 
 export class DeniedError extends Error {}
+
+/** Right after install the backend answers "Pileup is (still) setting up its storage…". */
+export function isSettingUp(message: string | null | undefined): boolean {
+	return !!message && /setting up its storage/i.test(message);
+}

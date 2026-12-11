@@ -29,12 +29,15 @@ export const RESOLVERS = {
 
 const message = (e: unknown) => (e as Error)?.message || String(e ?? '') || 'Pileup could not reach Jira.';
 
-/** A failed call never throws into the page: it comes back as { ok: false } with words a person can act on. */
-async function safe<R extends { ok: boolean }>(f: () => Promise<R>): Promise<R | { ok: false; error: string }> {
+/**
+ * A failed call never throws into the page. A thrown call (network, timeout, lost response) comes back as
+ * `unknown: true`: the server may have done it, so the page must not say it did not.
+ */
+async function safe<R extends { ok: boolean }>(f: () => Promise<R>): Promise<R | { ok: false; error: string; unknown: true }> {
 	try {
 		return await f();
 	} catch (e) {
-		return { ok: false, error: message(e) };
+		return { ok: false, error: message(e), unknown: true };
 	}
 }
 
@@ -51,6 +54,7 @@ async function read<T>(f: () => Promise<T>): Promise<T> {
 /** The only place that reads getSendStatus fields. */
 export function toSendStatus(r: SendStatusView | { ok: false; error: string }): SendStatus {
 	if (!r.ok) return { state: 'failed', total: 0, posted: 0, failed: 0, cancelled: 0, error: r.error };
+	// cancelled is per request; delivery counts are of requests, not requesters.
 	return { state: r.state, total: r.total, posted: r.posted, failed: r.failed, cancelled: r.cancelled, ...(r.error ? { error: r.error } : {}) };
 }
 
@@ -66,8 +70,15 @@ export async function forgeSource(): Promise<QueueSource> {
 		unfold: (pileId) => safe(() => call(RESOLVERS.unfold, { pileId })),
 		pullOut: (pileId, requestId) => safe(() => call(RESOLVERS.pullOut, { pileId, requestId })),
 		undo: (decisionId) => safe(() => call(RESOLVERS.undo, { decisionId })),
-		sendUpdate: (pileId, n, bodies) => safe(() => call(RESOLVERS.sendUpdate, { pileId, n, bodies })),
-		getSendStatus: async (sendId) => toSendStatus(await safe(() => call(RESOLVERS.getSendStatus, { sendId }))),
+		sendUpdate: (pileId, n, bodies, audience) => safe(() => call(RESOLVERS.sendUpdate, { pileId, n, bodies, ...(audience ? { audience } : {}) })),
+		getSendStatus: async (sendId) => {
+			try {
+				return toSendStatus(await call(RESOLVERS.getSendStatus, { sendId }));
+			} catch (e) {
+				// A lost read says nothing about the send: keep it, read again later.
+				return { state: 'queued', total: 0, posted: 0, failed: 0, cancelled: 0, error: message(e), unreadable: true };
+			}
+		},
 		markVerified: (pileId, requestId, verified) => safe(() => call(RESOLVERS.markVerified, { pileId, requestId, verified })),
 		clearPile: (pileId) => safe(() => call(RESOLVERS.clearPile, { pileId })),
 		getRequest: (requestId) => safe(() => call(RESOLVERS.getRequest, { requestId })),
@@ -84,6 +95,7 @@ export async function forgePortalSource(): Promise<PortalSource> {
 	const call = makeInvoke<PortalDefs>();
 	return {
 		status: () => read(() => call(RESOLVERS.getRequestStatus, {})),
-		answer: (answer, comment) => safe(() => call(RESOLVERS.answerRequestStatus, { answer, ...(comment?.trim() ? { comment: comment.trim() } : {}) })),
+		answer: (answer, comment, submissionId) =>
+			safe(() => call(RESOLVERS.answerRequestStatus, { answer, submissionId, ...(comment?.trim() ? { comment: comment.trim() } : {}) })),
 	};
 }

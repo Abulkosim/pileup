@@ -136,9 +136,9 @@ const SELECTED = 'G-colissimo-us-ddp';
 // ------------------------------------------------------------------ drafts (selected pile)
 const DRAFTS = {
 	'G-colissimo-us-ddp': {
-		FR: "Bonjour, nous savons pourquoi Colissimo refuse les étiquettes vers les États-Unis en droits payés (DDP) : Colissimo demande maintenant l'identifiant douane de l'expéditeur, et notre modèle douane ne l'envoie pas encore. Nous corrigeons le modèle. Vous n'avez rien à changer. Votre demande reste ouverte jusqu'à ce que votre colis ait quitté l'entrepôt.",
-		EN: "Hello, we know why Colissimo refuses labels to the US with duties paid (DDP): Colissimo now asks for the sender's customs ID, and our customs template does not send it yet. We are fixing the template. You don't need to change anything. Your request stays open until your parcel has left the warehouse.",
-		ES: 'Hola, sabemos por qué Colissimo rechaza las etiquetas a EE. UU. con derechos pagados (DDP): Colissimo pide ahora el identificador aduanero del remitente y nuestra plantilla de aduana aún no lo envía. Estamos corrigiendo la plantilla. No tiene que cambiar nada. Su solicitud sigue abierta hasta que su paquete salga del almacén.',
+		FR: "Bonjour, nous savons pourquoi Colissimo refuse les étiquettes vers les États-Unis en droits payés (DDP) : Colissimo demande maintenant l'identifiant douane de l'expéditeur, et notre modèle douane ne l'envoie pas encore. Nous corrigeons le modèle. Vous n'avez rien à changer. Si une commande reste bloquée, répondez ici avec sa référence.",
+		EN: "Hello, we know why Colissimo refuses labels to the US with duties paid (DDP): Colissimo now asks for the sender's customs ID, and our customs template does not send it yet. We are fixing the template. You don't need to change anything. If an order stays blocked, reply here with its reference.",
+		ES: 'Hola, sabemos por qué Colissimo rechaza las etiquetas a EE. UU. con derechos pagados (DDP): Colissimo pide ahora el identificador aduanero del remitente y nuestra plantilla de aduana aún no lo envía. Estamos corrigiendo la plantilla. No tiene que cambiar nada. Si un pedido sigue bloqueado, responda aquí con su referencia.',
 	},
 };
 

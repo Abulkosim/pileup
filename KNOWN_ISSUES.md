@@ -53,3 +53,16 @@ trigger, its impact and why it is acceptable for now.
 33. **Resuming a demo seed with `--limit` can shift the timeline.** The replay anchor is computed from the subset, so a later full run anchors differently. Operator tooling only: seed the full set in one run.
 34. **`audience` is optional.** A send is bound to the reviewed recipients only when the UI passes `audience`; without it a request that joined while the draft was open is included, as before.
 
+
+## Frontend
+
+Left open after the round 3 frontend review (review/r3-frontend-resolution.md).
+
+35. **Active sends resume only in the same browser tab.** The page keeps the ids of running sends in sessionStorage and polls them again after a reload. Another tab, another agent, or a new session does not see a running send until it finishes (the pile then shows it as sent). Fix: return active send ids with the queue view.
+36. **Leaving the page during the 10-second undo window cancels the send.** By design: a customer message never goes out from a page the agent left. The countdown says so, and opening a request during it is stopped. Trigger: closing the tab or navigating Jira by other means during the countdown.
+37. **Rapid double ticks of the same request are not serialized.** Each tick is sent at once; ticks on different requests are independent and a refusal undoes only its own tick, but two quick toggles of one request can arrive at the server out of order. The reload 1.2 s after the last tick shows the server's answer.
+38. **"Open Pileup" uses the router's module target.** Whether `router.navigate({ target: 'module', moduleKey: 'pileup-queue' })` reaches a JSM queue page is unverified until a live test. On failure the panel tells the agent to open it from the project sidebar (Queues, then Pileup).
+39. **The bounded-view notice is detected by comparing `source.note` with the usual text.** Any other core note is shown at the top of the page. A dedicated field (e.g. `truncated: { oneOffs, descriptions }`) would make this exact.
+40. **"Refresh queue" on the unread banner reloads the view; it does not retry reading.** There is no resolver to retry ingestion of an unread request.
+41. **The portal reads "handled on its own" while storage is still being set up.** `getRequestStatus` returns the empty status during setup, which the page cannot tell apart from a one-off. Answers refused for setup do say "still getting ready".
+42. **Some live-only paths have no drive check.** Out-of-order reloads and the persistent refresh-error notice (App.tsx), status-poll scheduling and backoff, server-side recipient counts after a fold or pull-out, and the panel's "member missing from a capped pile" state run only against a Jira backend. They were verified by reading the code. Two `r3:` checks (lost send response, half-hour time zone) use preview switches added in round 3 and so cannot fail on the earlier build.

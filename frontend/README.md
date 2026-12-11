@@ -39,19 +39,23 @@ One bundle, three Forge modules (manifest.yml), picked by `moduleKey` in `src/ma
 - `src/data/forgeSource.ts` is the only file that names resolvers or builds their payloads (`RESOLVERS`). Agent calls go to the `resolver` function, typed by `PileupDefs` from `src/forge/contract.ts`; the portal calls only `getRequestStatus` on `portal-resolver`.
 - The local preview (`preview.html`) uses `fixtureSource()` in `src/data/source.ts`: the same interface, with the fixture and local-only actions, so shots and `drive.mjs` work offline. The fixture is never in the Forge bundle.
 - Every action changes the page at once, then calls its resolver. A refusal (`{ ok: false, error }`) puts the page back and shows the error in a flag. After a successful call in Jira, the page reloads `getQueueView`.
-- **Sending** waits 10 s with Undo, then calls `sendUpdate` (`{ ok, sendId }`) and polls `getSendStatus` every 2 s while the send is queued or sending. It shows queued, posting n of N, posted (with failed and cancelled counts: a request that left the pile is cancelled, not sent), or stopped, with a progress bar. `toSendStatus` is the one place that reads `SendStatusView`.
+- **Sending:** Send starts a 10 s countdown shown on the pile ("Going out in 7 seconds to FR 5 · EN 1 · ES 1") with **Undo** and **Send now**; the text is locked meanwhile and leaving the page cancels it. When it ends, the page re-reads who would receive it; if that changed, nothing is sent and the agent approves again. Then `sendUpdate` gets the bodies and `audience` (the request ids shown as recipients); a "joined since" refusal shows on the draft. A lost response is asked again (idempotent per pile and number), and if it stays unconfirmed the panel says so with **Check again**. Progress comes from `getSendStatus`, read again only after the last read settles (backoff on lost reads), counted per request (posted, failed, cancelled). Nothing is shown as sent until the send is done. Running send ids survive a reload of the tab.
+- **Actions** in Jira change the page at once only where it is safe (fold, pull-out, ticks), then reload the view from the server; a refusal reloads instead of restoring an old snapshot. Undo applies only after the server agrees. Reloads are numbered so an older view never lands last, and a failed reload shows "This view may be out of date" with Retry.
 - **Unfold** calls `unfold({ pileId })`, so it works for folds from any session. The flag's Undo right after a fold uses `undo({ decisionId })`.
-- **Clear the pile** calls `clearPile({ pileId })`. It is enabled once every request is verified; if the server still refuses (e.g. "Update 2 is still being sent."), its words show under the button and the pile stays in Verifying.
+- **Start verifying** opens the order checklist on this screen only; the pile becomes Verifying for everyone when the first tick is recorded. Each tick changes only its own request.
+- **Clear the pile** calls `clearPile({ pileId })`. It is enabled once every request is verified; if the server still refuses (e.g. "Update 2 is still being sent."), its words show under the button and the pile stays in Verifying. Clearing claims no Jira request was closed.
 - **Request text:** the queue view cuts descriptions at 600 characters. A member's summary is a reveal: it shows the description under the row and loads the full text with `getRequest` when the view cut it.
 - **Request panel** loads only its request with `getRequestPile({ issueKey })`, not the whole queue.
-- **Portal** answers go through `answerRequestStatus({ answer: 'moving' | 'blocked', comment? })` on the portal resolver, with an optional note (e.g. an order number). No REST call from the page.
+- **Portal** answers go through `answerRequestStatus({ answer, comment?, submissionId })` on the portal resolver. The form says the note becomes a comment the customer and team can see. Recorded-and-posted, recorded-not-posted (the note stays on screen) and unconfirmed read differently; a retried answer reuses its submission id.
+- **Right after install** ("setting up its storage"), the queue page and panel show "Pileup is getting ready" with **Check again**; the portal says to try again in a minute.
+- **Proposals** that touch no pile on screen (e.g. a new pile from one-offs) get their own list; a failed proposals read says so with Retry.
 - **Not an agent:** when the backend refuses ("Only agents of SUP can use Pileup here."), the queue page and the panel show a designed "Pileup is for SUP agents" state with the backend's words and what to do; the portal shows a customer-worded "This status is for the person who raised the request" in EN, FR or ES. Never a stack trace. Preview: `?denied=1`.
 - **Proposals** held for an agent (`listProposals`) appear on the pile they would change, as a quiet note: what would change, Pileup's reason, why it was held ("Held for you: countries differ (DE vs GB)"), and Accept / Decline. The title row says "1 proposal to review" and opens that pile. The preview's demo proposal (`src/data/fixture-proposals.json`) is the dev set's hard case: a one-off naming GLS that is an address typo.
 - `public/pileup.svg` is the portal action's icon (monochrome stack, no tokens).
 
 The three gaps listed in the previous round (portal answer, clearing a pile, unfolding an older fold) are closed by backend round 1.
 
-More preview parameters: `?surface=panel&issue=T-090`, `?surface=portal&request=T-081&lang=fr`, `?portal=fail`, `?denied=1`, `?clear=refuse`.
+More preview parameters: `?surface=panel&issue=T-090`, `?surface=portal&request=T-081&lang=fr`, `?portal=fail|unposted|lost`, `?denied=1`, `?setup=1`, `?clear=refuse`, and the fault switches used by the round 3 checks: `?send=lost`, `?audience=changed|joined`, `?undo=refuse`, `?verify=slowfail`, `?inflight=1`, `?proposals=new|fail`, `?tz=Asia/Kolkata`. `DIST=<dir> node scripts/drive.mjs` runs the checks against another build.
 
 ## Stack and versions
 
@@ -107,7 +111,7 @@ Demo rules, all in the script: a pile is folded when its 3rd request lands; an u
 
 ### Drafts
 
-Colissimo (the selected pile) has FR, EN and ES drafts, each under 60 words (the script checks). They say what is known (Colissimo now asks for the sender's customs ID; our customs template doesn't send it yet), that we are fixing the template, that nothing changes for the client, and that the request stays open until the parcel leaves the warehouse. They promise no time. Other piles show an empty draft per language after folding; the real drafts come from Forge LLM in the product.
+Colissimo (the selected pile) has FR, EN and ES drafts, each under 60 words (the script checks). They say what is known (Colissimo now asks for the sender's customs ID; our customs template doesn't send it yet), that we are fixing the template, that nothing changes for the client, and to reply with the order reference if one stays blocked. They promise no time and no closure rule. Other piles show an empty draft per language after folding; the real drafts come from Forge LLM in the product.
 
 ## Colour: two systems, one meaning each
 

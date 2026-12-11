@@ -5,6 +5,15 @@ export function makeFormat(timeZone: string) {
 	const day = new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
 	const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 	const weekday = new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short' });
+	// Walk in 15-minute steps and keep the instants that read `hhmm` in the zone. Every real offset is a multiple of
+	// 15 minutes (India +05:30, Nepal +05:45), and DST shifts are handled because the zone, not arithmetic, decides.
+	// 7 days is 672 steps.
+	const clockTimes = (startMs: number, endMs: number, hhmm: string) => {
+		const out: number[] = [];
+		const step = 15 * 60e3;
+		for (let t = Math.ceil(startMs / step) * step; t <= endMs; t += step) if (time.format(new Date(t)) === hhmm) out.push(t);
+		return out;
+	};
 	const parts = (iso: string) => {
 		const p = day.formatToParts(new Date(iso));
 		const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
@@ -19,16 +28,13 @@ export function makeFormat(timeZone: string) {
 		dayTime: (iso: string) => `${parts(iso)} ${time.format(new Date(iso))}`,
 		/** "Thu 07:44" */
 		weekdayTime: (iso: string) => `${weekday.format(new Date(iso))} ${time.format(new Date(iso))}`,
-		/** Midnight boundaries (in the queue's zone) strictly inside [startMs, endMs]. */
+		/** Midnight boundaries (in the queue's zone) inside [startMs, endMs]. */
 		midnights(startMs: number, endMs: number): number[] {
-			const out: number[] = [];
-			// Walk hour by hour from the start and keep the hours that read 00 in the zone.
-			// Cheap at 7 days (168 steps) and correct across DST changes.
-			const first = Math.ceil(startMs / 3600e3) * 3600e3;
-			for (let t = first; t <= endMs; t += 3600e3) {
-				if (time.format(new Date(t)) === '00:00') out.push(t);
-			}
-			return out;
+			return clockTimes(startMs, endMs, '00:00');
+		},
+		/** Local noons (12:00 in the queue's zone) inside [startMs, endMs]. */
+		noons(startMs: number, endMs: number): number[] {
+			return clockTimes(startMs, endMs, '12:00');
 		},
 		hourOf: (ms: number) => Number(time.format(new Date(ms)).slice(0, 2)),
 	};

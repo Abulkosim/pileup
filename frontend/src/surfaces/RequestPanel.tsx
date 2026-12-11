@@ -12,7 +12,8 @@ import { laneFacts } from '../components/ArrivalsStrip';
 import { WhyItems } from '../components/WhyItems';
 import type { QueueSource } from '../data/source';
 import { DeniedState } from '../components/DeniedState';
-import { isDenied } from '../data/denied';
+import { SettingUp } from '../components/SettingUp';
+import { isDenied, isSettingUp } from '../data/denied';
 import type { MemberView, OneOffView, PileView } from '../data/types';
 import { makeFormat, plural } from '../lib/format';
 import { openQueuePage } from '../lib/openRequest';
@@ -24,7 +25,7 @@ function memberState(m: MemberView, pile: PileView): string {
 	if (m.state === 'proposed') return 'Proposed for this pile, not folded yet.';
 	if (m.state === 'verified') return 'Its order is moving again.';
 	if (pile.state === 'verifying') return 'Its order is still waiting.';
-	return m.told ? 'Its requester has the latest update.' : 'Its requester has not been told yet.';
+	return m.told ? 'Its requester has received an update.' : 'Its requester has not been told yet.';
 }
 
 /**
@@ -46,7 +47,15 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 	useEffect(load, [source, issueKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const open = () =>
-		void openQueuePage(projectKey).then((ok) => setNote(ok ? null : 'In Jira, this opens the Pileup queue page of this project.'));
+		void openQueuePage(projectKey).then((r) =>
+			setNote(
+				r === 'ok'
+					? null
+					: r === 'preview'
+						? 'In Jira, this opens the Pileup queue page of this project.'
+						: 'Jira didn’t open the queue page. Open it from the project sidebar: Queues, then Pileup.',
+			),
+		);
 	const openButton = (
 		<Stack space="space.050">
 			<Box>
@@ -61,6 +70,7 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 	);
 
 	if (error && isDenied(error)) return <DeniedState message={error} size="panel" />;
+	if (error && isSettingUp(error)) return <SettingUp size="panel" onCheck={load} />;
 	if (error) {
 		return (
 			<Box xcss={panel}>
@@ -85,6 +95,21 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 
 	const fmt = makeFormat(Intl.DateTimeFormat().resolvedOptions().timeZone);
 	const pile = data.pile;
+	if (!pile && !data.oneOff) {
+		return (
+			<Box xcss={panel}>
+				<Stack space="space.150">
+					<Heading size="xsmall" as="h2">
+						Not read yet
+					</Heading>
+					<Text as="p" color="color.text.subtle">
+						Pileup hasn’t read {issueKey} yet, so it can’t say whether it shares a cause. Requests appear a few minutes after they arrive.
+					</Text>
+					{openButton}
+				</Stack>
+			</Box>
+		);
+	}
 	if (!pile) {
 		return (
 			<Box xcss={panel}>
@@ -106,7 +131,8 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 			</Box>
 		);
 	}
-	const me = pile.members.find((m) => m.id === issueKey)!;
+	// The view can leave the queried request out of a large pile; then say only what is known.
+	const me = pile.members.find((m) => m.id === issueKey);
 	const others = pile.members.length - 1;
 	const facts = laneFacts(pile, source.now(), fmt);
 	return (
@@ -134,7 +160,7 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 					<WhyItems pile={pile} />
 				</Stack>
 				<Text as="p">
-					<Text weight="semibold">{issueKey}:</Text> {memberState(me, pile)}
+					<Text weight="semibold">{issueKey}:</Text> {me ? memberState(me, pile) : 'In this pile. Its own state is shown on the queue page.'}
 				</Text>
 				{openButton}
 			</Stack>

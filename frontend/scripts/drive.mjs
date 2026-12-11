@@ -13,9 +13,11 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FRONT = resolve(HERE, '..');
-const DIST = join(FRONT, 'dist');
+// DIST=<dir> runs the checks against another build (e.g. the build before a fix, to prove a check fails first).
+const DIST = process.env.DIST ?? join(FRONT, 'dist');
 const FONTS = join(FRONT, '.local-fonts');
-const OUT = join(FRONT, 'shots');
+// Shots from another build (DIST=…) go next to that build, never over this build's shots.
+const OUT = process.env.DIST ? join(dirname(resolve(process.env.DIST)), 'shots-before') : join(FRONT, 'shots');
 const CHROME =
 	process.env.CHROME ??
 	'/home/dev/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
@@ -74,7 +76,11 @@ const shot = async (name) => {
 };
 const clickText = async (text, sel = 'button') => {
 	const ok = await evaluate(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find(b => b.textContent.trim().startsWith(${JSON.stringify(text)})); if (!el) return false; el.click(); return true; })()`);
-	if (!ok) throw new Error(`no ${sel} starting with "${text}"`);
+	// A missing control is a failure of the check that needs it, not the end of the run.
+	if (!ok) {
+		console.log(`FAIL click: no ${sel} starting with "${text}"`);
+		process.exitCode = 1;
+	}
 	await wait(400);
 };
 const key = async (k) => {
@@ -132,21 +138,32 @@ try {
 	await check('draft kept after switching piles', `document.querySelector('textarea')?.value.endsWith(' Merci.')`);
 
 	// 1. Send one update, in each requester's language.
+	const lozenge = `document.querySelector('#pile-title').parentElement.parentElement.textContent`;
 	await clickText('Send to 7 requesters');
-	await check('send waits with an Undo first', `document.body.textContent.includes('Sending update 1 to 7 requesters') && !document.body.textContent.includes('Update 1 sent')`);
+	await check('send waits with an Undo first, shown on the pile itself', `(() => { const b = document.querySelector('[data-pending-send]'); return !!b && b.textContent.includes('Going out in') && [...b.querySelectorAll('button')].some(x => x.textContent.trim() === 'Undo'); })()`);
+	// r3: the text that goes out is locked during the countdown.
+	await check('r3: the draft is read-only during the countdown', `[...document.querySelectorAll('textarea')].every(t => t.readOnly)`);
+	// r3: leaving for a Jira request during the countdown is stopped, not a silent drop.
+	await clickText('T-083', 'button');
+	await check('r3: opening a request during the countdown warns instead of dropping the send', `document.body.textContent.includes('Send or cancel the update first') && !!document.querySelector('[data-pending-send]')`);
 	await shot('0-sending');
 	await clickText('Send now');
-	await check('pile moves to Update sent', `document.querySelector('#pile-title').parentElement.parentElement.textContent.includes('Update sent')`);
-	// The send runs in the background: progress comes from getSendStatus, polled every 2 s.
-	await check('send shows real progress', `/Update 1 queued|Posting update 1: \\d of 7/.test(document.body.textContent)`);
+	await wait(300);
+	// r3: nothing shows as sent before the server confirms it.
+	await check('r3: right after Send now, the send is going out but nothing is shown as sent yet', `document.body.textContent.includes('Update 1 is going out') && ${lozenge}.includes('Incident') && document.body.textContent.includes('Not told')`);
+	// The send runs in the background: progress comes from getSendStatus.
+	await check('send shows real progress', `/Update 1 queued|Posting update 1: \\d of 9 requests/.test(document.body.textContent)`);
 	await shot('1a-send-progress');
-	await wait(6500);
-	await check('send finishes: posted to 7 of 7', `document.body.textContent.includes('Update 1 posted to 7 of 7 requesters')`);
-	await check('flag confirms the send', `document.body.textContent.includes('Update 1 sent to 7 requesters')`);
+	await wait(8500);
+	await check('send finishes: posted on 9 of 9 requests (counted per request)', `document.body.textContent.includes('Update 1 posted on 9 of 9 requests')`);
+	await check('flag confirms the send', `document.body.textContent.includes('Update 1 posted on 9 requests')`);
+	await check('pile moves to Update sent once the send is done', `${lozenge}.includes('Update sent')`);
 	await shot('1-sent');
 
 	// 2. Verify orders: tick two requests as moving; slivers turn green.
 	await clickText('Start verifying orders');
+	// r3: "Start verifying" opens a local checklist; the lifecycle changes only when the server records a tick.
+	await check('r3: Start verifying changes no lifecycle state by itself', `${lozenge}.includes('Update sent') && document.body.textContent.includes('This checklist is open on your screen only')`);
 	await evaluate(`(() => { const boxes = [...document.querySelectorAll('input[type=checkbox]')]; boxes.slice(0, 2).forEach(b => b.click()); return boxes.length; })()`);
 	await wait(500);
 	await check('two orders verified', `document.body.textContent.includes('2 of 9 requests have a moving order')`);
@@ -156,7 +173,8 @@ try {
 	await evaluate(`[...document.querySelectorAll('input[type=checkbox]')].filter(b => !b.checked).forEach(b => b.click())`);
 	await wait(400);
 	await clickText('Clear the pile');
-	await check('clearPile closes the verified pile', `document.querySelector('#pile-title').parentElement.parentElement.textContent.includes('Cleared') && document.body.textContent.includes('Pile cleared')`);
+	await check('clearPile closes the verified pile', `document.querySelector('#pile-title').parentElement.parentElement.textContent.includes('Cleared') && document.body.textContent.includes('Incident cleared')`);
+	await check('r3: clearing claims no Jira request was closed', `!/requests? closed|every request in the pile is closed/i.test(document.body.textContent)`);
 
 	// A summary opens the request's full text (getRequest when the view cut it).
 	await clickText('RE FB-4902 toujours en attente', 'button');
@@ -246,7 +264,7 @@ try {
 	await check('portal: plain status with the updates received', `document.body.textContent.includes('part of a known problem') && document.body.textContent.includes('one update from us')`);
 	await clickText('My orders are moving');
 	await wait(700);
-	await check('portal: "moving" is acknowledged', `document.body.textContent.includes('Thank you, the team knows. They check your orders')`);
+	await check('portal: "moving" is acknowledged', `document.body.textContent.includes('Thank you, the team knows your orders are moving.') && document.body.textContent.includes('It is on your request as a comment.')`);
 	await shot('8-portal-answered');
 	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=portal&request=T-081&portal=fail&lang=fr` });
 	await wait(1500);
@@ -261,7 +279,7 @@ try {
 	await evaluate(`(() => { const t = document.querySelector('textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'PS-2370 still on the dock'); t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 	await clickText('Still blocked');
 	await wait(700);
-	await check('portal: "still blocked" with a note is recorded', `document.body.textContent.includes('still blocked. Your request stays open')`);
+	await check('portal: "still blocked" with a note is recorded', `document.body.textContent.includes('the team knows your orders are still blocked')`);
 
 	// 5e. Not an agent: a designed refusal on every surface, never a stack trace.
 	await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -288,6 +306,125 @@ try {
 	await clickText('Clear the pile');
 	await check('clear refusal is shown where Clear is', `document.body.textContent.includes('Not cleared: Update 2 is still being sent.') && document.querySelector('#pile-title').parentElement.parentElement.textContent.includes('Verifying')`);
 
+	// ---------------------------------------------------------------- r3 review fixes, one check each
+	await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+	const go = async (q) => {
+		await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html${q ? `?${q}` : ''}` });
+		await wait(1800);
+	};
+	const startAndSendNow = async () => {
+		await clickText('Send to 7 requesters');
+		await clickText('Send now');
+		await wait(600);
+	};
+
+	// A lost sendUpdate response is asked again (idempotent), never reported as "Nothing was posted".
+	await go('send=lost');
+	await startAndSendNow();
+	await check('r3: a lost send response is recovered, not reported as nothing posted', `!document.body.textContent.includes('Nothing was posted') && /Update 1 queued|Posting update 1/.test(document.body.textContent)`);
+
+	// The audience is re-read when the countdown ends; a change needs fresh approval.
+	await go('audience=changed');
+	await startAndSendNow();
+	await check('r3: a changed audience stops the send for fresh approval', `document.body.textContent.includes('Not sent: the recipients changed') && !/Update 1 queued|Posting update 1/.test(document.body.textContent)`);
+
+	// The reviewed recipients go with the send; the server's "joined since" refusal shows on the draft.
+	await go('audience=joined');
+	await startAndSendNow();
+	await check('r3: the reviewed audience is sent and a "joined since" refusal shows in place', `document.body.textContent.includes('Not sent: 1 more request joined since you opened this update.') && !!document.querySelector('[data-testid="send-update"]')`);
+
+	// Right after install: a "getting ready" state on the queue page and the panel.
+	await go('setup=1');
+	await check('r3: queue page right after install says it is getting ready', `!!document.querySelector('[data-state="setting-up"]') && document.body.textContent.includes('Pileup is getting ready')`);
+	await shot('11-setting-up');
+
+	// A refused Undo leaves the page as the server has it.
+	await go('pile=G-gls-de-labels&undo=refuse');
+	await evaluate(`document.querySelector('[data-member-id]').focus()`);
+	await key('x');
+	await clickText('Undo', 'button');
+	await wait(300);
+	await check('r3: a refused Undo keeps the request out and says why', `document.querySelector('[data-pile-id="G-gls-de-labels"]').getAttribute('aria-label').includes(' 24 requests') && document.body.textContent.includes('Couldn’t put T-058 back')`);
+
+	// Two quick ticks: the later success survives the earlier one's refusal.
+	await go('pile=G-gls-de-labels&verify=slowfail');
+	await evaluate(`(() => { const box = (id) => document.querySelector('[data-member-id="' + id + '"] input[type=checkbox]'); box('T-058').click(); box('T-052').click(); })()`);
+	await wait(1000);
+	await check('r3: a refused tick undoes only itself', `(() => { const box = (id) => document.querySelector('[data-member-id="' + id + '"] input[type=checkbox]'); return !box('T-058').checked && box('T-052').checked && document.body.textContent.includes('9 of 25 requests have a moving order'); })()`);
+
+	// Holding x pulls out one request; x without keyboard focus on a row does nothing.
+	await go('pile=G-gls-de-labels');
+	await evaluate(`document.querySelector('[data-member-id]').focus()`);
+	await s('Input.dispatchKeyEvent', { type: 'keyDown', key: 'x', text: 'x', code: 'KeyX' });
+	for (let i = 0; i < 3; i++) await s('Input.dispatchKeyEvent', { type: 'keyDown', key: 'x', text: 'x', code: 'KeyX', autoRepeat: true });
+	await s('Input.dispatchKeyEvent', { type: 'keyUp', key: 'x', code: 'KeyX' });
+	await wait(400);
+	await check('r3: holding x pulls out one request, not several', `document.querySelector('[data-pile-id="G-gls-de-labels"]').getAttribute('aria-label').includes(' 24 requests')`);
+	await go('pile=G-gls-de-labels');
+	const box = await evaluate(`(() => { const r = document.querySelector('[data-member-id]').getBoundingClientRect(); return [r.x + 40, r.y + r.height / 2]; })()`);
+	await s('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box[0], y: box[1] });
+	await evaluate(`document.activeElement?.blur()`);
+	await key('x');
+	await check('r3: x with the mouse over a row but no focus changes nothing', `document.querySelector('[data-pile-id="G-gls-de-labels"]').getAttribute('aria-label').includes(' 25 requests')`);
+
+	// The pull-out warns when an update was already being posted to that request.
+	await go('pile=G-gls-de-labels&inflight=1');
+	await evaluate(`document.querySelector('[data-member-id]').focus()`);
+	await key('x');
+	await wait(300);
+	await check('r3: pull-out says an update may still arrive', `document.body.textContent.includes('may still get this incident’s message')`);
+
+	// Proposals that touch no pile get their own list; a failed proposals read says so.
+	await go('proposals=new');
+	await check('r3: a new-pile proposal from one-offs can be reviewed', `(() => { const n = document.querySelector('[data-proposal-id="demo-p2"]'); return !!n && n.textContent.includes('Start a new pile with T-091') && [...n.querySelectorAll('button')].some(b => b.textContent.trim() === 'Decline'); })()`);
+	await shot('10-new-pile-proposal');
+	await go('proposals=fail');
+	await check('r3: a failed proposals read shows an error with Retry', `document.body.textContent.includes('Couldn’t load proposals') && [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Retry')`);
+
+	// Screen readers get the one-off arrival times.
+	await go('');
+	await check('r3: one-off arrival times are listed for screen readers', `(document.querySelector('ul[aria-label="One-off arrivals in this window"]')?.querySelectorAll('li').length ?? 0) === 30`);
+
+	// Day dividers in a half-hour zone (India).
+	await go('tz=Asia/Kolkata');
+	await check('r3: day labels appear in a +05:30 zone', `[...document.querySelectorAll('svg text')].filter(t => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d/.test(t.textContent)).length >= 4`);
+
+	// The unread banner refreshes the queue instead of reloading the frame, and says what happened.
+	await go('state=error');
+	await clickText('Refresh queue', 'button');
+	await wait(400);
+	await check('r3: "Refresh queue" refreshes in place and reports', `document.body.textContent.includes('Queue refreshed')`);
+
+	// Panel: a request Pileup has not read is not called a one-off.
+	await s('Emulation.setDeviceMetricsOverride', { width: 400, height: 640, deviceScaleFactor: 1, mobile: false });
+	await go('surface=panel&issue=T-999');
+	await check('r3: panel says "not read yet" for an unknown request', `document.body.textContent.includes('Not read yet') && !document.body.textContent.includes('Not in a pile')`);
+
+	// Portal: recorded but not posted, and a lost response, each said plainly; the note is kept; its visibility disclosed.
+	await s('Emulation.setDeviceMetricsOverride', { width: 600, height: 460, deviceScaleFactor: 1, mobile: false });
+	await go('surface=portal&request=T-081&portal=unposted');
+	await check('r3: portal says the note becomes a comment the team can see', `document.body.textContent.includes('added to your request as a comment that you and the team can see')`);
+	await evaluate(`(() => { const t = document.querySelector('textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'VP-5912 still here'); t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+	await clickText('Still blocked');
+	await wait(700);
+	await check('r3: recorded-not-posted is said, and the note is kept', `document.body.textContent.includes('could not be added to your request as a comment') && document.querySelector('textarea')?.value === 'VP-5912 still here'`);
+	await go('surface=portal&request=T-081&portal=lost');
+	await clickText('My orders are moving');
+	await wait(700);
+	await check('r3: a lost portal response is "not confirmed", not "failed"', `document.body.textContent.includes('couldn’t confirm your answer reached the team')`);
+	await clickText('My orders are moving');
+	await wait(700);
+	await clickText('Still blocked');
+	await wait(700);
+	await check('r3: one submission id per answer, reused when the same answer is retried', `(() => { const s = window.__pileupSubmissions ?? []; return s.length === 3 && s[0] === s[1] && s[2] !== s[1]; })()`);
+	await go('surface=portal&request=T-081&setup=1&lang=es');
+	await clickText('Mis pedidos ya salen');
+	await wait(700);
+	await check('r3: portal right after install says to try again in a minute (ES)', `document.body.textContent.includes('aún se está preparando')`);
+	await s('Emulation.setDeviceMetricsOverride', { width: 400, height: 640, deviceScaleFactor: 1, mobile: false });
+	await go('surface=panel&issue=T-090&setup=1');
+	await check('r3: panel right after install says it is getting ready', `!!document.querySelector('[data-state="setting-up"]')`);
+
 	// 6. Truncation class: every state, both sizes, light and dark.
 	const STATES = ['', 'theme=dark', 'state=empty', 'state=error', 'state=long', 'state=long&theme=dark', 'pile=G-dpd-parcel-count', 'pile=G-gls-it-events', 'pile=G-gls-de-labels', 'pile=G-shopify-orders'];
 	for (const [w, h] of [[1440, 900], [1024, 768]]) {
@@ -309,6 +446,8 @@ try {
 		['denied=1', 1024, 768],
 		['surface=panel&issue=T-090&denied=1', 400, 640],
 		['surface=portal&request=T-090&denied=1&lang=fr', 600, 460],
+		['setup=1', 1024, 768],
+		['surface=panel&issue=T-090&setup=1', 400, 640],
 	]) {
 		await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
 		await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?${q}` });

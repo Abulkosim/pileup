@@ -18,6 +18,10 @@ import './base.css';
  * - ?surface=portal&request=T-090&lang=fr   the customer portal action (about 600 px wide)
  * - ?portal=fail   the portal answer fails to post
  * - ?clear=refuse   the server refuses to clear the pile
+ * - ?setup=1   right after install: storage still being set up (all three surfaces)
+ * - ?send=lost  ?audience=changed|joined  ?undo=refuse  ?verify=slowfail  ?inflight=1  ?proposals=new|fail
+ * - ?portal=unposted|lost   the answer is recorded but not posted / its response is lost
+ * - ?tz=Asia/Kolkata   render the queue in another time zone
  * - ?denied=1   the backend refuses the caller (not an agent / not the requester)
  * Atlassian Sans is loaded from frontend/.local-fonts/ (git-ignored, never bundled).
  */
@@ -30,6 +34,8 @@ function prepare(q: QueueView): Prepared {
 	if (state === 'empty') return { queue: emptyQueue(q) };
 	if (state === 'error') return { queue: errorQueue(q), unread: q.unreadDemo };
 	if (state === 'long') return { queue: longQueue(q) };
+	const tz = params.get('tz');
+	if (tz) q = { ...q, timeZone: tz };
 	if (pile && q.piles.some((p) => p.id === pile)) return { queue: { ...q, selectedPileId: pile } };
 	return { queue: q };
 }
@@ -47,7 +53,19 @@ async function loadLocalFont() {
 }
 
 const denied = params.get('denied') === '1';
-const source = fixtureSource({ denied, refuseClear: params.get('clear') === 'refuse' });
+const flagOn = (k: string, v = '1') => params.get(k) === v;
+const source = fixtureSource({
+	denied,
+	refuseClear: flagOn('clear', 'refuse'),
+	lostSend: flagOn('send', 'lost'),
+	audienceChanged: flagOn('audience', 'changed'),
+	refuseUndo: flagOn('undo', 'refuse'),
+	slowRefuseVerify: flagOn('verify', 'slowfail'),
+	inFlight: flagOn('inflight'),
+	proposals: params.get('proposals') === 'new' ? 'new' : params.get('proposals') === 'fail' ? 'fail' : null,
+	audienceJoined: flagOn('audience', 'joined'),
+	setup: flagOn('setup'),
+});
 const kind = params.get('surface');
 const surface: Surface =
 	kind === 'panel'
@@ -56,7 +74,13 @@ const surface: Surface =
 			? {
 					kind: 'portal',
 					locale: params.get('lang') ?? 'en',
-					portal: fixturePortalSource(params.get('request') ?? 'T-090', { fail: params.get('portal') === 'fail', denied }),
+					portal: fixturePortalSource(params.get('request') ?? 'T-090', {
+						fail: params.get('portal') === 'fail',
+						unposted: params.get('portal') === 'unposted',
+						lost: params.get('portal') === 'lost',
+						setup: flagOn('setup'),
+						denied,
+					}),
 				}
 			: { kind: 'queue' };
 

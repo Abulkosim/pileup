@@ -87,7 +87,16 @@ export type PileupDefs = {
    * requester's language, and a link from every request to the pile's parent incident issue. Returns at once with a
    * send id; a background consumer posts in batches. Idempotent per (pile, n) with the same text.
    */
-  sendUpdate: (p: { pileId: string; n: number; bodies: Partial<Record<Lang, string>> }) => ActionResult<{ sendId: string }>;
+  sendUpdate: (p: {
+    pileId: string;
+    n: number;
+    bodies: Partial<Record<Lang, string>>;
+    /**
+     * Optional (round 3): the request ids the agent reviewed as recipients (the pile's members not yet told). When
+     * given, a request that joined since is not added silently: the send is refused with "review it again".
+     */
+    audience?: string[];
+  }) => ActionResult<{ sendId: string }>;
   getSendStatus: (p: { sendId: string }) => SendStatusView | { ok: false; error: string };
   markVerified: (p: { pileId: string; requestId: string; verified: boolean }) => ActionResult;
   /** Close a verifying incident once every request in it is verified. */
@@ -109,5 +118,10 @@ export type PortalDefs = {
    * The customer's own answer on their own request: "moving" (their orders move again) or "blocked". Recorded as
    * evidence for the request in its current incident, and posted as the customer's public comment.
    */
-  answerRequestStatus: (p: { answer: 'moving' | 'blocked'; comment?: string }) => ActionResult<{ recorded: boolean; posted: boolean }>;
+  answerRequestStatus: (p: {
+    answer: 'moving' | 'blocked';
+    comment?: string;
+    /** Optional (round 3): a client id per submission; a retry with the same id is never posted twice. */
+    submissionId?: string;
+  }) => ActionResult<{ recorded: boolean; posted: boolean }>;
 };

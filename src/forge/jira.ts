@@ -304,6 +304,20 @@ export async function hasIncidentLink(requestKey: string, incidentKey: string, t
   return (r?.fields?.issuelinks ?? []).some((l) => l.outwardIssue?.key === incidentKey && (l.type?.name ?? '').toLowerCase() === typeName.toLowerCase());
 }
 
+/** The id of the link from `requestKey` (inward) to `incidentKey` (outward) of type `typeName`, if there is one. */
+export async function incidentLinkId(requestKey: string, incidentKey: string, typeName: string): Promise<string | null> {
+  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${requestKey}?fields=${'issuelinks'}`, { method: 'GET', headers: JSON_HEADERS });
+  const r = await read<{ fields?: { issuelinks?: { id?: string; type?: { name?: string }; outwardIssue?: { key: string } }[] } }>(res, 'GET issue links');
+  const l = (r?.fields?.issuelinks ?? []).find((x) => x.outwardIssue?.key === incidentKey && (x.type?.name ?? '').toLowerCase() === typeName.toLowerCase());
+  return l?.id ? String(l.id) : null;
+}
+
+/** Removes one issue link by id (only links Pileup made itself). A link already gone counts as removed. */
+export async function deleteLink(linkId: string): Promise<void> {
+  const res = await api.asApp().requestJira(route`/rest/api/3/issueLink/${linkId}`, { method: 'DELETE', headers: JSON_HEADERS });
+  await read(res, 'DELETE issueLink', true);
+}
+
 /** Links a request to its incident (recipe 1.10: inward = the request, outward = the incident). */
 export async function linkToIncident(requestKey: string, incidentKey: string, typeName: string): Promise<void> {
   const res = await api.asApp().requestJira(route`/rest/api/3/issueLink`, {

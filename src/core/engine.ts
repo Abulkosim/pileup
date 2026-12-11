@@ -723,7 +723,10 @@ export function applyProposals(state: EngineState, proposals: Proposal[], opts: 
         continue;
       }
       const movingT = moving.map((id) => ticketById(id)!);
-      const warnings = [...new Set([...movingT.flatMap((t) => joinWarnings([t], to.members)), ...leaving(moving, to), ...reversals(known)])];
+      // Each moving ticket against the target, and against every other ticket moving with it: two incoming tickets
+      // that conflict with each other must not land together because each matches the target alone.
+      const incoming = movingT.flatMap((t, i) => movingT.slice(i + 1).flatMap((o) => conflictWarnings([t], [o])));
+      const warnings = [...new Set([...movingT.flatMap((t) => joinWarnings([t], to.members)), ...incoming, ...leaving(moving, to), ...reversals(known)])];
       if (opts.accept && !opts.accept(p, warnings)) {
         decide(p, 'declined', warnings);
         continue;

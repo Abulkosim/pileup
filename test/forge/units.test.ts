@@ -168,3 +168,33 @@ describe('Forge LLM adapter', () => {
     await expect(coreForgeLlm.callTool(req)).resolves.toMatchObject({ args: { ok: 1 } });
   });
 });
+
+describe('migrations on a fresh install and on an upgrade (round 3)', () => {
+  beforeEach(() => resetAll());
+  it('every migration runs against an empty schema, and a second run is a no-op', async () => {
+    const { runMigrations } = await import('../../src/forge/schema.js');
+    expect(await runMigrations()).toHaveLength(MIGRATIONS.length);
+    expect(await runMigrations()).toEqual([]);
+  });
+  it('every migration runs against a round-1 schema holding a verification, and carries it over', async () => {
+    const r1 = MIGRATIONS.filter(([n]) => Number(n.slice(1, 4)) <= 15);
+    for (const [, ddl] of r1) fakeSql.execute(ddl);
+    fakeSql.db.prepare("INSERT INTO verifications (issue_key, project_key, cluster_id, verified, actor_id, at_ms) VALUES ('DEMO-1', 'DEMO', 'C1', 1, 'a', 1)").run();
+    for (const [, ddl] of MIGRATIONS.slice(r1.length)) fakeSql.execute(ddl);
+    expect(fakeSql.rows('verifs')).toEqual([expect.objectContaining({ issue_key: 'DEMO-1', cluster_id: 'C1', verified: 1 })]);
+    // A change that ran but was not recorded (a crash before the runner wrote its name) runs again safely.
+    for (const [, ddl] of MIGRATIONS.slice(r1.length)) expect(() => fakeSql.execute(ddl)).not.toThrow();
+    expect(fakeSql.rows('verifs')).toHaveLength(1);
+  });
+  it('the fake rejects an ambiguous column the way TiDB does', () => {
+    fakeSql.db.exec('CREATE TABLE a (k INT PRIMARY KEY, v INT)');
+    fakeSql.db.exec('CREATE TABLE b (k INT PRIMARY KEY, v INT)');
+    expect(() => fakeSql.execute('INSERT INTO a (k, v) SELECT k, v FROM b WHERE 1 = 1 ON DUPLICATE KEY UPDATE v = v')).toThrow(/ambiguous/);
+    expect(() => fakeSql.execute('INSERT INTO a (k, v) SELECT k, v FROM b WHERE 1 = 1 ON DUPLICATE KEY UPDATE v = VALUES(v)')).not.toThrow();
+  });
+  it('a UI call never runs DDL: before the schema is ready it says so at once', async () => {
+    const { schemaReady, SchemaPending } = await import('../../src/forge/schema.js');
+    await expect(schemaReady()).rejects.toBeInstanceOf(SchemaPending);
+    expect(fakeSql.log.filter((l) => /^(CREATE|ALTER)/i.test(l.query))).toEqual([]);
+  });
+});

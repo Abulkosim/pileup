@@ -19,7 +19,7 @@
   "decayMax": 1,
   "maxAdjudications": 2
  },
- "elapsedMs": 166,
+ "elapsedMs": 154,
  "cost": {
   "freshCalls": 0,
   "cachedCalls": 195,

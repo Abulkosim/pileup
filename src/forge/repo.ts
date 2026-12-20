@@ -950,6 +950,16 @@ export async function setDemoKey(projectKey: string, seedId: string, issueKey: s
   await exec('UPDATE demo_requests SET issue_key = ? WHERE project_key = ? AND seed_id = ? AND issue_key IS NULL', issueKey, projectKey, seedId);
 }
 
+/** Whether the project's demo load created every request, ingest stored them all, and none was stored at or after `quietSinceMs`. */
+export async function demoReadAndQuiet(projectKey: string, total: number, quietSinceMs: number): Promise<boolean> {
+  const r = await select<{ made: number; seen: number; last_ms: number | null }>(
+    'SELECT COUNT(d.issue_key) AS made, COUNT(t.issue_key) AS seen, MAX(t.ingested_ms) AS last_ms FROM demo_requests d LEFT JOIN tickets t ON t.issue_key = d.issue_key WHERE d.project_key = ?',
+    projectKey,
+  );
+  const x = r[0];
+  return Number(x?.made ?? 0) === total && Number(x?.seen ?? 0) === total && x?.last_ms !== null && x?.last_ms !== undefined && Number(x.last_ms) < quietSinceMs;
+}
+
 /** Demo requests created before `beforeMs` that ingest has not stored yet (their queued ingest was lost). */
 export async function demoNotIngested(beforeMs: number, limit: number): Promise<{ project_key: string; issue_key: string }[]> {
   return select<{ project_key: string; issue_key: string }>(

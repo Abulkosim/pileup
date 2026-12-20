@@ -22,6 +22,7 @@ import { DEMO_TICKETS } from '../../src/forge/demo/tickets.js';
 import { RECOVER_AFTER_MS } from '../../src/forge/demo/load.js';
 import { ingestRequest, RetryLater } from '../../src/forge/ingest.js';
 import { pushJob } from '../../src/forge/jobs.js';
+import { CATCH_UP_MS, passDue } from '../../src/forge/passes.js';
 import { runMigrations } from '../../src/forge/schema.js';
 import { seed } from '../../src/forge/seed/seed.js';
 import { at, deliverEvents, drain, invoke, resetAll } from './harness.js';
@@ -273,5 +274,14 @@ describe('demo requests without a created event', () => {
     expect(pushed.filter((e) => e.body.kind === 'ingest').map((e) => e.body.issueKey).sort()).toEqual([...lost].sort());
     await drain();
     expect(keys.every((k) => stored().has(k))).toBe(true);
+  });
+
+  it('a finished, quiet demo load gets a catch-up pass for fewer than 25 new requests; a real desk does not', () => {
+    const t0 = Date.UTC(2026, 11, 20, 10);
+    const meta = { project_key: 'DEMO', seq: 0, pass_count: 4, first_ticket_ms: t0 - 3_600_000, last_pass_ms: t0, tickets_since_pass: 0, pass_requested_ms: t0, lock_owner: null, lock_until: null, journal_seq: 0, ingest_seq: 150, pass_watermark: 139, last_pass_failed_ms: null } as never;
+    expect(passDue(meta, t0 + CATCH_UP_MS - 1, true)).toBe(false);
+    expect(passDue(meta, t0 + CATCH_UP_MS, true)).toBe(true);
+    expect(passDue(meta, t0 + CATCH_UP_MS, false)).toBe(false);
+    expect(passDue({ ...(meta as object), pass_watermark: 150 } as never, t0 + CATCH_UP_MS, true)).toBe(false);
   });
 });

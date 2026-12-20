@@ -2,10 +2,11 @@
 // event), finishes engine changes a crash cut short, requests a reconcile pass for each project that is due, and re-queues work that never finished: ingests
 // whose job was dropped, and sends that stopped. The work itself runs in the consumer.
 import { budgetReached } from './budget';
+import { DEMO_TICKETS } from './demo/tickets';
 import { now } from './clock';
 import { getRequest } from './jira';
 import { pushJob } from './jobs';
-import { passDue } from './passes';
+import { CATCH_UP_MS, passDue } from './passes';
 import * as repo from './repo';
 import { runMigrations } from './schema';
 import { EngineBusy, replayJournal, withEngineLock } from './state';
@@ -28,7 +29,8 @@ export async function sweep(): Promise<{ requested: string[]; requeued: number }
         if (!(e instanceof EngineBusy)) throw e;
       });
     }
-    if (!spent && passDue(m, t)) {
+    const catchUp = !!(await repo.getDemoLoad(m.project_key)) && (await repo.demoReadAndQuiet(m.project_key, DEMO_TICKETS.length, t - CATCH_UP_MS));
+    if (!spent && passDue(m, t, catchUp)) {
       await repo.notePassRequested(m.project_key, t);
       await pushJob({ kind: 'reconcile', projectKey: m.project_key, now: t, after: Number(m.pass_count ?? 0) });
       requested.push(m.project_key);

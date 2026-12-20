@@ -29,6 +29,8 @@ import { commit, fingerprint, loadEngine, withEngineLock, type LoadedEngine } fr
 
 const DAY = 86_400_000;
 export const PASS_EVERY_TICKETS = 25;
+/** After a finished demo load, fewer new requests than PASS_EVERY_TICKETS still get a pass this long after the last one. */
+export const CATCH_UP_MS = 30 * 60_000;
 /** A requested pass that has not run after this long is requested again; a failed pass waits this long too. */
 const REQUEST_STALE_MS = 30 * 60_000;
 /** The reconcile prompt is bounded: past this, descriptions are dropped; past it again, the pass fails (and says so). */
@@ -38,7 +40,7 @@ export const MAX_PROMPT_CHARS = 600_000;
 export const ticketsSincePass = (meta: repo.MetaRow) => Math.max(0, Number(meta.ingest_seq ?? 0) - Number(meta.pass_watermark ?? 0));
 
 /** Due after 25 new tickets, or at the first sweep after 00:00 UTC when tickets came in since the last pass. */
-export function passDue(meta: repo.MetaRow, nowMs: number): boolean {
+export function passDue(meta: repo.MetaRow, nowMs: number, catchUp = false): boolean {
   const since = ticketsSincePass(meta);
   if (since <= 0) return false;
   const lastPass = meta.last_pass_ms === null ? null : Number(meta.last_pass_ms);
@@ -48,7 +50,11 @@ export function passDue(meta: repo.MetaRow, nowMs: number): boolean {
   if (failed !== null && nowMs - failed < REQUEST_STALE_MS) return false;
   if (since >= PASS_EVERY_TICKETS) return true;
   const ref = lastPass ?? (meta.first_ticket_ms === null ? null : Number(meta.first_ticket_ms));
-  return ref !== null && Math.floor(nowMs / DAY) > Math.floor(ref / DAY);
+  if (ref === null) return false;
+  // Catch-up (a finished demo load): the requests left after the last pass are read once the load is quiet, not the
+  // next day. A real desk keeps the evaluated cadence.
+  if (catchUp && nowMs - ref >= CATCH_UP_MS) return true;
+  return Math.floor(nowMs / DAY) > Math.floor(ref / DAY);
 }
 
 /** Clusters a proposal would change, in the state as it is now. */

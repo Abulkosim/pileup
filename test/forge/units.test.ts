@@ -19,6 +19,7 @@ import type { PileupDefs, QueueView } from '../../src/forge/contract.js';
 import { HEADLINE_MAX } from '../../src/forge/contract.js';
 import { onIssueEvent } from '../../src/forge/events.js';
 import { ingestRequest, normalizeIso, plainText } from '../../src/forge/ingest.js';
+import { worker } from '../../src/forge/jobs.js';
 import { forgeLlm } from '../../src/forge/llm.js';
 import { passDue } from '../../src/forge/passes.js';
 import type { MetaRow } from '../../src/forge/repo.js';
@@ -178,6 +179,16 @@ describe('Forge LLM adapter', () => {
   it('the core adapter sends no temperature, so 5-5 models accept it', async () => {
     fakeLlm.scripted = () => ({ ok: 1 });
     await expect(coreForgeLlm.callTool(req)).resolves.toMatchObject({ args: { ok: 1 } });
+  });
+});
+
+describe('consumer retry requests', () => {
+  beforeEach(() => resetAll());
+  it('carry retryData, as in Forge\'s example (the wrapper logged ERR_INVALID_ARG_TYPE after each retry without it)', async () => {
+    const { runMigrations } = await import('../../src/forge/schema.js');
+    await runMigrations();
+    const r = (await worker({ body: { kind: 'reply', issueKey: 'DEMO-9', atMs: 1 }, queueName: 'pileup-llm', jobId: 'j', eventId: 'e' } as never)) as any;
+    expect(r).toMatchObject({ _retry: true, retryOptions: { retryAfter: 120, retryReason: 'FUNCTION_RETRY_REQUEST', retryData: { kind: 'reply' } } });
   });
 });
 

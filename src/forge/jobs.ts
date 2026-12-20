@@ -74,7 +74,7 @@ export async function worker(event: AsyncEvent): Promise<InvocationError | void>
     } else if (job.kind === 'reply') {
       if (!(await repo.getTicket(job.issueKey)) && retry < 3) {
         await repo.noteReply(job.issueKey, job.atMs); // kept; applied to the ticket row when it exists
-        return new InvocationError({ retryAfter: 120, retryReason: InvocationErrorCode.FUNCTION_RETRY_REQUEST });
+        return retryIn(120, InvocationErrorCode.FUNCTION_RETRY_REQUEST, job);
       }
       await repo.noteReply(job.issueKey, job.atMs);
     } else if (job.kind === 'reconcile') {
@@ -96,6 +96,16 @@ export async function worker(event: AsyncEvent): Promise<InvocationError | void>
     }
     const rate = (e as { status?: number })?.status === 429;
     const retryAfter = Math.min(900, (e instanceof EngineBusy ? 30 : 30 * 2 ** retry) + Math.floor(Math.random() * 10));
-    return new InvocationError({ retryAfter, retryReason: rate ? InvocationErrorCode.FUNCTION_UPSTREAM_RATE_LIMITED : InvocationErrorCode.FUNCTION_RETRY_REQUEST });
+    return retryIn(retryAfter, rate ? InvocationErrorCode.FUNCTION_UPSTREAM_RATE_LIMITED : InvocationErrorCode.FUNCTION_RETRY_REQUEST, job);
   }
+}
+
+/**
+ * A retry request, always with `retryData`, as in Forge's own example. The platform hands retryData back in
+ * retryContext (where it is required) and limits it to 4 KB. Without it, Forge's wrapper logged
+ * `ERR_INVALID_ARG_TYPE ... Received undefined at Buffer.byteLength ... wipeResultIfAsyncAndNotRetryRequest` after
+ * each retry request: most likely the size check of JSON.stringify(undefined). Unconfirmed until the next deploy.
+ */
+export function retryIn(seconds: number, reason: InvocationErrorCode, job: Job): InvocationError {
+  return new InvocationError({ retryAfter: seconds, retryReason: reason, retryData: { kind: job.kind } });
 }

@@ -23,6 +23,8 @@ import './base.css';
  * - ?portal=unposted|lost   the answer is recorded but not posted / its response is lost
  * - ?tz=Asia/Kolkata   render the queue in another time zone
  * - ?denied=1   the backend refuses the caller (not an agent / not the requester)
+ * - ?demo=offer|loading|fail|done|blocked   the in-app demo load on an empty project (see FixtureOptions.demo)
+ * - ?budget=1   today's AI budget for the site is used
  * Atlassian Sans is loaded from frontend/.local-fonts/ (git-ignored, never bundled).
  */
 const params = new URLSearchParams(window.location.search);
@@ -65,6 +67,8 @@ const source = fixtureSource({
 	proposals: params.get('proposals') === 'new' ? 'new' : params.get('proposals') === 'fail' ? 'fail' : null,
 	audienceJoined: flagOn('audience', 'joined'),
 	setup: flagOn('setup'),
+	demo: (['offer', 'loading', 'fail', 'done', 'blocked'] as const).find((d) => params.get('demo') === d) ?? null,
+	budget: flagOn('budget'),
 });
 const kind = params.get('surface');
 const surface: Surface =

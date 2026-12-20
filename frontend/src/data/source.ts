@@ -2,9 +2,12 @@ import type { ActionResult, PendingProposalView, PortalDefs, RequestDetailView }
 import { DeniedError } from './denied';
 import fixture from './fixture.json';
 import fixtureProposals from './fixture-proposals.json';
-import type { Lang, OneOffView, PileView, QueueView } from './types';
+import type { DemoStatusView, Lang, OneOffView, PileView, QueueView } from './types';
 
-export type { ActionResult, PendingProposalView, RequestDetailView };
+export type { ActionResult, DemoStatusView, PendingProposalView, RequestDetailView };
+
+/** The core's usual source note; anything else (e.g. "the queue is too large to show whole") is shown on the page. */
+export const CORE_NOTE = 'Grouped by Pileup from the requests in this project.';
 
 /**
  * An action's outcome as the page sees it. `unknown: true` means the call threw or its response was lost:
@@ -44,6 +47,12 @@ export interface QueueSource {
 	listProposals(): Promise<PendingProposalView[]>;
 	acceptProposal(id: string): Promise<Outcome<{ status: string }>>;
 	declineProposal(id: string): Promise<Outcome>;
+	/** The demo load's state for this project. */
+	getDemoStatus(): Promise<Outcome<{ demo: DemoStatusView }>>;
+	/** Create the next batch of demo requests (idempotent, serialized by the server) and return the new state. */
+	loadDemoBatch(): Promise<Outcome<{ demo: DemoStatusView }>>;
+	/** Wait between two demo batches, counted from the end of the previous call. */
+	demoBatchMs: number;
 }
 
 export type PortalAnswer = 'moving' | 'blocked';
@@ -88,6 +97,79 @@ export interface FixtureOptions {
 	audienceJoined?: boolean;
 	/** Right after install: storage is still being set up. */
 	setup?: boolean;
+	/**
+	 * The demo load, simulated on the fixture. Requests "arrive" in time order, so piles form batch by batch.
+	 * - offer: an empty project; the demo is offered.
+	 * - loading: a load already under way (40 created), resumed by the page.
+	 * - done: every demo request created.
+	 * - blocked: the project already holds other requests; the demo is not offered.
+	 * - fail: like offer, but the third batch fails once (then Try again works).
+	 * Without it the project holds real requests (the full fixture) and the demo is blocked.
+	 */
+	demo?: 'offer' | 'loading' | 'done' | 'blocked' | 'fail' | null;
+	/** Today's AI budget for the site is used. */
+	budget?: boolean;
+}
+
+/** Demo requests created per batch in the preview, and the wait between batches (Jira: about 20 s). */
+const DEMO_BATCH = 20;
+const DEMO_BATCH_MS = 2000;
+
+/**
+ * The fixture as it looks once the first `n` requests (in time order) exist and were read: piles of 3 or more form,
+ * the rest are one-offs for now. Everything is still forming: nobody folded anything in a fresh demo.
+ */
+export function demoQueue(n: number): QueueView {
+	const all = [
+		...FIXTURE.piles.flatMap((p) => p.members.map((m) => ({ at: m.at, id: m.id, pileId: p.id }))),
+		...FIXTURE.oneOffs.map((o) => ({ at: o.at, id: o.id, pileId: null as string | null })),
+	].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+	const kept = new Set(all.slice(0, n).map((r) => r.id));
+	const oneOffs: OneOffView[] = FIXTURE.oneOffs.filter((o) => kept.has(o.id));
+	const piles: PileView[] = [];
+	for (const p of FIXTURE.piles) {
+		const members = p.members.filter((m) => kept.has(m.id));
+		if (members.length < 3) {
+			oneOffs.push(...members.map((m) => ({ id: m.id, at: m.at, summary: m.summary, org: m.requester.org, lang: m.lang })));
+			continue;
+		}
+		const ids = new Set(members.map((m) => m.id));
+		piles.push({
+			...p,
+			state: 'forming',
+			members: members.map((m) => ({ ...m, state: 'proposed', told: false })),
+			first: members.at(-1)!.at,
+			last: members[0].at,
+			why: p.why.map((w) => ({ ...w, matches: w.matches.filter((id) => ids.has(id)) })).filter((w) => (w.kind === 'quote' ? !!w.quote && ids.has(w.quote.requestId) : w.matches.length > 0)),
+			blast: {
+				requests: members.length,
+				requesters: new Set(members.map((m) => m.requester.name)).size,
+				clients: [...new Set(members.map((m) => m.requester.org))].sort(),
+				sites: [...new Set(members.map((m) => m.site))].sort(),
+				orders: [...new Set(members.flatMap((m) => m.orders))].sort(),
+			},
+			verified: 0,
+			waiting: 0,
+			foldedAt: null,
+			updates: [],
+			untold: {},
+		});
+	}
+	oneOffs.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+	const inPile = new Set(piles.flatMap((p) => p.members.map((m) => m.id)));
+	const first = all.find((r) => kept.has(r.id));
+	return {
+		source: { kind: 'core', note: CORE_NOTE },
+		now: FIXTURE.now,
+		timeZone: FIXTURE.timeZone,
+		readSince: first?.at ?? FIXTURE.now,
+		readCount: kept.size,
+		arrivals: all.filter((r) => kept.has(r.id)).map((r) => ({ requestId: r.id, at: r.at, pileId: inPile.has(r.id) ? r.pileId : null })),
+		piles,
+		oneOffs,
+		selectedPileId: null,
+		unreadDemo: [],
+	};
 }
 
 export const SETUP_NOTE = 'Pileup is setting up its storage. Requests appear here a few minutes after they arrive.';
@@ -112,6 +194,17 @@ export function fixtureSource(opts: FixtureOptions = {}): QueueSource {
 	let pending = opts.proposals === 'new' ? [...PROPOSALS, NEW_PILE_PROPOSAL] : [...PROPOSALS];
 	let loads = 0;
 	let lost = !!opts.lostSend;
+	const total = FIXTURE.readCount;
+	const demoMode = opts.demo ?? null;
+	let demo: DemoStatusView =
+		demoMode === 'loading'
+			? { state: 'loading', loaded: 2 * DEMO_BATCH, total, blocked: false }
+			: demoMode === 'done'
+				? { state: 'done', loaded: total, total, blocked: false }
+				: { state: 'none', loaded: 0, total, blocked: !demoMode || demoMode === 'blocked' };
+	let demoFailed = false;
+	const simulated = demoMode === 'offer' || demoMode === 'loading' || demoMode === 'fail';
+	const withBudget = (q: QueueView): QueueView => (opts.budget ? { ...q, budgetReached: true } : q);
 	const sends = new Map<string, { started: number; total: number }>();
 	const decision = async () => ({ ok: true as const, decisionId: `local-${++n}` });
 	const findMember = (id: string) => {
@@ -128,6 +221,7 @@ export function fixtureSource(opts: FixtureOptions = {}): QueueSource {
 			if (denied) throw new DeniedError(DENIED);
 			if (opts.setup)
 				return { source: { kind: 'core', note: SETUP_NOTE }, now: FIXTURE.now, timeZone: FIXTURE.timeZone, readSince: FIXTURE.now, readCount: 0, arrivals: [], piles: [], oneOffs: [], selectedPileId: null, unreadDemo: [] };
+			if (simulated) return withBudget(demoQueue(demo.loaded));
 			loads += 1;
 			// From the second read on, one more Spanish requester has joined the selected pile.
 			if (opts.audienceChanged && loads > 1) {
@@ -136,7 +230,7 @@ export function fixtureSource(opts: FixtureOptions = {}): QueueSource {
 					piles: FIXTURE.piles.map((p) => (p.id === FIXTURE.selectedPileId ? { ...p, untold: { ...p.untold, ES: (p.untold.ES ?? 0) + 1 } } : p)),
 				};
 			}
-			return FIXTURE;
+			return withBudget(FIXTURE);
 		},
 		fold: decision,
 		unfold: async () => ({ ok: true }),
@@ -186,7 +280,8 @@ export function fixtureSource(opts: FixtureOptions = {}): QueueSource {
 		},
 		listProposals: async () => {
 			if (opts.proposals === 'fail') throw new Error('Jira did not answer.');
-			return denied ? [] : pending;
+			// A fresh demo project has no held proposals.
+			return denied || simulated ? [] : pending;
 		},
 		acceptProposal: async (id) => {
 			pending = pending.filter((p) => p.id !== id);
@@ -196,6 +291,32 @@ export function fixtureSource(opts: FixtureOptions = {}): QueueSource {
 			pending = pending.filter((p) => p.id !== id);
 			return { ok: true };
 		},
+		getDemoStatus: async () => (denied ? { ok: false, error: DENIED } : { ok: true, demo }),
+		// Like the server: each call creates the next batch, after a short wait.
+		loadDemoBatch: () =>
+			new Promise((resolve) => {
+				// Preview only: count calls and how many ran at once, so the drive checks can see they never overlap.
+				const w = window as unknown as { __pileupDemo?: { calls: number; inFlight: number; maxInFlight: number } };
+				const c = (w.__pileupDemo ??= { calls: 0, inFlight: 0, maxInFlight: 0 });
+				c.calls += 1;
+				c.inFlight += 1;
+				c.maxInFlight = Math.max(c.maxInFlight, c.inFlight);
+				const ok = (r: Outcome<{ demo: DemoStatusView }>) => {
+					c.inFlight -= 1;
+					resolve(r);
+				};
+				setTimeout(() => {
+					if (demo.blocked) return ok({ ok: false, error: 'This project already holds requests, so the demo is not loaded here.' });
+					if (demoMode === 'fail' && !demoFailed && demo.loaded >= 2 * DEMO_BATCH) {
+						demoFailed = true;
+						return ok({ ok: false, error: 'Jira did not answer in time.' });
+					}
+					const loaded = Math.min(total, demo.loaded + DEMO_BATCH);
+					demo = { ...demo, loaded, state: loaded >= total ? 'done' : 'loading' };
+					ok({ ok: true, demo });
+				}, 300);
+			}),
+		demoBatchMs: DEMO_BATCH_MS,
 	};
 }
 

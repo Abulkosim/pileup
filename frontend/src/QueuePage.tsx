@@ -16,6 +16,7 @@ import Tooltip from '@atlaskit/tooltip';
 import VisuallyHidden from '@atlaskit/visually-hidden';
 
 import { ArrivalsStrip, windowBounds, type WindowId } from './components/ArrivalsStrip';
+import { DemoError, DemoProgress } from './components/DemoProgress';
 import { EmptyPiles } from './components/EmptyPiles';
 import { Kbd } from './components/Kbd';
 import { PileDetail } from './components/PileDetail';
@@ -23,11 +24,12 @@ import { ProposalNote } from './components/ProposalNote';
 import { UnreadBanner } from './components/UnreadBanner';
 import { draftKey } from './components/UpdatePanel';
 import { openRequest } from './lib/openRequest';
-import { isUnknown, type PendingProposalView, type QueueSource } from './data/source';
+import { CORE_NOTE, isUnknown, type DemoStatusView, type PendingProposalView, type QueueSource } from './data/source';
 import { sendActive, type SendStatus } from './data/send';
 import type { Lang, PileView, QueueView } from './data/types';
 import { langCounts, makeFormat, plural, sumCounts } from './lib/format';
-import { INK } from './lib/tone';
+import { FORMING_FILL, INK } from './lib/tone';
+import { useDemoLoad } from './lib/useDemoLoad';
 import { useWide } from './lib/useWide';
 
 const pageStyles = xcss({
@@ -37,7 +39,8 @@ const pageStyles = xcss({
 	minWidth: '0',
 	maxWidth: '1600px',
 });
-const titleRow = xcss({ display: 'flex', alignItems: 'baseline', gap: 'space.200', minHeight: '32px' });
+const titleRow = xcss({ display: 'flex', alignItems: 'center', gap: 'space.200', minHeight: '32px' });
+const metaRow = xcss({ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 'space.200', rowGap: 'space.050', marginBlockStart: 'space.050' });
 const reviewLink = xcss({
 	font: 'font.body',
 	fontWeight: 'font.weight.medium',
@@ -49,8 +52,6 @@ const reviewLink = xcss({
 });
 const nowrap = xcss({ whiteSpace: 'nowrap' });
 const looseStyles = xcss({ paddingBlockStart: 'space.200', outline: 'none' });
-/** The core's usual source note; anything else (e.g. "the queue is too large to show whole") is shown. */
-const CORE_NOTE = 'Grouped by Pileup from the requests in this project.';
 const keysStyles = xcss({ marginInlineStart: 'auto', flexShrink: 0, alignSelf: 'center' });
 const stripHead = xcss({ display: 'flex', alignItems: 'center', gap: 'space.150', minHeight: '32px', marginBlockEnd: 'space.050' });
 const legendStyles = xcss({
@@ -64,6 +65,7 @@ const legendStyles = xcss({
 	padding: 'space.0',
 });
 const legendItem = xcss({ display: 'inline-flex', alignItems: 'center', gap: 'space.050', whiteSpace: 'nowrap' });
+const emptyTop = xcss({ paddingBlockStart: 'space.300' });
 const divider = xcss({
 	borderBlockStartWidth: 'border.width',
 	borderBlockStartStyle: 'solid',
@@ -623,83 +625,121 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 		reviewRef.current?.scrollIntoView({ block: 'nearest' });
 	};
 
+	// The demo load: offered on an empty project, followed here while it runs (see useDemoLoad).
+	const reloadView = useCallback(async () => (reload ? reload() : true), [reload]);
+	const demoDone = useCallback(
+		(d: DemoStatusView) =>
+			flag({ title: 'Demo requests created', description: `All ${d.total} are in this project. Pileup reads them over the next few minutes, and piles keep forming here.` }),
+		[flag],
+	);
+	const demo = useDemoLoad(source, reloadView, demoDone);
+	const demoOn = !!demo.status && demo.status.state !== 'none';
+	const nothingRead = queue.readCount === 0 && piles.length === 0 && oneOffAts.length === 0;
+	const inPiles = piles.reduce((a, p) => a + p.blast.requests, 0);
+	const headline = statement(inPiles, Math.max(queue.readCount, inPiles + oneOffAts.length), piles.length);
+
 	const winLabel = win === '72h' ? 'last 72 hours' : win === '7d' ? 'last 7 days' : `since ${fmt.day(queue.readSince)}`;
 	const cap = 10;
 
 	return (
 		<Box xcss={pageStyles}>
+			{/* Jira shows the module title ("Pileup") above the frame, so the page opens on what it found instead. */}
 			<Box xcss={titleRow}>
-				<Heading size="large" as="h1">
-					Pileup
+				<Heading size="large" as="h1" id="pileup-headline">
+					{headline}
 				</Heading>
-				<Text color="color.text.subtle" as="span">
-					<Box as="span" xcss={nowrap}>{plural(queue.readCount, 'request')} since {fmt.day(queue.readSince)} · {plural(piles.length, 'pile')} · {plural(oneOffAts.length, 'one-off')}</Box>
-				</Text>
-				{proposals.length > 0 && (
-					<Pressable xcss={reviewLink} onClick={goToProposals}>
-						{plural(proposals.length, 'proposal')} to review
-					</Pressable>
+				{piles.length > 0 && (
+					<Box xcss={keysStyles}>
+						<Inline space="space.075" alignBlock="center">
+							{keysOn && (
+								<Inline space="space.075" alignBlock="center" aria-label="Keyboard shortcuts: j and k move, f folds, x pulls out">
+									<Kbd>j</Kbd>
+									<Kbd>k</Kbd>
+									{wide && (
+										<Text size="small" color="color.text.subtlest">
+											move
+										</Text>
+									)}
+									<Box paddingInlineStart="space.100">
+										<Kbd>f</Kbd>
+									</Box>
+									{wide && (
+										<Text size="small" color="color.text.subtlest">
+											fold
+										</Text>
+									)}
+									<Box paddingInlineStart="space.100">
+										<Kbd>x</Kbd>
+									</Box>
+									{wide && (
+										<Text size="small" color="color.text.subtlest">
+											pull out
+										</Text>
+									)}
+								</Inline>
+							)}
+							<Button
+								appearance="subtle"
+								spacing="compact"
+								aria-pressed={keysOn}
+								aria-label={keysOn ? 'Turn off keyboard shortcuts' : 'Turn on keyboard shortcuts'}
+								onClick={() => setKeysOn((v) => !v)}
+							>
+								{keysOn ? 'Turn off' : 'Shortcuts off. Turn on'}
+							</Button>
+						</Inline>
+					</Box>
 				)}
-				{proposalsError && (
-					<Inline space="space.050" alignBlock="baseline">
-						<Text size="small" color="color.text.warning">
-							Couldn’t load proposals.
-						</Text>
-						<Pressable xcss={reviewLink} onClick={loadProposals}>
-							Retry
-						</Pressable>
-					</Inline>
-				)}
-				{queue.source.kind === 'labels' && (
-					<Tooltip content={queue.source.note}>
-						{(tp) => (
-							<span {...tp} tabIndex={0}>
-								<Lozenge appearance="neutral">Demo data</Lozenge>
-							</span>
-						)}
-					</Tooltip>
-				)}
-				<Box xcss={keysStyles}>
-					<Inline space="space.075" alignBlock="center">
-						{keysOn && (
-							<Inline space="space.075" alignBlock="center" aria-label="Keyboard shortcuts: j and k move, f folds, x pulls out">
-								<Kbd>j</Kbd>
-								<Kbd>k</Kbd>
-								{wide && (
-									<Text size="small" color="color.text.subtlest">
-										move
-									</Text>
-								)}
-								<Box paddingInlineStart="space.100">
-									<Kbd>f</Kbd>
-								</Box>
-								{wide && (
-									<Text size="small" color="color.text.subtlest">
-										fold
-									</Text>
-								)}
-								<Box paddingInlineStart="space.100">
-									<Kbd>x</Kbd>
-								</Box>
-								{wide && (
-									<Text size="small" color="color.text.subtlest">
-										pull out
-									</Text>
-								)}
-							</Inline>
-						)}
-						<Button
-							appearance="subtle"
-							spacing="compact"
-							aria-pressed={keysOn}
-							aria-label={keysOn ? 'Turn off keyboard shortcuts' : 'Turn on keyboard shortcuts'}
-							onClick={() => setKeysOn((v) => !v)}
-						>
-							{keysOn ? 'Turn off' : 'Shortcuts off. Turn on'}
-						</Button>
-					</Inline>
-				</Box>
 			</Box>
+			{!nothingRead && (
+				<Box xcss={metaRow}>
+					<Text color="color.text.subtle" as="span">
+						<Box as="span" xcss={nowrap}>{plural(queue.readCount, 'request')} since {fmt.day(queue.readSince)} · {plural(piles.length, 'pile')} · {plural(oneOffAts.length, 'one-off')}</Box>
+					</Text>
+					{proposals.length > 0 && (
+						<Pressable xcss={reviewLink} onClick={goToProposals}>
+							{plural(proposals.length, 'proposal')} to review
+						</Pressable>
+					)}
+					{proposalsError && (
+						<Inline space="space.050" alignBlock="baseline">
+							<Text size="small" color="color.text.warning">
+								Couldn’t load proposals.
+							</Text>
+							<Pressable xcss={reviewLink} onClick={loadProposals}>
+								Retry
+							</Pressable>
+						</Inline>
+					)}
+					{queue.source.kind === 'labels' ? (
+						<Tooltip content={queue.source.note}>
+							{(tp) => (
+								<span {...tp} tabIndex={0}>
+									<Lozenge appearance="neutral">Demo data</Lozenge>
+								</span>
+							)}
+						</Tooltip>
+					) : demoOn ? (
+						<Tooltip content={`Invented requests, created in this project by the demo load (${demo.status!.loaded} of ${demo.status!.total}).`}>
+							{(tp) => (
+								<span {...tp} tabIndex={0}>
+									<Lozenge appearance="neutral">Demo requests</Lozenge>
+								</span>
+							)}
+						</Tooltip>
+					) : null}
+				</Box>
+			)}
+			{piles.length > 0 && demo.working && !demo.error && (
+				<Box paddingBlockStart="space.100">
+					<DemoProgress demo={demo} slim />
+				</Box>
+			)}
+			{piles.length > 0 && demo.error && (
+				<Box paddingBlockStart="space.200">
+					<DemoError demo={demo} />
+				</Box>
+			)}
 			<VisuallyHidden>
 				<span role="status" aria-live="polite">
 					{selected ? `${selected.headline}, ${selected.state.replace('_', ' ')}, ${plural(selected.blast.requests, 'request')}` : ''}
@@ -725,12 +765,21 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 				</Box>
 			)}
 
+			{queue.budgetReached && (
+				<Box paddingBlockStart="space.200" data-state="budget-reached">
+					<SectionMessage appearance="information">
+						<Text as="p">Today’s AI budget for this site is used. New requests wait unread until tomorrow (UTC).</Text>
+					</SectionMessage>
+				</Box>
+			)}
+
 			{unread.length > 0 && (
 				<Box paddingBlockStart="space.200">
 					<UnreadBanner unread={unread} fmt={fmt} onRetry={() => void retryUnread()} />
 				</Box>
 			)}
 
+			{!nothingRead && (
 			<Box as="section" aria-labelledby="arrivals-title" paddingBlockStart="space.200">
 				<Box xcss={stripHead}>
 					<Heading size="small" as="h2" id="arrivals-title">
@@ -744,7 +793,7 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 						</Box>
 						<Legend swatch={<rect x="0" y="3" width="12" height="8" rx="1" fill={INK.open} />} text="orders stuck" />
 						<Legend swatch={<rect x="0" y="3" width="12" height="8" rx="1" fill={INK.verified} />} text="moving" />
-						<Legend swatch={<rect x="0" y="3" width="12" height="8" rx="1" fill={INK.forming} />} text="forming" />
+						<Legend swatch={<rect x="0.75" y="3.75" width="10.5" height="6.5" rx="1" fill={FORMING_FILL} stroke={INK.forming} strokeWidth="1.5" />} text="forming" />
 						<Legend
 							swatch={
 								<>
@@ -788,6 +837,7 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 				</Box>
 				<ArrivalsStrip queue={queue} piles={piles} oneOffAts={oneOffAts} selectedId={selectedId} onSelect={select} win={win} fmt={fmt} />
 			</Box>
+			)}
 
 			{loose.length > 0 && (
 				<Box ref={reviewRef} tabIndex={-1} xcss={looseStyles} as="section" aria-label="Proposals that touch no pile on screen">
@@ -799,7 +849,7 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 				</Box>
 			)}
 
-			<Box xcss={divider}>
+			<Box xcss={nothingRead ? emptyTop : divider}>
 				{selected ? (
 					<PileDetail
 						pile={selected}
@@ -838,7 +888,7 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 						onDraft={saveDraft}
 					/>
 				) : (
-					<EmptyPiles queue={queue} fmt={fmt} />
+					<EmptyPiles queue={queue} fmt={fmt} demo={demo} />
 				)}
 			</Box>
 
@@ -875,6 +925,18 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 			</FlagGroup>
 		</Box>
 	);
+}
+
+/**
+ * The page's opening line, from the view only: how many of the requests read share a cause, and how many causes.
+ * "75 of 149 requests come from 11 causes".
+ */
+function statement(inPiles: number, total: number, piles: number): string {
+	if (total === 0) return 'Pileup sees the one cause behind many requests';
+	if (piles === 0) return `${plural(total, 'request')}, no shared cause yet`;
+	const causes = piles === 1 ? 'one cause' : `${piles} causes`;
+	if (inPiles >= total) return `All ${plural(total, 'request')} come from ${causes}`;
+	return `${inPiles} of ${plural(total, 'request')} come from ${causes}`;
 }
 
 function countLangs(members: PileView['members']): Partial<Record<Lang, number>> {

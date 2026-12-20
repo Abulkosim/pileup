@@ -425,8 +425,63 @@ try {
 	await go('surface=panel&issue=T-090&setup=1');
 	await check('r3: panel right after install says it is getting ready', `!!document.querySelector('[data-state="setting-up"]')`);
 
+	// ---------------------------------------------------------------- Dec 20: first screen, demo load, AI budget
+	await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+	const headline = `document.querySelector('h1')?.textContent.trim()`;
+	await go('');
+	await check('first screen: one headline from the view ("62 of 92 requests come from 5 causes")', `${headline} === '62 of 92 requests come from 5 causes'`);
+	await check('first screen: no second "Pileup" title under Jira’s own', `![...document.querySelectorAll('h1, h2')].some(h => h.textContent.trim() === 'Pileup')`);
+	await check('first screen: the since-date meta stays, below the headline', `document.body.textContent.includes('92 requests since Tue 1 Dec · 5 piles · 30 one-offs')`);
+	await check('first screen: no demo offer on a project with requests', `!document.body.textContent.includes('Load demo requests')`);
+
+	await go('demo=offer');
+	await check('demo: an empty project offers one primary "Load demo requests"', `(() => { const o = document.querySelector('[data-state="demo-offer"]'); const b = o && [...o.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Load demo requests'); return !!b && b.length === 1; })()`);
+	await check('demo: the offer says what is created, where and as whom', `(() => { const t = document.querySelector('[data-state="demo-offer"]').textContent; return t.includes('92 invented requests from a logistics service desk') && t.includes('French, English and Spanish') && t.includes('created in this project as you') && t.includes('piles form here over a few minutes'); })()`);
+	await check('demo: no empty strip on a project with no requests', `!document.querySelector('#arrivals-title')`);
+	await shot('20-demo-offer');
+	// Click without waiting, to see the card the moment the load starts.
+	await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Load demo requests').click()`);
+	await wait(120);
+	await check('demo: the load starts with its progress in place of the offer', `!!document.querySelector('[data-state="demo-loading"] [data-demo-progress]') && document.body.textContent.includes('Creating demo requests: 0 of 92') && document.body.textContent.includes('Keep this page open')`);
+	await shot('21-demo-starting');
+	await wait(900);
+	const firstPiles = await evaluate(`document.querySelectorAll('[data-pile-id]').length`);
+	await check('demo: after the first batch the view refreshed: 20 of 92 created, piles forming, progress in the header', `document.body.textContent.includes('Creating demo requests: 20 of 92') && ${firstPiles} > 0 && !!document.querySelector('[data-demo-progress]') && !document.querySelector('[data-state="demo-loading"]')`);
+	await shot('22-demo-loading');
+	await wait(2600);
+	await check('demo: the next batch came about one interval later, and more piles or requests show', `document.body.textContent.includes('Creating demo requests: 40 of 92') && !${headline}.startsWith('Pileup')`);
+	await wait(8000);
+	await check('demo: stops on done, says so, and shows the whole set', `!document.querySelector('[data-demo-progress]') && document.body.textContent.includes('Demo requests created') && ${headline} === '62 of 92 requests come from 5 causes'`);
+	await check('demo: batch calls never overlapped and stopped at done (5 calls)', `window.__pileupDemo?.maxInFlight === 1 && window.__pileupDemo?.calls === 5`);
+	await wait(2500);
+	await check('demo: no batch call after done', `window.__pileupDemo?.calls === 5`);
+	await shot('23-demo-done');
+
+	await go('demo=fail');
+	await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Load demo requests').click()`);
+	await wait(6000);
+	await check('demo: an error stops the load, in the server’s words, with Try again', `document.body.textContent.includes('The demo load stopped at 40 of 92') && document.body.textContent.includes('Jira did not answer in time.') && [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Try again') && !document.querySelector('[data-demo-progress]')`);
+	const callsAtError = await evaluate(`window.__pileupDemo.calls`);
+	await wait(2600);
+	await check('demo: nothing is called while stopped on an error', `window.__pileupDemo.calls === ${callsAtError}`);
+	await shot('24-demo-error');
+	await clickText('Try again', 'button');
+	await wait(700);
+	await check('demo: Try again goes on from where it stopped', `document.body.textContent.includes('Creating demo requests: 60 of 92') && !document.body.textContent.includes('The demo load stopped')`);
+
+	await go('demo=loading');
+	await check('demo: a load found running when the page opens is resumed', `document.body.textContent.includes('Creating demo requests: 60 of 92')`);
+	await go('demo=blocked&state=empty');
+	await check('demo: not offered when the project holds other requests', `!document.body.textContent.includes('Load demo requests') && document.body.textContent.includes('No piles')`);
+
+	await go('budget=1');
+	await check('budget: a calm banner says new requests wait until tomorrow (UTC)', `document.querySelector('[data-state="budget-reached"]')?.textContent.includes('Today’s AI budget for this site is used. New requests wait unread until tomorrow (UTC).')`);
+	await shot('25-budget');
+	await go('');
+	await check('budget: no banner in a normal read', `!document.querySelector('[data-state="budget-reached"]')`);
+
 	// 6. Truncation class: every state, both sizes, light and dark.
-	const STATES = ['', 'theme=dark', 'state=empty', 'state=error', 'state=long', 'state=long&theme=dark', 'pile=G-dpd-parcel-count', 'pile=G-gls-it-events', 'pile=G-gls-de-labels', 'pile=G-shopify-orders'];
+	const STATES = ['', 'theme=dark', 'state=empty', 'state=error', 'state=long', 'state=long&theme=dark', 'pile=G-dpd-parcel-count', 'pile=G-gls-it-events', 'pile=G-gls-de-labels', 'pile=G-shopify-orders', 'demo=offer', 'demo=offer&theme=dark', 'demo=loading', 'budget=1'];
 	for (const [w, h] of [[1440, 900], [1024, 768]]) {
 		await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
 		for (const q of STATES) {

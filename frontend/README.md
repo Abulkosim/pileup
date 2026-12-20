@@ -23,6 +23,8 @@ Preview URL parameters (preview.html only):
 | `state` | `empty`, `loading`, `error`, `long` | no piles, skeleton lanes, couldn't-read banner, longest headlines and client names |
 | `theme` | `dark`, `light` | colour mode |
 | `pile` | a pile id, e.g. `G-gls-de-labels` | open that pile first |
+| `demo` | `offer`, `loading`, `fail`, `done`, `blocked` | the in-app demo load on an empty project: offered, already running (resumed), failing once on the 3rd batch, finished, not offered |
+| `budget` | `1` | today's AI budget for the site is used (banner) |
 
 Keyboard: `j`/`k` move between piles, `f` folds a forming pile, `x` pulls the focused request out of its pile.
 
@@ -47,6 +49,9 @@ One bundle, three Forge modules (manifest.yml), picked by `moduleKey` in `src/ma
 - **Request text:** the queue view cuts descriptions at 600 characters. A member's summary is a reveal: it shows the description under the row and loads the full text with `getRequest` when the view cut it.
 - **Request panel** loads only its request with `getRequestPile({ issueKey })`, not the whole queue.
 - **Portal** answers go through `answerRequestStatus({ answer, comment?, submissionId })` on the portal resolver. The form says the note becomes a comment the customer and team can see. Recorded-and-posted, recorded-not-posted (the note stays on screen) and unconfirmed read differently; a retried answer reuses its submission id.
+- **First screen:** Jira already shows the module title "Pileup" above the frame, so the page has no title of its own. It opens on one statement from the view, e.g. "62 of 92 requests come from 5 causes" (requests in piles / requests read / piles; "N requests, no shared cause yet" with no piles; a one-line pitch when nothing was read). The meta line ("92 requests since Tue 1 Dec · 5 piles · 30 one-offs", proposals link) sits under it.
+- **Demo load:** on a project with no requests, when `getDemoStatus` says `none` and not `blocked`, the empty state offers one primary **Load demo requests**. While the state is `loading`, the page calls `loadDemoBatch` about every 20 s (`source.demoBatchMs`, counted from the end of the last call, so calls never overlap) and reloads `getQueueView` after each batch, so piles form on screen. Progress ("Creating demo requests: 40 of 150") shows in the empty card, or under the headline once piles exist. It stops on `done` (a flag; the view keeps refreshing for 5 minutes while Pileup reads the new requests) or on an error (its words, with **Try again**; a lost response is asked again twice first). A load found `loading` when the page opens is resumed. If `getDemoStatus` fails twice, nothing is offered. Logic in `src/lib/useDemoLoad.ts`.
+- **AI budget:** when `QueueView.budgetReached` is true, an information SectionMessage says "Today’s AI budget for this site is used. New requests wait unread until tomorrow (UTC)."
 - **Right after install** ("setting up its storage"), the queue page and panel show "Pileup is getting ready" with **Check again**; the portal says to try again in a minute.
 - **Proposals** that touch no pile on screen (e.g. a new pile from one-offs) get their own list; a failed proposals read says so with Retry.
 - **Not an agent:** when the backend refuses ("Only agents of SUP can use Pileup here."), the queue page and the panel show a designed "Pileup is for SUP agents" state with the backend's words and what to do; the portal shows a customer-worded "This status is for the person who raised the request" in EN, FR or ES. Never a stack trace. Preview: `?denied=1`.
@@ -126,7 +131,7 @@ Lozenges say the **lifecycle step**, so no two states look alike:
 | Cleared | `success` | every order moving, requests closed |
 | One-off | `neutral` | not grouped |
 
-The drawn strip and sliver stack say the **orders**, the thing customers feel: red (`color.chart.danger`) = orders still stuck in an open pile, orange (`color.chart.warning.bold`) = a pile still forming, green (`color.chart.success.bold`) = orders verified moving, grey (`color.chart.neutral`) = one-offs. So a blue "Update sent" lozenge sits on a red band: the lead has spoken, the orders are still stuck. The strip header carries the legend. The mapping lives in `src/lib/tone.ts`.
+The drawn strip and sliver stack say the **orders**, the thing customers feel: red (`color.chart.danger`) = orders still stuck in an open pile, green (`color.chart.success.bold`) = orders verified moving, grey (`color.chart.neutral`) = one-offs. A pile still **forming** is only a proposal, so its band is an outline (`color.chart.warning.bold`) around a pale fill (`color.background.warning`), not a solid mass: in light mode that burnt orange sits close to the red, so the outline makes forming and incident differ by shape, not only hue, and a page of forming piles (a fresh demo) stays calm. A band fades to 35% after its last request once the pile has been quiet for a day. So a blue "Update sent" lozenge sits on a red band: the lead has spoken, the orders are still stuck. The strip header carries the legend. The mapping lives in `src/lib/tone.ts`.
 
 ## No truncated text
 
@@ -136,7 +141,7 @@ Nothing on the page ends in "…" at 1440 or 1024, in any state. Text is whole o
 - Lanes show at most two short facts ("7 not told · 2 h ago"), with the request count on the headline line.
 - Member rows and one-off rows grow to fit their summary and client name; the fan measures each row's centre, so curves still meet wrapped rows.
 - The why line and blast radius are short titled items ("Carrier Colissimo 9 of 9"); names behind a count (clients, sites, orders) sit in a tooltip.
-- `scripts/drive.mjs` walks every visible text node in 10 states × 2 sizes and fails on "…", ellipsis, line clamp or clipped nowrap text. A self-test proves the check catches a clipped line.
+- `scripts/drive.mjs` walks every visible text node in 14 states × 2 sizes and fails on "…", ellipsis, line clamp or clipped nowrap text. A self-test proves the check catches a clipped line.
 
 ## Drafts and links
 
@@ -178,6 +183,7 @@ Every colour, space, radius, font and motion value in `src/` comes from `@atlask
 - `src/QueuePage.tsx`: page state, actions (fold, unfold, send, verify, clear, pull out with undo), keyboard.
 - `src/components/ArrivalsStrip.tsx`: lanes and the SVG bands.
 - `src/components/PileDetail.tsx`, `MemberFan.tsx`, `UpdatePanel.tsx`: the selected pile.
-- `src/components/EmptyPiles.tsx`, `UnreadBanner.tsx`, `LoadingPage.tsx`: the empty, error and loading states.
+- `src/components/EmptyPiles.tsx`, `UnreadBanner.tsx`, `LoadingPage.tsx`: the empty (with the demo offer), error and loading states.
+- `src/components/DemoProgress.tsx`, `src/lib/useDemoLoad.ts`: the demo load's progress, error and batch loop.
 - `src/data/variants.ts`: preview-only reshaping of the fixture for each state.
 - `shots/`: screenshots from `scripts/shots.mjs` and `scripts/drive.mjs`.

@@ -3,11 +3,12 @@
 // from there and nowhere else, and the resolver definitions below are what `makeResolver<PileupDefs>` enforces, so
 // the resolver's return type and the page's type cannot drift. The page can use the same map with
 // `makeInvoke<PileupDefs>()` from @forge/bridge.
-import type { HEADLINE_MAX as FRONTEND_HEADLINE_MAX, Lang, OneOffView, PileView, QueueView } from '../../frontend/src/data/types';
+import type { DemoStatusView, HEADLINE_MAX as FRONTEND_HEADLINE_MAX, Lang, OneOffView, PileView, QueueView } from '../../frontend/src/data/types';
 
 export type {
   ArrivalView,
   BlastRadius,
+  DemoStatusView,
   Lang,
   MemberState,
   MemberView,
@@ -109,6 +110,14 @@ export type PileupDefs = {
   listProposals: (p: Record<string, never>) => PendingProposalView[];
   acceptProposal: (p: { proposalId: string }) => ActionResult<{ status: string }>;
   declineProposal: (p: { proposalId: string }) => ActionResult;
+  /** Demo load state for the current project (Dec 20). */
+  getDemoStatus: (p: Record<string, never>) => ActionResult<{ demo: DemoStatusView }>;
+  /**
+   * Create the next batch of demo requests in the current project, as the caller (an agent of the project), and
+   * return the new state. The page calls it repeatedly (about every 20 s) while it shows `loading`. Idempotent:
+   * a request already created is never created again, and concurrent calls are serialized.
+   */
+  loadDemoBatch: (p: Record<string, never>) => ActionResult<{ demo: DemoStatusView }>;
 };
 
 /** The customer portal action gets its own resolver function and sees only this. */

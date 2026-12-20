@@ -34,7 +34,7 @@ Storm detectors catch the spike. A slow pile has none: one or two requests a day
 - Forge: JSM queue page, request panel, portal action, Forge SQL, async events, a 5-minute scheduled trigger, Forge LLM, a Rovo agent with four actions, the same actions over `rovo:mcp`.
 - Two layers. Haiku 5.5 extracts a signature from each request in seconds. Sonnet 5.5 rereads the week and proposes merges, moves and splits, each with a reason. Code rules decide what applies by itself.
 - UI built with Atlaskit and ADS tokens, light and dark, so it looks like today's Jira.
-- No data leaves Atlassian.
+- No data leaves Atlassian. On deploy, Forge reports the production version as eligible for the Runs on Atlassian program.
 
 ## How we know it works
 - Three invented ticket sets (436 tickets) written by a different model, with true groups labelled. Scored with B-cubed, recomputed by an independent script.

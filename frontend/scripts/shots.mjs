@@ -52,6 +52,13 @@ const CASES = [
 	['denied', 'denied=1'],
 	['setting-up', 'setup=1'],
 	['proposal-new-pile', 'proposals=new'],
+	// The in-app demo load on an empty project, and today's AI budget used up.
+	['demo-offer', 'demo=offer'],
+	['demo-offer-dark', 'demo=offer&theme=dark'],
+	['demo-loading', 'demo=loading'],
+	['demo-loading-dark', 'demo=loading&theme=dark'],
+	['demo-blocked', 'demo=blocked&state=empty'],
+	['budget', 'budget=1'],
 ];
 // The two smaller surfaces, at the width Jira gives them.
 const SMALL = [

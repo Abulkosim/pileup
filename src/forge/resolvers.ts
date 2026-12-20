@@ -567,7 +567,7 @@ export const resolver = makeResolver<PileupDefs>(handlers);
 // ---------------------------------------------------------------- customer portal
 
 export async function getRequestStatus({ context }: Request<Record<string, never>>): Promise<ReturnType<PortalDefs['getRequestStatus']>> {
-  const none = { grouped: false, updates: 0, lastUpdateAt: null };
+  const none = { grouped: false, updates: 0, lastUpdateAt: null, others: 0 };
   const key: unknown = context.extension?.request?.key;
   if (typeof key !== 'string' || !KEY.test(key)) return none;
   try {
@@ -576,8 +576,11 @@ export async function getRequestStatus({ context }: Request<Record<string, never
     const c = await repo.getCluster(m.project_key, m.cluster_id);
     const posted = (await repo.updatesOfIssue(key)).filter((u) => u.state === 'posted');
     const last = posted.length ? Math.max(...posted.map((u) => Number(u.posted_ms))) : null;
-    // Only what the customer was already told: whether their request is part of a confirmed incident, and the updates they received.
-    return { grouped: !!c && c.folded_ms !== null, updates: posted.length, lastUpdateAt: last === null ? null : new Date(last).toISOString() };
+    const grouped = !!c && c.folded_ms !== null;
+    // Only what the customer was already told: whether their request is part of a confirmed incident, the updates
+    // they received, and how many other people reported it (a count, never who).
+    const others = grouped ? await repo.otherRequesters(m.project_key, m.cluster_id, key) : 0;
+    return { grouped, updates: posted.length, lastUpdateAt: last === null ? null : new Date(last).toISOString(), others };
   } catch (e) {
     if (isMissingTable(e) || e instanceof SchemaPending) return none;
     throw e;

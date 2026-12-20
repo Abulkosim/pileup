@@ -134,7 +134,7 @@ export function RequestPanel({ source, issueKey, projectKey }: { source: QueueSo
 	// The view can leave the queried request out of a large pile; then say only what is known.
 	const me = pile.members.find((m) => m.id === issueKey);
 	const others = pile.members.length - 1;
-	const facts = laneFacts(pile, source.now(), fmt);
+	const facts = laneFacts(pile, source.now(), fmt).filter((f) => !f.hidden);
 	return (
 		<Box xcss={panel} data-pile-id={pile.id}>
 			<Stack space="space.150">

@@ -20,7 +20,7 @@ Preview URL parameters (preview.html only):
 
 | Param | Values | Shows |
 |---|---|---|
-| `state` | `empty`, `loading`, `error`, `long` | no piles, skeleton lanes, couldn't-read banner, longest headlines and client names |
+| `state` | `empty`, `loading`, `error`, `long`, `told` | no piles, skeleton lanes, couldn't-read banner, longest headlines and client names, only piles whose people all heard from us |
 | `theme` | `dark`, `light` | colour mode |
 | `pile` | a pile id, e.g. `G-gls-de-labels` | open that pile first |
 | `demo` | `offer`, `loading`, `fail`, `done`, `blocked` | the in-app demo load on an empty project: offered, already running (resumed), failing once on the 3rd batch, finished, not offered |
@@ -36,7 +36,7 @@ One bundle, three Forge modules (manifest.yml), picked by `moduleKey` in `src/ma
 |---|---|---|
 | `pileup-queue` | `jiraServiceManagement:queuePage` | the queue page |
 | `pileup-request-panel` | `jira:issueContext` (about 400 px) | "This request is in a pile", the pile's size and why, this request's state, **Open Pileup** (router → module `pileup-queue`) |
-| `pileup-portal-status` | `jiraServiceManagement:portalRequestViewAction` (about 600 px) | the customer's plain status in EN, FR or ES (from the user's locale) and **My orders are moving** / **Still blocked** |
+| `pileup-portal-status` | `jiraServiceManagement:portalRequestViewAction` (about 600 px) | the customer's plain status in EN, FR or ES (from the user's locale), how many other customers reported the same problem (a count only: `others` from `getRequestStatus`), and **My orders are moving** / **Still blocked** |
 
 - `src/data/forgeSource.ts` is the only file that names resolvers or builds their payloads (`RESOLVERS`). Agent calls go to the `resolver` function, typed by `PileupDefs` from `src/forge/contract.ts`; the portal calls only `getRequestStatus` on `portal-resolver`.
 - The local preview (`preview.html`) uses `fixtureSource()` in `src/data/source.ts`: the same interface, with the fixture and local-only actions, so shots and `drive.mjs` work offline. The fixture is never in the Forge bundle.
@@ -49,7 +49,7 @@ One bundle, three Forge modules (manifest.yml), picked by `moduleKey` in `src/ma
 - **Request text:** the queue view cuts descriptions at 600 characters. A member's summary is a reveal: it shows the description under the row and loads the full text with `getRequest` when the view cut it.
 - **Request panel** loads only its request with `getRequestPile({ issueKey })`, not the whole queue.
 - **Portal** answers go through `answerRequestStatus({ answer, comment?, submissionId })` on the portal resolver. The form says the note becomes a comment the customer and team can see. Recorded-and-posted, recorded-not-posted (the note stays on screen) and unconfirmed read differently; a retried answer reuses its submission id.
-- **First screen:** Jira already shows the module title "Pileup" above the frame, so the page has no title of its own. It opens on one statement from the view, e.g. "62 of 92 requests come from 5 causes" (requests in piles / requests read / piles; "N requests, no shared cause yet" with no piles; a one-line pitch when nothing was read). The meta line ("92 requests since Tue 1 Dec · 5 piles · 30 one-offs", proposals link) sits under it.
+- **First screen:** Jira already shows the module title "Pileup" above the frame, so the page has no title of its own. It opens on one statement from the view, e.g. "62 of 92 requests come from 5 causes" (requests in piles / requests read / piles; "N requests, no shared cause yet" with no piles; a one-line pitch when nothing was read). Under it, one plain second statement counts people, not tickets: the distinct requesters (name and organization) in piles who have not been told yet, and how long the oldest of their requests has waited since it arrived ("16 people haven’t heard from us yet. The longest has waited 3 days."; "Everyone in a pile has heard from us." when all were told; nothing without piles). It is body large: below the headline, above the small meta line ("92 requests since Tue 1 Dec · 5 piles · 30 one-offs", proposals link).
 - **Demo load:** on a project with no requests, when `getDemoStatus` says `none` and not `blocked`, the empty state offers one primary **Load demo requests**. While the state is `loading`, the page calls `loadDemoBatch` about every 20 s (`source.demoBatchMs`, counted from the end of the last call, so calls never overlap) and reloads `getQueueView` after each batch, so piles form on screen. Progress ("Creating demo requests: 40 of 150") shows in the empty card, or under the headline once piles exist. It stops on `done` (a flag; the view keeps refreshing for 5 minutes while Pileup reads the new requests) or on an error (its words, with **Try again**; a lost response is asked again twice first). A load found `loading` when the page opens is resumed. If `getDemoStatus` fails twice, nothing is offered. Logic in `src/lib/useDemoLoad.ts`.
 - **AI budget:** when `QueueView.budgetReached` is true, an information SectionMessage says "Today’s AI budget for this site is used. New requests wait unread until tomorrow (UTC)."
 - **Right after install** ("setting up its storage"), the queue page and panel show "Pileup is getting ready" with **Check again**; the portal says to try again in a minute.
@@ -60,7 +60,7 @@ One bundle, three Forge modules (manifest.yml), picked by `moduleKey` in `src/ma
 
 The three gaps listed in the previous round (portal answer, clearing a pile, unfolding an older fold) are closed by backend round 1.
 
-More preview parameters: `?surface=panel&issue=T-090`, `?surface=portal&request=T-081&lang=fr`, `?portal=fail|unposted|lost`, `?denied=1`, `?setup=1`, `?clear=refuse`, and the fault switches used by the round 3 checks: `?send=lost`, `?audience=changed|joined`, `?undo=refuse`, `?verify=slowfail`, `?inflight=1`, `?proposals=new|fail`, `?tz=Asia/Kolkata`. `DIST=<dir> node scripts/drive.mjs` runs the checks against another build.
+More preview parameters: `?surface=panel&issue=T-090`, `?surface=portal&request=T-081&lang=fr`, `?others=0|1` (the portal's count of other customers, for the singular and none cases the fixture lacks), `?portal=fail|unposted|lost`, `?denied=1`, `?setup=1`, `?clear=refuse`, and the fault switches used by the round 3 checks: `?send=lost`, `?audience=changed|joined`, `?undo=refuse`, `?verify=slowfail`, `?inflight=1`, `?proposals=new|fail`, `?tz=Asia/Kolkata`. `DIST=<dir> node scripts/drive.mjs` runs the checks against another build.
 
 ## Stack and versions
 
@@ -138,7 +138,7 @@ The drawn strip and sliver stack say the **orders**, the thing customers feel: r
 Nothing on the page ends in "…" at 1440 or 1024, in any state. Text is whole or not shown:
 
 - Headlines are capped at the source: `HEADLINE_MAX` = 28 characters (`src/data/types.ts`, asserted in `make-fixture.mjs`). The core must respect it. The `long` state tests five headlines at that limit.
-- Lanes show at most two short facts ("7 not told · 2 h ago"), with the request count on the headline line.
+- Lanes show at most two short facts, with the request count on the headline line: "7 not told · waiting 3 d" (requesters not told, and how long the oldest of their requests has waited) or "8 verified · 2 d ago". When a lane has no room for the newest request's age, screen readers still get it in the lane's label. The blast radius says the same for the selected pile ("Requesters 7  7 not told, longest waiting 3 days").
 - Member rows and one-off rows grow to fit their summary and client name; the fan measures each row's centre, so curves still meet wrapped rows.
 - The why line and blast radius are short titled items ("Carrier Colissimo 9 of 9"); names behind a count (clients, sites, orders) sit in a tooltip.
 - `scripts/drive.mjs` walks every visible text node in 14 states × 2 sizes and fails on "…", ellipsis, line clamp or clipped nowrap text. A self-test proves the check catches a clipped line.

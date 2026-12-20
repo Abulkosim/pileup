@@ -122,7 +122,11 @@ export type PileupDefs = {
 
 /** The customer portal action gets its own resolver function and sees only this. */
 export type PortalDefs = {
-  getRequestStatus: (p: Record<string, never>) => { grouped: boolean; updates: number; lastUpdateAt: string | null };
+  /**
+   * The caller's own request. `others`: how many other people (distinct requesters, by the identity that decides who
+   * was told) have a request in the same incident; 0 when the request is not grouped. A count only, never who.
+   */
+  getRequestStatus: (p: Record<string, never>) => { grouped: boolean; updates: number; lastUpdateAt: string | null; others: number };
   /**
    * The customer's own answer on their own request: "moving" (their orders move again) or "blocked". Recorded as
    * evidence for the request in its current incident, and posted as the customer's public comment.

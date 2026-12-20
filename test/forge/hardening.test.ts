@@ -687,6 +687,38 @@ describe('lead: clearPile, getRequestPile, portal answer', () => {
     expect((await pileOf('S-1')).verified).toBe(1);
     expect(site.issues.get(k('S-1'))!.comments.some((c) => c.author === reporter && /moving again/.test(c.body))).toBe(true);
   });
+  it('the portal counts the other people in the incident: never the caller, each person once, 0 when not grouped', async () => {
+    const status = (id: string) =>
+      invokePortal<{ grouped: boolean; others: number }>('getRequestStatus', {}, { moduleKey: 'pileup-portal-status', accountType: 'customer', accountId: 'customer-1', extension: { request: { key: k(id) } } });
+    const set = (id: string, cols: Record<string, string | null>) =>
+      fakeSql.db.prepare(`UPDATE tickets SET ${Object.keys(cols).map((c) => `${c} = ?`).join(', ')} WHERE issue_key = ?`).run(...Object.values(cols), k(id));
+    // Not folded yet: not grouped, so no count.
+    expect(await status('S-1')).toMatchObject({ grouped: false, others: 0 });
+    await invoke('fold', { pileId: clusterOf('S-1') });
+    set('S-1', { requester_key: null, requester_account: 'acc-a', requester_email: 'a@x.example' });
+    set('S-2', { requester_key: null, requester_account: 'acc-b', requester_email: 'b@x.example' });
+    set('S-3', { requester_key: null, requester_account: 'acc-c', requester_email: 'c@x.example' });
+    const before = fakeSql.log.length;
+    expect(await status('S-1')).toMatchObject({ grouped: true, others: 2 });
+    // One query for the count, whatever the pile's size.
+    expect(fakeSql.log.slice(before).filter((l) => /COUNT\(DISTINCT/.test(l.query))).toHaveLength(1);
+    // The same person on two requests counts once (identity is case-insensitive, as for "told").
+    set('S-3', { requester_account: 'ACC-B' });
+    expect((await status('S-1')).others).toBe(1);
+    // The caller's own second request is not another customer.
+    set('S-2', { requester_account: 'acc-a' });
+    expect((await status('S-1')).others).toBe(1);
+    expect((await status('S-3')).others).toBe(1);
+    // A demo request's requester is its requester_key, not the agent account that reported them all.
+    for (const [id, key] of [['S-1', 'one@demo.example'], ['S-2', 'two@demo.example'], ['S-3', 'three@demo.example']] as const) set(id, { requester_key: key, requester_account: 'agent-1' });
+    expect((await status('S-1')).others).toBe(2);
+    // No account and no key: the email decides.
+    for (const id of ['S-1', 'S-2', 'S-3']) set(id, { requester_key: null, requester_account: null });
+    set('S-2', { requester_email: 'A@X.example' });
+    expect((await status('S-1')).others).toBe(1);
+    // A one-off is not grouped.
+    expect(await status('S-6')).toMatchObject({ grouped: false, others: 0 });
+  });
 });
 
 void idOf;

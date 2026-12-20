@@ -458,6 +458,26 @@ export async function membershipOf(issueKey: string): Promise<MembershipRow | un
   return (await select<MembershipRow>('SELECT * FROM memberships WHERE issue_key = ?', issueKey))[0];
 }
 
+/**
+ * A requester's identity in SQL, the same as view.requesterId: the demo key, else the Jira account, else the email,
+ * else the request itself. It decides who has been told, so it also decides who counts as another person.
+ */
+const requesterIdSql = (t: string) => `LOWER(COALESCE(NULLIF(${t}.requester_key, ''), NULLIF(${t}.requester_account, ''), NULLIF(${t}.requester_email, ''), ${t}.issue_key))`;
+
+/**
+ * How many other people have a request in the same pile as `issueKey`: distinct requesters, the request's own
+ * requester left out. One row back (a count), whatever the pile's size; only the number ever leaves.
+ */
+export async function otherRequesters(projectKey: string, clusterId: string, issueKey: string): Promise<number> {
+  const rows = await select<{ n: number | string | null }>(
+    `SELECT COUNT(DISTINCT ${requesterIdSql('t')}) AS n FROM memberships m JOIN tickets t ON t.issue_key = m.issue_key JOIN tickets me ON me.issue_key = ? WHERE m.project_key = ? AND m.cluster_id = ? AND ${requesterIdSql('t')} <> ${requesterIdSql('me')}`,
+    issueKey,
+    projectKey,
+    clusterId,
+  );
+  return Number(rows[0]?.n ?? 0) || 0;
+}
+
 export const upsertMembershipStmt = (r: MembershipRow): Stmt => upsertStmt('memberships', { ...r }, ['issue_key']);
 export const deleteMembershipStmt = (issueKey: string): Stmt => ({ q: 'DELETE FROM memberships WHERE issue_key = ?', p: [issueKey] });
 

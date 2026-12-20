@@ -342,7 +342,7 @@ describe('Pileup on Forge, dev set end to end', () => {
   it('the portal sees only its own request status, and agent resolvers refuse portal and customer calls', async () => {
     const m = big.members[1]!.id;
     const status = await invokePortal('getRequestStatus', {}, { moduleKey: 'pileup-portal-status', accountType: 'customer', extension: { request: { key: m } } });
-    expect(status).toEqual({ grouped: true, updates: 1, lastUpdateAt: expect.any(String) });
+    expect(status).toEqual({ grouped: true, updates: 1, lastUpdateAt: expect.any(String), others: expect.any(Number) });
     await expect(invokePortal('sendUpdate', {}, { moduleKey: 'pileup-portal-status', extension: { request: { key: m } } })).rejects.toThrow(/no definition/);
     const fromPortal = await invoke('fold', { pileId: big.id }, { ...agentContext(), moduleKey: 'pileup-portal-status' });
     expect(fromPortal).toEqual({ ok: false, error: 'not available in pileup-portal-status' });

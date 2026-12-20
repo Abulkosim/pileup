@@ -1,8 +1,14 @@
 # Pileup
 
-A Forge app for Jira Service Management. When one cause (a carrier rule change, an integration break) reaches a logistics service desk as many separate requests over days, in different words and languages, Pileup folds them into one pile. It shows the pile's blast radius in orders, sends one update to every requester in their own language, and clears each request only when its order moves.
+**Answer once. Nobody's the last to know.**
 
-Built for Atlassian Codegeist 2026, Specialized Industries. It comes from our own desk: one release produced nine separate requests over three days, and we answered them one by one.
+I lead the support team at a company that makes warehouse and shipping software. On October 27 we shipped a release. Over the next three days, nine customers wrote to us about it, in French and in English, each in their own words. It was one cause. We answered them one by one. By the third day we knew the cause, and the last of them were still waiting to hear it.
+
+Behind every logistics request is something that isn't moving: labels that won't print, orders that won't leave the warehouse, a shop that has to explain the delay to its own customers. The cost of a slow pile isn't the tickets. It's the people waiting.
+
+Pileup is a Forge app for Jira Service Management. It sees when one cause (a carrier rule change, a broken integration, a release) reaches the desk as many separate requests over days, in different words and languages, and folds them into one pile. It shows who is still waiting and for how long, sends one update to every one of them in their own language, and clears each request only when its order moves again.
+
+Built for Atlassian Codegeist 2026, Specialized Industries.
 
 ![Queue page](frontend/shots/main-1440x900.png)
 
@@ -26,6 +32,10 @@ On invented ticket sets written by a different model (`data/`), scored with B-cu
 | holdout | 90 | no | 98.9 | 6 / 6 | 0 |
 
 On holdout, the first layer alone scores 95.2 (4 of 6 groups) and a rule-based baseline 67.9. Reports: `eval/results/*-tiered-sonnet.md`, `holdout-core.md`, `holdout-baseline.md`.
+
+On our own desk: the same kind of whole-week review, run on 100 real requests from three weeks (read only; they never leave our machines and are not in this repo), proposed 9 piles. Our team checked them: all 9 were right. The largest was the October 27 release, nine requests.
+
+Live, on a Forge demo site with Rovo: the in-app demo load replays the dev set as real requests, and Pileup groups them with no merge of different causes.
 
 ## Surfaces
 
@@ -51,4 +61,4 @@ Forge LLM is billed to the developer space from the first token. Each site has a
 
 ## Status
 
-Not yet run on a live Jira site. What only a live site can confirm, and the accepted risks, are listed in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Running in production on a Forge demo site (Jira Service Management with Rovo). What the live site confirmed, and the accepted risks, are listed in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). How to try it: [submission/TESTING.md](submission/TESTING.md).

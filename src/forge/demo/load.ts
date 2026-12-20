@@ -69,6 +69,7 @@ export async function loadDemoBatch(projectKey: string, accountId: string | null
       DEMO_TICKETS.map((t) => t.created),
       Number(load.anchor_ms),
     );
+    const scale = demoScale();
     const rows = await repo.demoRequests(projectKey);
     const skip = new Set(rows.map((r) => r.seed_id));
 
@@ -96,7 +97,7 @@ export async function loadDemoBatch(projectKey: string, accountId: string | null
       await repo.putDemoIntent({
         project_key: projectKey,
         seed_id: t.id,
-        created: shiftIso(t.created, delta),
+        created: demoTime(t.created, delta, scale),
         site: t.site,
         channel: t.channel,
         requester_name: t.requester.name,
@@ -136,4 +137,26 @@ export async function loadDemoBatch(projectKey: string, accountId: string | null
  */
 async function queueIngest(projectKey: string, issueKey: string, n: number): Promise<void> {
   await pushJob({ kind: 'ingest', issueKey, projectKey }, 5 + n * 6);
+}
+
+/**
+ * The review pass reads the last 7 days, and the demo set spans about 9. Loaded at once, its first two days would
+ * never be reviewed (on a real desk each day is reviewed while it is recent). So the set's timeline is compressed to
+ * fit in 6.5 days before its last request, order and relative gaps kept. PILEUP_DEMO_COMPRESS=0 keeps the original
+ * gaps (the eval replay test uses it).
+ */
+export const DEMO_SPAN_MAX_MS = 6.5 * 86_400_000;
+const LAST_MS = Math.max(...DEMO_TICKETS.map((t) => Date.parse(t.created)));
+const FIRST_MS = Math.min(...DEMO_TICKETS.map((t) => Date.parse(t.created)));
+
+export function demoScale(): number {
+  if (process.env.PILEUP_DEMO_COMPRESS === '0') return 1;
+  return Math.min(1, DEMO_SPAN_MAX_MS / Math.max(1, LAST_MS - FIRST_MS));
+}
+
+/** A demo request's time: `delta` shifts the set's last request to the anchor; earlier ones move closer by `scale`. */
+export function demoTime(iso: string, delta: number, scale: number): string {
+  const back = LAST_MS - Date.parse(iso);
+  const squeeze = Math.round((back * (1 - scale)) / 60_000) * 60_000;
+  return shiftIso(iso, delta + squeeze);
 }

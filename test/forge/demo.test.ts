@@ -32,6 +32,8 @@ import { fakeSql } from './fakes/sql.js';
 import { pushed } from './fakes/events.js';
 
 const ROOT = process.cwd();
+// The eval replay below needs the set's own gaps (its cached model answers quote request times).
+process.env.PILEUP_DEMO_COMPRESS = '0';
 const raw = JSON.parse(readFileSync(join(ROOT, 'data/dev/raw.json'), 'utf8')) as { tickets: Ticket[]; labels: unknown; groups: unknown };
 const expected = JSON.parse(readFileSync(join(ROOT, 'eval/results/dev-tiered-sonnet.json'), 'utf8')) as { clusters: string[][]; reconcile: { passes: unknown[] } };
 const FIVE_MIN = 5 * 60_000;
@@ -244,6 +246,22 @@ describe('demo load, guards and recovery', () => {
     fakeLlm.scripted = (req) => (req.tool.name === 'record_signature' ? { lang: 'fr', gist_en: 'x', symptom: 'label_failure', carrier: 'GLS', carrier_country: 'DE', system: null, error_signature: null, error_text: null, order_refs: [], sites: [], scope: 'single_order', is_followup: false, individual_cause_likely: false } : undefined);
     expect(await ingestRequest(key)).toBe('ingested');
     expect(fakeSql.rows('tickets').find((r) => r.issue_key === key)).toMatchObject({ requester_email: 'c@example.com', requester_account: 'cust-1', requester_key: null });
+  });
+});
+
+describe('demo timeline compression', () => {
+  it('fits the set in 6.5 days before the anchor, keeping order, and leaves the last request on the anchor', async () => {
+    const { demoTime, DEMO_SPAN_MAX_MS } = await import('../../src/forge/demo/load.js');
+    const scale = DEMO_SPAN_MAX_MS / (lastMs - Date.parse(sorted[0]!.created));
+    expect(scale).toBeLessThan(1);
+    const anchor = lastMs + 5 * 86_400_000;
+    const delta = anchor - lastMs;
+    const out = sorted.map((t) => Date.parse(demoTime(t.created, delta, scale)));
+    expect(out[out.length - 1]).toBe(anchor);
+    expect(anchor - out[0]!).toBeLessThanOrEqual(DEMO_SPAN_MAX_MS + 60_000);
+    for (let i = 1; i < out.length; i++) expect(out[i]!).toBeGreaterThanOrEqual(out[i - 1]!);
+    // The offset of each time is kept.
+    expect(demoTime(sorted[0]!.created, delta, scale).slice(-6)).toBe(sorted[0]!.created.slice(-6));
   });
 });
 

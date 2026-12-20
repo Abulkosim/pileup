@@ -1199,3 +1199,40 @@ describe('r3 #4 #14 #23 derived data follows the source; Rovo gets structured fa
     expect(new TextEncoder().encode(JSON.stringify(boundView(v, max))).length).toBeLessThanOrEqual(max);
   });
 });
+
+describe('parent incident type (Dec 20, live: a customer service project without Incident, Problem or Task)', () => {
+  const CUSTOMER_SERVICE = { '10': { name: 'Service request', subtask: false }, '13': { name: 'Sub-task', subtask: true }, '20': { name: 'New Feature', subtask: false }, '21': { name: 'Bug', subtask: false }, '22': { name: 'Support', subtask: false }, '23': { name: 'Developer escalation', subtask: false } };
+  async function sendFirst() {
+    const { sendId } = await foldAndPlan('S-1');
+    await drain();
+    return invoke('getSendStatus', { sendId });
+  }
+
+  it('creates the parent as Support, and the parent is never read as a request', async () => {
+    site.issueTypeNames = CUSTOMER_SERVICE;
+    const st = await sendFirst();
+    expect(st).toMatchObject({ ok: true, state: 'done', posted: 3, failed: 0 });
+    const parent = site.issues.get(st.incidentKey)!;
+    expect(parent.issueTypeId).toBe('22');
+    // Even if the app's own create event came through (ignoreSelf failing), the parent is not ingested.
+    const tickets = fakeSql.rows('tickets').length;
+    await app.onIssueEvent({ eventType: 'avi:jira:created:issue', issue: { key: parent.key, fields: { project: { key: 'DEMO', projectTypeKey: 'service_desk' } } } });
+    await drain();
+    expect(fakeSql.rows('tickets')).toHaveLength(tickets);
+    expect(fakeSql.rows('memberships').some((m) => m.issue_key === parent.key)).toBe(false);
+  });
+
+  it('skips a type with a required field Pileup does not fill, and never picks New Feature', async () => {
+    site.issueTypeNames = CUSTOMER_SERVICE;
+    site.createRequires = { '22': [{ fieldId: 'customfield_10050', required: true, hasDefaultValue: false }], '21': [{ fieldId: 'customfield_10051', required: true, hasDefaultValue: false }] };
+    const st = await sendFirst();
+    expect(st).toMatchObject({ ok: true, state: 'done', posted: 3 });
+    expect(site.issues.get(st.incidentKey)!.issueTypeId).toBe('23');
+  });
+
+  it('says why when no type can be used', async () => {
+    site.issueTypeNames = { '10': { name: 'Service request', subtask: false }, '20': { name: 'New Feature', subtask: false }, '24': { name: 'Epic', subtask: false } };
+    const st = await sendFirst();
+    expect(st).toMatchObject({ ok: true, state: 'failed', error: expect.stringMatching(/no issue type Pileup can create the parent incident with/) });
+  });
+});

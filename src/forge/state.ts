@@ -47,7 +47,9 @@ const parseIds = (s: string | null | undefined): string[] | undefined => {
 
 export function signedFromRows(t: repo.TicketRow, s: Pick<repo.SignatureRow, 'sig' | 'needs_look'> | undefined): SignedTicket {
   const signature = s?.sig ? (JSON.parse(s.sig) as Signature) : null;
-  const orgIds = parseIds(t.requester_org_ids);
+  // A demo request's requester is its demo email and org (requester_key), not the reporter's account and orgs.
+  const own = !t.requester_key;
+  const orgIds = own ? parseIds(t.requester_org_ids) : undefined;
   return {
     ticket: {
       id: t.issue_key,
@@ -56,7 +58,7 @@ export function signedFromRows(t: repo.TicketRow, s: Pick<repo.SignatureRow, 'si
         name: t.requester_name,
         email: t.requester_email,
         org: t.requester_org,
-        ...(t.requester_account ? { id: t.requester_account } : {}),
+        ...(own && t.requester_account ? { id: t.requester_account } : {}),
         ...(orgIds ? { orgIds } : {}),
       },
       site: t.site,

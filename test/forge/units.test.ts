@@ -19,6 +19,7 @@ import type { PileupDefs, QueueView } from '../../src/forge/contract.js';
 import { HEADLINE_MAX } from '../../src/forge/contract.js';
 import { onIssueEvent } from '../../src/forge/events.js';
 import { ingestRequest, normalizeIso, plainText } from '../../src/forge/ingest.js';
+import { worker } from '../../src/forge/jobs.js';
 import { forgeLlm } from '../../src/forge/llm.js';
 import { passDue } from '../../src/forge/passes.js';
 import type { MetaRow } from '../../src/forge/repo.js';
@@ -119,6 +120,30 @@ describe('words', () => {
     expect(draftBody(f, 'ES')).toContain('con GLS a Alemania');
     expect(draftBody(f, 'EN')).toContain('with GLS to Germany');
   });
+  it('ends a sentence once after an abbreviation ("a EE. UU.. Afecta", seen live)', () => {
+    const f = pileFacts([sig({ carrier: 'Colissimo', carrier_country: 'US' })]);
+    expect(draftBody(f, 'ES')).toContain('con Colissimo a EE. UU. Afecta');
+    for (const symptom of SYMPTOMS)
+      for (const carrier of [...CARRIERS, null])
+        for (const country of ['DE', 'US', 'NL', 'GB', 'XX', null])
+          for (const l of ['FR', 'EN', 'ES'] as const) {
+            const body = draftBody(pileFacts([sig({ symptom, carrier, carrier_country: country })]), l, { requesters: 1 });
+            expect(body, body).not.toMatch(/\.\.|\. ?\./);
+            expect(draftBody(pileFacts([sig({ symptom, carrier, carrier_country: country })]), l)).not.toMatch(/\.\./);
+          }
+  });
+  it('never says a word twice in a headline ("Email emails not sent", seen live)', () => {
+    expect(headline(pileFacts([sig({ symptom: 'notification_missing', system: 'email' })]))).toBe('Emails not sent');
+    const stem = (w: string) => w.toLowerCase().replace(/(?<=\w{3})s$/, '');
+    for (const symptom of SYMPTOMS)
+      for (const carrier of [...CARRIERS, null])
+        for (const country of ['DE', 'US', 'NL', null])
+          for (const system of ['email', 'printer', 'wms', 'shopify', null] as const) {
+            const h = headline(pileFacts([sig({ symptom, carrier, carrier_country: country, system })]));
+            const words = h.split(/\s+/).map(stem);
+            expect(new Set(words).size, h).toBe(words.length);
+          }
+  });
 });
 
 describe('request reading', () => {
@@ -160,12 +185,24 @@ describe('Forge LLM adapter', () => {
   beforeEach(() => resetAll());
   const req = { system: 's', user: 'u', tool: SIGNATURE_TOOL, model: 'claude-haiku-5-5' };
   it('the app adapter sends no temperature, so Forge accepts it for Haiku 5.5', async () => {
+    const { runMigrations } = await import('../../src/forge/schema.js');
+    await runMigrations(); // the app adapter keeps the daily AI spend in SQL
     fakeLlm.scripted = () => ({ ok: 1 });
     await expect(forgeLlm.callTool(req)).resolves.toMatchObject({ args: { ok: 1 } });
   });
   it('the core adapter sends no temperature, so 5-5 models accept it', async () => {
     fakeLlm.scripted = () => ({ ok: 1 });
     await expect(coreForgeLlm.callTool(req)).resolves.toMatchObject({ args: { ok: 1 } });
+  });
+});
+
+describe('consumer retry requests', () => {
+  beforeEach(() => resetAll());
+  it('carry retryData, as in Forge\'s example (the wrapper logged ERR_INVALID_ARG_TYPE after each retry without it)', async () => {
+    const { runMigrations } = await import('../../src/forge/schema.js');
+    await runMigrations();
+    const r = (await worker({ body: { kind: 'reply', issueKey: 'DEMO-9', atMs: 1 }, queueName: 'pileup-llm', jobId: 'j', eventId: 'e' } as never)) as any;
+    expect(r).toMatchObject({ _retry: true, retryOptions: { retryAfter: 120, retryReason: 'FUNCTION_RETRY_REQUEST', retryData: { kind: 'reply' } } });
   });
 });
 

@@ -45,7 +45,7 @@ Live, on a Forge demo site with Rovo: the in-app demo load replays the dev set a
 |---|---|---|
 | ![](frontend/shots/story-6-proposal.png) | ![](frontend/shots/panel-in-pile-400x640.png) | ![](frontend/shots/portal-told-fr-600x460.png) |
 
-Plus a Rovo agent with four actions, also exposed over `rovo:mcp`.
+Plus a Rovo agent with four actions.
 
 ## Run it
 

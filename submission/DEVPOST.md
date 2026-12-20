@@ -31,7 +31,7 @@ Storm detectors catch the spike. A slow pile has none: one or two requests a day
 - A Rovo agent answers "which piles are hurting orders right now?" and drafts updates. It can only draft and propose, never send.
 
 ## How we built it
-- Forge: JSM queue page, request panel, portal action, Forge SQL, async events, a 5-minute scheduled trigger, Forge LLM, a Rovo agent with four actions, the same actions over `rovo:mcp`.
+- Forge: JSM queue page, request panel, portal action, Forge SQL, async events, a 5-minute scheduled trigger, Forge LLM, a Rovo agent with four actions.
 - Two layers. Haiku 5.5 extracts a signature from each request in seconds. Sonnet 5.5 rereads the week and proposes merges, moves and splits, each with a reason. Code rules decide what applies by itself.
 - UI built with Atlaskit and ADS tokens, light and dark, so it looks like today's Jira.
 - No data leaves Atlassian. On deploy, Forge reports the production version as eligible for the Runs on Atlassian program.
@@ -54,7 +54,7 @@ Storm detectors catch the spike. A slow pile has none: one or two requests a day
 - Marketplace listing.
 
 ## Built with
-forge, forge-llm, forge-sql, rovo, rovo-mcp, jira-service-management, atlaskit, react, typescript
+forge, forge-llm, forge-sql, rovo, jira-service-management, atlaskit, react, typescript
 
 ## Links
 - Install link: see `submission/INSTALL_LINK.txt` (paste the full link).

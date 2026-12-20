@@ -13,14 +13,14 @@ One cause, many tickets. Pileup folds slow piles of logistics requests into one 
 - Bonus: Best Agents (Rovo). Decide against Teamwork Graph before submitting.
 
 ## Inspiration
-- [OWNER] We run a service desk for warehouse and shipping software, about seven requests a day. After one of our releases, nine customers filed nine separate requests in three days. Same cause, different people, different words, French and English. We answered them one by one and saw the pattern late.
-- Fallback: When a carrier changes a rule, customers file separate requests over several days, in different words and languages. Each looks unrelated, so the desk answers them one by one.
+- We run a service desk for warehouse and shipping software, about seven requests a day. After one of our releases, nine customers filed nine separate requests in three days. Same cause, different people, different words, French and English. We answered them one by one and saw the pattern late. (Owner approved this line on 2026-12-19.)
 - Storm detectors need a spike. A slow pile has none: one or two requests a day, across request types and languages.
 
 ## What it does
 - Reads every new request and places it in a pile with others that share a cause, by meaning, not matching text.
 - Shows piles on a 7-day timeline inside the JSM queue, with why the requests belong together, in logistics words: carrier, destination, error, sites, clients, orders.
 - Lets an agent fold, pull a request out, or accept and decline what the second layer proposes.
+- On an empty project, loads an invented logistics desk (150 requests over a week, three languages) in one click, so anyone can watch piles form.
 - Sends one update, written once, to every requester in their own language.
 - Shows customers on the portal that their request is part of a known problem, and lets them confirm their orders are moving.
 - Clears a request only when its order is verified moving.
@@ -36,12 +36,14 @@ One cause, many tickets. Pileup folds slow piles of logistics requests into one 
 - Three invented ticket sets (436 tickets) written by a different model, with true groups labelled. Scored with B-cubed, recomputed by an independent script.
 - On the two sets never used for tuning: F1 100.0 (196 tickets, 13 of 13 groups) and 98.9 (90 tickets, 6 of 6 groups). Zero merges of different causes.
 - Without the second layer the holdout set drops to 95.2 and finds 4 of 6 groups. A rule-based baseline scores 67.9.
-- [OWNER] On 100 real requests from our own desk, our team checked every pile it proposed: N of 9 were right.
+- Live on a Forge demo site (Jira Service Management with Rovo): the in-app demo load created the 150 dev-set requests, and Pileup found 9 causes, the true number, with zero merges of different causes; a few late requests waited as proposals for an agent.
+- [OWNER] Only if the owner judges private/real/REVIEW.md: "On 100 real requests from our own desk, our team checked every pile it proposed: N of 9 were right." Otherwise drop this line.
 
 ## Challenges
 - Slow piles look like noise. The first layer alone missed piles that only make sense across days; the second layer fixed that without merging different causes.
 - Never posting twice to a customer, and recovering after a crash mid-send. Sends are planned and journaled.
-- Forge LLM is billed from the first token, so every call is budgeted. At seven requests a day it costs about $0.03.
+- Forge LLM is billed from the first token, so every call is budgeted and each site has a daily cap. Measured: loading and grouping all 150 demo requests, review passes included, costs about $0.50.
+- Requests the app raises never come back as Jira events, so the demo load queues their reading itself. We found that only on a live site.
 
 ## What's next
 - Order status from the WMS by webhook, so verifying needs no click.

@@ -119,6 +119,18 @@ describe('words', () => {
     expect(draftBody(f, 'ES')).toContain('con GLS a Alemania');
     expect(draftBody(f, 'EN')).toContain('with GLS to Germany');
   });
+  it('never says a word twice in a headline ("Email emails not sent", seen live)', () => {
+    expect(headline(pileFacts([sig({ symptom: 'notification_missing', system: 'email' })]))).toBe('Emails not sent');
+    const stem = (w: string) => w.toLowerCase().replace(/(?<=\w{3})s$/, '');
+    for (const symptom of SYMPTOMS)
+      for (const carrier of [...CARRIERS, null])
+        for (const country of ['DE', 'US', 'NL', null])
+          for (const system of ['email', 'printer', 'wms', 'shopify', null] as const) {
+            const h = headline(pileFacts([sig({ symptom, carrier, carrier_country: country, system })]));
+            const words = h.split(/\s+/).map(stem);
+            expect(new Set(words).size, h).toBe(words.length);
+          }
+  });
 });
 
 describe('request reading', () => {

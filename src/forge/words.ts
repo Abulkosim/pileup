@@ -76,11 +76,23 @@ export function pileFacts(sigs: Signature[]): PileFacts {
   };
 }
 
-/** At most HEADLINE_MAX characters, whole words, no ellipsis. */
+/** A word's stem for repetition checks: lower case, without a plural s ("Emails" and "email" are one word). */
+const stem = (w: string) => w.toLowerCase().replace(/(?<=\w{3})s$/, '');
+
+/** True when a word of `part` already appears in `phrase` ("Email" in "emails not sent"). */
+export const repeats = (part: string, phrase: string) => {
+  const have = new Set(phrase.split(/[\s-]+/).map(stem));
+  return part.split(/[\s-]+/).some((w) => have.has(stem(w)));
+};
+
+/** At most HEADLINE_MAX characters, whole words, no ellipsis, no word said twice. */
 export function headline(f: PileFacts): string {
-  const subject = f.carrier ?? (f.system ? SYSTEM_NAME[f.system] ?? null : null);
-  const country = f.country ? countryShort(f.country) : null;
   const phrase = HEADLINE_PHRASE[f.symptom];
+  const named = f.carrier ?? (f.system ? SYSTEM_NAME[f.system] ?? null : null);
+  // "Email emails not sent": a subject the phrase already names is left out.
+  const subject = named && !repeats(named, phrase) ? named : null;
+  const countryWord = f.country ? countryShort(f.country) : null;
+  const country = countryWord && !repeats(countryWord, phrase) && !(subject && repeats(countryWord, subject)) ? countryWord : null;
   const options = [
     [subject, country, phrase],
     [subject, phrase],

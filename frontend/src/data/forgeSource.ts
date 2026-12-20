@@ -22,6 +22,8 @@ export const RESOLVERS = {
 	listProposals: 'listProposals',
 	acceptProposal: 'acceptProposal',
 	declineProposal: 'declineProposal',
+	getDemoStatus: 'getDemoStatus',
+	loadDemoBatch: 'loadDemoBatch',
 	// portal-resolver function
 	getRequestStatus: 'getRequestStatus',
 	answerRequestStatus: 'answerRequestStatus',
@@ -86,6 +88,10 @@ export async function forgeSource(): Promise<QueueSource> {
 		listProposals: () => read(() => call(RESOLVERS.listProposals, {})),
 		acceptProposal: (proposalId) => safe(() => call(RESOLVERS.acceptProposal, { proposalId })),
 		declineProposal: (proposalId) => safe(() => call(RESOLVERS.declineProposal, { proposalId })),
+		getDemoStatus: () => safe(() => call(RESOLVERS.getDemoStatus, {})),
+		loadDemoBatch: () => safe(() => call(RESOLVERS.loadDemoBatch, {})),
+		// The contract asks for about 20 s between batches; the next call starts only after the last one settled.
+		demoBatchMs: 20_000,
 	};
 }
 

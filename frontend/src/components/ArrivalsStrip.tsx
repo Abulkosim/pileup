@@ -7,7 +7,7 @@ import VisuallyHidden from '@atlaskit/visually-hidden';
 
 import type { PileView, QueueView } from '../data/types';
 import { plural, type Format } from '../lib/format';
-import { INK, STATE_LABEL, STATE_TONE, pileInk } from '../lib/tone';
+import { FORMING_FILL, INK, QUIET_OPACITY, STATE_LABEL, STATE_TONE, pileInk } from '../lib/tone';
 import { useElementWidth } from '../lib/useElementWidth';
 import { useWide } from '../lib/useWide';
 
@@ -300,16 +300,48 @@ const Band = memo(function Band({
 	// A pile that stopped growing more than a day ago keeps its size but fades after its last arrival.
 	const lastAt = ats.at(-1) ?? 0;
 	const quiet = pile.state !== 'cleared' && end - lastAt > 24 * HOUR;
-	const fade = (from: number) => (quiet && from >= lastAt ? 0.45 : 1);
+	const fade = (from: number) => (quiet && from >= lastAt ? QUIET_OPACITY : 1);
 	const ease = `${token('motion.duration.medium')} ${token('motion.easing.out.practical')}`;
 
 	const rects: React.ReactNode[] = [];
+	const steps: { a: number; b: number; h: number; o: number }[] = [];
 	for (let i = 0; i < ats.length; i++) {
 		const a = Math.max(ats[i], start);
 		const b = Math.min(i + 1 < ats.length ? ats[i + 1] : stop, splitFrom, stop);
 		if (b <= start || a >= end || b <= a) continue;
-		const h = thick(i + 1);
-		rects.push(<rect key={`s${i}`} x={x(a)} width={w(a, b)} y={mid - h / 2} height={h} fill={ink} opacity={fade(a)} />);
+		steps.push({ a, b, h: thick(i + 1), o: fade(a) });
+	}
+	if (pile.state === 'forming') {
+		// A proposal, not yet an incident: one outlined step shape around a pale fill. Drawn in a 0–100 viewBox
+		// stretched to the plot width, with a stroke that does not stretch.
+		const outline = (part: typeof steps) => {
+			if (!part.length) return '';
+			const top = part.map((p) => `${pct(p.a).toFixed(3)},${(LANE_H / 2 - p.h / 2).toFixed(2)} ${pct(p.b).toFixed(3)},${(LANE_H / 2 - p.h / 2).toFixed(2)}`);
+			const bottom = [...part].reverse().map((p) => `${pct(p.b).toFixed(3)},${(LANE_H / 2 + p.h / 2).toFixed(2)} ${pct(p.a).toFixed(3)},${(LANE_H / 2 + p.h / 2).toFixed(2)}`);
+			return [...top, ...bottom].join(' ');
+		};
+		const loud = steps.filter((p) => p.o === 1);
+		const soft = steps.filter((p) => p.o !== 1);
+		rects.push(
+			<svg key="forming" x="0" y={top} width="100%" height={LANE_H} viewBox={`0 0 100 ${LANE_H}`} preserveAspectRatio="none" overflow="visible">
+				{[loud, soft].map((part, j) =>
+					part.length ? (
+						<polygon
+							key={j}
+							points={outline(part)}
+							fill={FORMING_FILL}
+							stroke={ink}
+							strokeWidth="1.5"
+							strokeLinejoin="miter"
+							vectorEffect="non-scaling-stroke"
+							opacity={j ? QUIET_OPACITY : 1}
+						/>
+					) : null,
+				)}
+			</svg>,
+		);
+	} else {
+		for (const [i, p] of steps.entries()) rects.push(<rect key={`s${i}`} x={x(p.a)} width={w(p.a, p.b)} y={mid - p.h / 2} height={p.h} fill={ink} opacity={p.o} />);
 	}
 	if (splitFrom < stop && ats.length) {
 		const a = Math.max(splitFrom, start);

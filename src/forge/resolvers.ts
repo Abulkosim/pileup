@@ -11,8 +11,9 @@ import { randomUUID } from 'node:crypto';
 import { applyProposals, type Proposal } from '../core/index';
 import { callerVisibility, Denied, permittedKeys, requireAgent } from './auth';
 import { now } from './clock';
-import type { ActionResult, OneOffView, PendingProposalView, PileView, PileupDefs, PortalDefs, QueueView, RequestDetailView, SendStatusView } from './contract';
+import type { ActionResult, DemoStatusView, OneOffView, PendingProposalView, PileView, PileupDefs, PortalDefs, QueueView, RequestDetailView, SendStatusView } from './contract';
 import { isMissingTable } from './db';
+import { demoStatus, loadDemoBatch as loadDemo } from './demo/load';
 import * as jira from './jira';
 import { pushJob } from './jobs';
 import { acceptPending, declinePending } from './passes';
@@ -482,6 +483,16 @@ export async function declineProposal({ payload, context }: Request<{ proposalId
   });
 }
 
+/** Demo load state for the caller's project. */
+export async function getDemoStatus({ context }: Request<Record<string, never>>): Promise<ActionResult<{ demo: DemoStatusView }>> {
+  return guarded<{ demo: DemoStatusView }>(context, async ({ projectKey }) => ({ ok: true, demo: await demoStatus(projectKey) }));
+}
+
+/** The next batch of demo requests in the caller's project, raised as the caller (src/forge/demo/load.ts). */
+export async function loadDemoBatch({ context }: Request<Record<string, never>>): Promise<ActionResult<{ demo: DemoStatusView }>> {
+  return guarded<{ demo: DemoStatusView }>(context, ({ projectKey, accountId }) => loadDemo(projectKey, accountId));
+}
+
 // A stored copy that no longer matches Jira (found while planning a send) is refreshed in the background.
 setDriftHandler(async (keys) => {
   for (const k of keys) await pushJob({ kind: 'refresh', issueKey: k });
@@ -502,6 +513,8 @@ export const handlers = {
   listProposals,
   acceptProposal,
   declineProposal,
+  getDemoStatus,
+  loadDemoBatch,
 };
 
 /** manifest: function `resolver`, handler forge/index.resolver */

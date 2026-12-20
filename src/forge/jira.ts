@@ -2,7 +2,7 @@
 // or do goes asUser(), so Jira's own permission and issue-security rules decide.
 // Endpoints and scopes: research/forge-build.md section 1.10.
 import api, { route } from '@forge/api';
-import { SEED_PROPERTY, type SeedMeta } from './seed/meta';
+import { onlySummaryAndDescription, preferredRequestTypes, SEED_PROPERTY, type SeedMeta } from './seed/meta';
 
 export { SEED_PROPERTY, type SeedMeta };
 
@@ -403,4 +403,96 @@ export async function postCommentAsUser(issueKey: string, body: string): Promise
     body: JSON.stringify({ body, public: true }),
   });
   return res.ok;
+}
+
+// ---------------------------------------------------------------- demo load
+
+/** Whether the project holds any issue at all (as the app sees it). */
+export async function projectHasIssues(projectKey: string): Promise<boolean> {
+  const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ jql: `project = "${projectKey.replace(/"/g, '')}"`, fields: ['summary'], maxResults: 1 }),
+  });
+  const r = await read<{ issues?: unknown[] }>(res, 'POST search/jql');
+  return (r?.issues?.length ?? 0) > 0;
+}
+
+/**
+ * Where demo requests are created: the project's service desk and a request type that needs only a summary and a
+ * description, support-like names first (seed/meta.ts, shared with the CLI seeder). A string says why there is none.
+ */
+export async function demoTarget(projectKey: string): Promise<{ deskId: string; requestTypeId: string } | string> {
+  type Page<T> = { values?: T[]; isLastPage?: boolean };
+  let deskId: string | null = null;
+  for (let start = 0; start < 1000 && !deskId; ) {
+    const res = await api.asApp().requestJira(route`/rest/servicedeskapi/servicedesk?start=${start}&limit=${50}`, { method: 'GET', headers: JSON_HEADERS });
+    const page = await read<Page<{ id: string | number; projectKey: string }>>(res, 'GET servicedesk');
+    const values = page?.values ?? [];
+    deskId = values.find((d) => d.projectKey === projectKey)?.id?.toString() ?? null;
+    if (page?.isLastPage !== false || !values.length) break;
+    start += values.length;
+  }
+  if (!deskId) return `${projectKey} is not a service project.`;
+  const types: { id: string; name: string }[] = [];
+  for (let start = 0; start < 1000; ) {
+    const res = await api.asApp().requestJira(route`/rest/servicedeskapi/servicedesk/${deskId}/requesttype?start=${start}&limit=${50}`, { method: 'GET', headers: JSON_HEADERS });
+    const page = await read<Page<{ id: string | number; name: string }>>(res, 'GET requesttype');
+    const values = page?.values ?? [];
+    types.push(...values.map((t) => ({ id: String(t.id), name: t.name })));
+    if (page?.isLastPage !== false || !values.length) break;
+    start += values.length;
+  }
+  for (const t of preferredRequestTypes(types)) {
+    const res = await api.asApp().requestJira(route`/rest/servicedeskapi/servicedesk/${deskId}/requesttype/${t.id}/field`, { method: 'GET', headers: JSON_HEADERS });
+    const r = await read<{ requestTypeFields?: { fieldId: string; required: boolean }[] }>(res, 'GET requesttype fields');
+    if (onlySummaryAndDescription(r?.requestTypeFields ?? [])) return { deskId, requestTypeId: t.id };
+  }
+  return `No request type in ${projectKey} needs only a summary and a description.`;
+}
+
+/** Raises one request as the calling user (the agent who loads the demo is its reporter). Returns its key. */
+export async function createRequestAsUser(deskId: string, requestTypeId: string, summary: string, description: string): Promise<string> {
+  const res = await api.asUser().requestJira(route`/rest/servicedeskapi/request`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ serviceDeskId: deskId, requestTypeId, isAdfRequest: false, requestFieldValues: { summary, description } }),
+  });
+  const r = await read<{ issueKey?: string }>(res, 'POST request');
+  if (!r?.issueKey) throw new Error('request create returned no key');
+  return r.issueKey;
+}
+
+export interface RecentIssue {
+  key: string;
+  summary: string;
+  reporter: string | null;
+  createdMs: number | null;
+}
+
+/** The project's issues created in the last `minutes`, newest first (a few pages at most). */
+export async function recentIssues(projectKey: string, minutes: number): Promise<RecentIssue[]> {
+  const out: RecentIssue[] = [];
+  let token: string | undefined;
+  for (let page = 0; page < 5; page++) {
+    const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        jql: `project = "${projectKey.replace(/"/g, '')}" AND created >= -${Math.max(1, Math.ceil(minutes))}m ORDER BY created DESC`,
+        fields: ['summary', 'reporter', 'created'],
+        maxResults: 100,
+        ...(token ? { nextPageToken: token } : {}),
+      }),
+    });
+    type Hit = { key: string; fields?: { summary?: string; reporter?: { accountId?: string } | null; created?: string } };
+    const r = await read<{ issues?: Hit[]; nextPageToken?: string; isLast?: boolean }>(res, 'POST search/jql');
+    for (const i of r?.issues ?? []) {
+      const ms = Date.parse(i.fields?.created ?? '');
+      out.push({ key: i.key, summary: i.fields?.summary ?? '', reporter: i.fields?.reporter?.accountId ?? null, createdMs: Number.isFinite(ms) ? ms : null });
+    }
+    token = r?.nextPageToken;
+    if (!token || r?.isLast) break;
+  }
+  return out;
 }

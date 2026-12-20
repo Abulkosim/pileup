@@ -169,6 +169,11 @@ export interface TicketRow {
   requester_org: string;
   requester_org_ids: string | null;
   requester_account: string | null;
+  /**
+   * The requester's identity for grouping and the told ledger when it is not the Jira reporter: a demo request's
+   * requester email (the agent who loaded the demo reported every one of them). Null for a real request.
+   */
+  requester_key?: string | null;
   site: string;
   channel: string;
   summary: string;
@@ -188,7 +193,7 @@ export async function upsertTicket(t: Omit<TicketRow, 'linked_incident' | 'last_
 
 /** Everything but the description, which callers load bounded (see DESC_*). */
 const TICKET_COLS =
-  'issue_key, issue_id, project_key, created, created_ms, requester_name, requester_email, requester_org, requester_org_ids, requester_account, site, channel, summary, seed_id, linked_incident, last_reply_ms, ingested_ms, ingest_seq';
+  'issue_key, issue_id, project_key, created, created_ms, requester_name, requester_email, requester_org, requester_org_ids, requester_account, requester_key, site, channel, summary, seed_id, linked_incident, last_reply_ms, ingested_ms, ingest_seq';
 /** The adjudicator reads 2,000 characters of a description and the reconcile view 200; the queue shows 600. */
 export const DESC_ENGINE = 2000;
 export const DESC_VIEW = 600;
@@ -841,3 +846,112 @@ export const putKvStmt = (k: string, v: string): Stmt => ({ q: 'INSERT INTO kv (
 export async function putKv(k: string, v: string): Promise<void> {
   await exec('INSERT INTO kv (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', k, v);
 }
+
+// ---------------------------------------------------------------- demo load
+
+export interface DemoLoadRow {
+  project_key: string;
+  anchor_ms: number;
+  desk_id: string | null;
+  request_type_id: string | null;
+  lock_owner: string | null;
+  lock_until: number | null;
+  started_by: string | null;
+  started_ms: number;
+}
+
+export async function getDemoLoad(projectKey: string): Promise<DemoLoadRow | undefined> {
+  return (await select<DemoLoadRow>('SELECT * FROM demo_loads WHERE project_key = ?', projectKey))[0];
+}
+
+/** Starts the project's demo load once: a second start (concurrent or later) keeps the first anchor. */
+export async function startDemoLoad(projectKey: string, anchorMs: number, by: string | null, atMs: number): Promise<void> {
+  await exec(
+    'INSERT INTO demo_loads (project_key, anchor_ms, started_by, started_ms) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE project_key = project_key',
+    projectKey,
+    anchorMs,
+    by,
+    atMs,
+  );
+}
+
+export async function setDemoTarget(projectKey: string, deskId: string, requestTypeId: string): Promise<void> {
+  await exec('UPDATE demo_loads SET desk_id = ?, request_type_id = ? WHERE project_key = ?', deskId, requestTypeId, projectKey);
+}
+
+/** Lease lock serializing the demo load of one project. */
+export async function claimDemoLock(projectKey: string, owner: string, nowMs: number, leaseMs: number): Promise<boolean> {
+  const n = await exec(
+    'UPDATE demo_loads SET lock_owner = ?, lock_until = ? WHERE project_key = ? AND (lock_owner IS NULL OR lock_until IS NULL OR lock_until < ?)',
+    owner,
+    nowMs + leaseMs,
+    projectKey,
+    nowMs,
+  );
+  return n === 1;
+}
+
+export async function releaseDemoLock(projectKey: string, owner: string): Promise<void> {
+  await exec('UPDATE demo_loads SET lock_owner = NULL, lock_until = NULL WHERE project_key = ? AND lock_owner = ?', projectKey, owner);
+}
+
+export interface DemoRequestRow {
+  project_key: string;
+  seed_id: string;
+  /** Null from the create attempt until its key is known. */
+  issue_key: string | null;
+  created: string;
+  site: string;
+  channel: string;
+  requester_name: string;
+  requester_email: string;
+  requester_org: string;
+  actor_id: string | null;
+  attempt_ms: number;
+}
+
+export async function demoRequests(projectKey: string): Promise<DemoRequestRow[]> {
+  return select<DemoRequestRow>('SELECT * FROM demo_requests WHERE project_key = ?', projectKey);
+}
+
+export async function demoRequestByKey(issueKey: string): Promise<DemoRequestRow | undefined> {
+  return (await select<DemoRequestRow>('SELECT * FROM demo_requests WHERE issue_key = ?', issueKey))[0];
+}
+
+export async function demoLoadedCount(projectKey: string): Promise<number> {
+  const r = await select<{ n: number }>('SELECT COUNT(*) AS n FROM demo_requests WHERE project_key = ? AND issue_key IS NOT NULL', projectKey);
+  return Number(r[0]?.n ?? 0);
+}
+
+/** Whether a demo request of the project is being created, its key not yet known (ingest waits for it). */
+export async function demoCreatePending(projectKey: string): Promise<boolean> {
+  return (await select<{ seed_id: string }>('SELECT seed_id FROM demo_requests WHERE project_key = ? AND issue_key IS NULL LIMIT 1', projectKey)).length > 0;
+}
+
+/** Records the intent to create one demo request, before its POST. A repeated attempt only moves its time. */
+export async function putDemoIntent(r: Omit<DemoRequestRow, 'issue_key'>): Promise<void> {
+  await exec(
+    `INSERT INTO demo_requests (project_key, seed_id, issue_key, created, site, channel, requester_name, requester_email, requester_org, actor_id, attempt_ms) VALUES (${marks(11)}) ON DUPLICATE KEY UPDATE actor_id = VALUES(actor_id), attempt_ms = VALUES(attempt_ms)`,
+    r.project_key,
+    r.seed_id,
+    null,
+    r.created,
+    r.site,
+    r.channel,
+    r.requester_name,
+    r.requester_email,
+    r.requester_org,
+    r.actor_id,
+    r.attempt_ms,
+  );
+}
+
+export async function setDemoKey(projectKey: string, seedId: string, issueKey: string): Promise<void> {
+  await exec('UPDATE demo_requests SET issue_key = ? WHERE project_key = ? AND seed_id = ? AND issue_key IS NULL', issueKey, projectKey, seedId);
+}
+
+/** An attempt Jira refused outright (nothing was created): its intent goes. */
+export async function dropDemoIntent(projectKey: string, seedId: string): Promise<void> {
+  await exec('DELETE FROM demo_requests WHERE project_key = ? AND seed_id = ? AND issue_key IS NULL', projectKey, seedId);
+}
+

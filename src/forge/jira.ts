@@ -337,14 +337,41 @@ interface IssueTypeMeta {
 /** Issue types an incident may have: the one Pileup creates and the ones an agent may name at fold. */
 export const INCIDENT_TYPES = ['Incident', 'Problem', 'Major incident', 'Task'];
 
-/** The issue type for the parent incident: Incident, then Problem, then Task. Null when the project has none. */
+/** Parent incident types, best first; after them any other type except these (wrong for an incident). */
+export const PARENT_TYPE_ORDER = ['Incident', 'Problem', 'Task', 'Support', 'Bug'];
+const NOT_A_PARENT = /epic|feature|story|improvement|idea|change|service request|request/i;
+
+/** Issue types in the order Pileup tries them for a parent incident (non-subtasks only). */
+export function parentTypeOrder(types: IssueTypeMeta[]): IssueTypeMeta[] {
+  const usable = types.filter((t) => !t.subtask);
+  const rank = (t: IssueTypeMeta) => {
+    const i = PARENT_TYPE_ORDER.findIndex((w) => w.toLowerCase() === t.name.toLowerCase());
+    return i >= 0 ? i : NOT_A_PARENT.test(t.name) ? -1 : PARENT_TYPE_ORDER.length;
+  };
+  return usable
+    .map((t, i) => ({ t, i, r: rank(t) }))
+    .filter((x) => x.r >= 0)
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.t);
+}
+
+/** The fields Pileup fills when it creates the parent incident. */
+const PARENT_FIELDS = new Set(['project', 'issuetype', 'summary', 'description', 'reporter']);
+
+/**
+ * The issue type for the parent incident: Incident, then Problem, Task, Support, Bug, then any other non-subtask type
+ * that is not obviously wrong (epics, features, stories). A type that requires a field Pileup does not fill (and has
+ * no default) is skipped. Null when the project has none.
+ */
 export async function pickIncidentType(projectKey: string): Promise<string | null> {
   const res = await api.asApp().requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`, { method: 'GET', headers: JSON_HEADERS });
   const r = await read<{ issueTypes?: IssueTypeMeta[]; values?: IssueTypeMeta[] }>(res, 'GET createmeta issuetypes');
-  const types = (r?.issueTypes ?? r?.values ?? []).filter((t) => !t.subtask);
-  for (const want of ['Incident', 'Problem', 'Task']) {
-    const t = types.find((x) => x.name.toLowerCase() === want.toLowerCase());
-    if (t) return t.id;
+  for (const t of parentTypeOrder(r?.issueTypes ?? r?.values ?? [])) {
+    const fr = await api.asApp().requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes/${t.id}?maxResults=${200}`, { method: 'GET', headers: JSON_HEADERS });
+    type FieldMeta = { fieldId?: string; key?: string; required?: boolean; hasDefaultValue?: boolean };
+    const f = await read<{ fields?: FieldMeta[]; results?: FieldMeta[]; values?: FieldMeta[] }>(fr, 'GET createmeta fields', true);
+    const fields = f?.fields ?? f?.results ?? f?.values ?? [];
+    if (!fields.some((x) => x.required && !x.hasDefaultValue && !PARENT_FIELDS.has(x.fieldId ?? x.key ?? ''))) return t.id;
   }
   return null;
 }

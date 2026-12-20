@@ -71,6 +71,8 @@ export class FakeJiraSite {
     '13': { name: 'Sub-task', subtask: true },
     '14': { name: 'Task', subtask: false },
   };
+  /** Per issue type id, fields an issue create requires beyond project, type and summary (createmeta). */
+  createRequires: Record<string, { fieldId: string; required: boolean; hasDefaultValue: boolean }[]> = {};
   /** The desk's request types, in the desk's order, with their fields. */
   requestTypes: { id: string; name: string; fields: { fieldId: string; required: boolean }[] }[] = [
     { id: '11', name: 'Report a problem', fields: [{ fieldId: 'summary', required: true }, { fieldId: 'description', required: false }] },
@@ -377,9 +379,19 @@ export class FakeJiraSite {
       this.links.splice(i, 1);
       return res(204);
     }
+    if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/createmeta\/(\w+)\/issuetypes\/(\w+)$/))) {
+      if (!this.issueTypeNames[r[2]!]) return res(404);
+      const base = ['project', 'issuetype', 'summary'].map((fieldId) => ({ fieldId, key: fieldId, required: true, hasDefaultValue: false }));
+      const fields = [...base, { fieldId: 'reporter', key: 'reporter', required: true, hasDefaultValue: true }, ...(this.createRequires[r[2]!] ?? []).map((f) => ({ ...f, key: f.fieldId }))];
+      return res(200, { fields, maxResults: 200, startAt: 0, total: fields.length });
+    }
     if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/createmeta\/(\w+)\/issuetypes$/)))
       return res(200, { issueTypes: Object.entries(this.issueTypeNames).map(([id, t]) => ({ id, ...t })), total: Object.keys(this.issueTypeNames).length });
     if (method === 'POST' && path === '/rest/api/3/issue') {
+      const tid = String(body.fields.issuetype?.id);
+      if (!this.issueTypeNames[tid]) return res(400, { errors: { issuetype: 'valid issue type is required' } });
+      const missing = (this.createRequires[tid] ?? []).filter((f) => f.required && !f.hasDefaultValue && body.fields[f.fieldId] === undefined);
+      if (missing.length) return res(400, { errors: Object.fromEntries(missing.map((f) => [f.fieldId, 'required'])) });
       const key = `${body.fields.project.key}-${++this.seq}`;
       const props = new Map<string, unknown>((body.properties ?? []).map((p: { key: string; value: unknown }) => [p.key, p.value]));
       const desc = (body.fields.description?.content ?? []).map((p: { content?: { text?: string }[] }) => (p.content ?? []).map((x) => x.text ?? '').join('')).join('\n\n');

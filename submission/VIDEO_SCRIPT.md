@@ -1,47 +1,59 @@
-# Pileup: demo video script (draft 1)
+# Pileup: demo video script (draft 2)
 
-Target: 4:15. Hard limit: under 5:00 (judges stop at 5:00). Spoken English, calm. Screen recorded on the demo site with the seeded data.
-[OWNER] marks a line that uses facts from the owner's real desk. Each one needs the owner's yes, or the generic fallback is used.
+Target: 4:00. Hard limit: under 5:00. Narration: Kokoro `af_heart`, calm, about 150 words a minute. Screens are real captures from the live production install on the demo site. Every request on screen is invented demo data.
 
-## 0:00–0:30 The problem (our desk)
-- Voice: "I work at a company that runs warehouse and shipping software. Our customers raise requests in Jira Service Management, about seven a day."
-- [OWNER] Voice: "After one of our releases, nine customers filed nine separate requests in three days. Same cause: a permission change. Different people, different words, French and English. We answered them one by one."
-- Generic fallback: "When a carrier changes a rule, customers file separate requests over several days. Different words, different languages, one cause."
-- Screen: the JSM queue, a plain list of requests that look unrelated.
+The cold open is the owner's story, told in their words on text cards, with no voice. The synthetic voice never says "I" for the owner; it narrates the product. Everything in the story is true: the October 27 release, nine requests over three days, French and English, answered one by one. No customer words are quoted.
 
-## 0:30–0:50 Why nothing catches it
-- Voice: "Jira can show similar requests one at a time. Storm detectors need a spike. A slow pile has no spike: one or two requests a day, across request types and languages. You only see it when it's too late."
-- Screen: the same queue, with the slow pile's requests highlighted one by one across days.
+## 0:00–0:28 Cold open: the desk (text cards, no voice)
+Quiet room tone. Nine plain request cards drop onto a three-day timeline, one or two at a time, unreadable on purpose: only "Day 1 · FR", "Day 2 · EN" and so on.
+1. "October 27. We shipped a release."
+2. "Over the next three days, nine customers wrote to us. In French and in English. Each in their own words."
+3. "It was one cause. We answered them one by one."
+4. "By the third day we knew the cause. The last of them were still waiting to hear it."
+5. Title card: "Pileup. Answer once. Nobody's the last to know."
 
-## 0:50–2:40 Pileup, live
-1. 0:50 Open the Pileup queue page.
-   - Voice: "Pileup reads every request and shows causes over time."
-   - Point at the GLS Germany storm (thick band) and the Colissimo US duties-paid slow pile (thin band over 3 days).
-2. 1:10 Open the slow pile.
-   - Voice: "Nine requests, six clients, three days. Here's why they belong together: Colissimo in nine of nine, a US destination, duties paid, and two customers quote the same refusal."
-   - Show the blast radius.
-3. 1:35 Pull a request out to show the agent stays in charge. Undo.
-4. 1:45 Send one update.
-   - Voice: "One message, written once, sent to every requester in their own language."
-   - Show the FR, EN and ES tabs, then Send. Progress fills.
-5. 2:05 Switch to the customer portal, logged in as a customer.
-   - They see "Your request is part of a known problem" in French and click "My orders are moving".
-6. 2:20 Back in the queue: that request turns verified.
-   - Voice: "Nothing closes on a guess. A request clears when its order moves."
-7. 2:30 Ask the Rovo agent: "Which piles are hurting orders right now?" It answers from Pileup's actions.
+## 0:28–0:55 What a slow pile costs
+- Screen: a plain JSM queue of the demo desk, a long list that looks unrelated.
+- Voice: "Behind every logistics request is something that isn't moving. Labels that won't print. Orders that won't leave the warehouse. A shop explaining the delay to its own customers. The cost of a slow pile isn't the tickets. It's the people waiting, each one thinking they're alone."
+- Voice: "Storm detectors catch a spike. A slow pile has none. One or two requests a day, in different words, in different languages."
 
-## 2:40–3:40 How it works, and the proof
-- Voice: "Two layers. Each new request is placed in seconds by a small model. Then a stronger model re-reads the whole week and proposes merges, moves and splits, each with a reason. Code rules decide what applies by itself; the rest waits for an agent. It all runs on Forge, with Forge LLM, Forge SQL and no data leaving Atlassian."
-- Screen: a held proposal note ("Held for you: countries differ").
-- Voice: "We measured it on 436 invented tickets in three sets written by a different AI. On the two it never saw: 100 and 98.9 F1, zero merges of different causes. Without the second layer, the holdout set dropped to 95 and missed two of six piles."
-- [OWNER] "And on 100 real requests from our own desk, our team checked every pile it found: N of 9 were right."
+## 0:55–1:25 Watch piles form
+- Screen: an empty project, Queues, Pileup, "Load demo requests". Speed up the load; bands thicken on the timeline as requests arrive.
+- Voice: "Pileup lives in the service desk queue. On an empty project it loads an invented week of a logistics desk, a hundred and fifty requests in three languages, and you watch it read them."
+- Hold on the headline: "N of M requests come from K causes", and the line under it: people not told yet, and the longest wait.
+- Voice: "It doesn't count tickets first. It counts people who haven't heard from us, and how long the longest has waited."
+
+## 1:25–2:05 One pile, and why
+- Screen: open the Colissimo pile (thin band over days), then its "why" list and the blast radius.
+- Voice: "Nine requests, several clients, three days. Pileup says why they belong together, in logistics words: the carrier, the destination, the error two customers quote. Not matching text. The same cause."
+- Screen: pull one request out, then undo.
+- Voice: "The agent stays in charge. Fold it, pull a request out, accept or decline what Pileup proposes."
+
+## 2:05–2:45 Answer once
+- Screen: "Send update". Write it once, open the French and English tabs, Send. The ten-second undo bar, then "Update posted on N of N". A parent incident is linked to every request.
+- Voice: "This is the part we wished we'd had. One answer, written once, sent to every one of them in their own language. Nobody hears it on day three because they wrote on day three."
+
+## 2:45–3:10 The customer's side
+- Screen: the customer portal, signed in as a requester. "You're not the only one: N other customers reported this," the latest update, and "My orders are moving again."
+- Voice: "On the portal, the customer sees they're not alone, and what we know. When their orders move, they say so. Nothing closes on a guess."
+- Screen: back in the queue, that request turns Verifying.
+
+## 3:10–3:25 Ask Rovo
+- Screen: "@Pileup which piles are hurting orders right now?" and its answer.
+- Voice: "A Rovo agent answers from the same piles, and can draft an update. It can't send one. That stays with a person."
+
+## 3:25–3:50 How we know it works
 - Screen: the eval table.
+- Voice: "Two layers. A small model places each request in seconds. A stronger one rereads the whole week and proposes merges and splits, each with a reason. All on Forge, nothing leaves Atlassian."
+- Voice: "On test sets it never saw, it found every pile, with zero merges of different causes. And on a hundred real requests from our own desk, the same kind of review proposed nine piles. We checked every one. All nine were right."
 
-## 3:40–4:15 Why it matters
-- Voice: "One incident instead of nine tickets. Customers hear the cause early, in their language. And no request is closed while its parcel is still stuck. At our volume the AI costs about three cents a day."
-- Close on the queue page: "Pileup. One cause, many tickets."
+## 3:50–4:05 Close
+- Screen: the queue page, piles answered, then the title card.
+- Voice: "Answer once. Nobody's the last to know."
+- Card: "Pileup, for Jira Service Management. Built on Forge."
 
-## Recording notes
-- Seed the demo site with `PILEUP_DEMO=1` and the `--anchor` mode so "now" falls when the storm and the slow pile are both visible.
-- Record at 1440x900. Hide personal browser chrome. No music without a licence.
-- Third-party marks: carrier names appear only as data in requests. Ask the owner whether to blur them.
+## Production notes
+- Capture at 1440x900 from the logged-in headless browser on the production install. No personal browser chrome.
+- Carrier names appear only as invented request data.
+- No music without a licence; room tone or silence for the cold open.
+- Fill N, M and K from the live screens before generating the voice.

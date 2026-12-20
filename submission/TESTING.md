@@ -3,7 +3,7 @@
 Pileup runs inside Jira Service Management. Plan about 40 minutes: creating the demo takes 6, Pileup reads its 150 requests over about 20 more, and a final review comes 10 minutes later. Piles grow while you look around.
 
 ## 1. Install
-1. Open the installation link: (INSTALL LINK) and install Pileup on your Jira site. The site needs Jira Service Management. Rovo is needed only for step 6.
+1. Open the installation link: (INSTALL LINK) and install Pileup on your Jira site. The site needs Jira Service Management. Rovo is needed only for step 6. Right after install, Pileup may say "Pileup is getting ready" for a few minutes while it sets up its storage; the page checks again by itself.
 2. Create a new, empty service project, for example: Projects → Create project → Service management → **Customer service management** (any service template works). Pileup offers its demo only in an empty project, so it never mixes with real requests.
 
 ## 2. Load the demo

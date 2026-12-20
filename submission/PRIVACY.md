@@ -27,4 +27,4 @@ Data stays in the site's Forge SQL database while the app is installed. Deleting
 
 ## Contact
 
-Questions: open an issue at the address given on the app's Devpost page.
+Questions: leave a comment on this page.

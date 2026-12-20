@@ -52,6 +52,15 @@ const CASES = [
 	['denied', 'denied=1'],
 	['setting-up', 'setup=1'],
 	['proposal-new-pile', 'proposals=new'],
+	// The in-app demo load on an empty project, and today's AI budget used up.
+	['demo-offer', 'demo=offer'],
+	['demo-offer-dark', 'demo=offer&theme=dark'],
+	['demo-loading', 'demo=loading'],
+	['demo-loading-dark', 'demo=loading&theme=dark'],
+	['demo-blocked', 'demo=blocked&state=empty'],
+	['budget', 'budget=1'],
+	// Everyone in a pile has heard from us.
+	['told', 'state=told'],
 ];
 // The two smaller surfaces, at the width Jira gives them.
 const SMALL = [
@@ -63,6 +72,11 @@ const SMALL = [
 	['portal-told-fr', 'surface=portal&request=T-081&lang=fr', [600, 460]],
 	['portal-told-es-dark', 'surface=portal&request=T-058&lang=es&theme=dark', [600, 460]],
 	['portal-own', 'surface=portal&request=T-091', [600, 460]],
+	// How many other customers reported it: one (singular in each language) and none.
+	['portal-one-other', 'surface=portal&request=T-090&others=1', [600, 460]],
+	['portal-one-other-fr', 'surface=portal&request=T-090&others=1&lang=fr', [600, 460]],
+	['portal-one-other-es', 'surface=portal&request=T-090&others=1&lang=es', [600, 460]],
+	['portal-no-others', 'surface=portal&request=T-090&others=0', [600, 460]],
 	['panel-denied', 'surface=panel&issue=T-090&denied=1', [400, 640]],
 	['panel-setting-up', 'surface=panel&issue=T-090&setup=1', [400, 640]],
 	['panel-not-read', 'surface=panel&issue=T-999', [400, 640]],

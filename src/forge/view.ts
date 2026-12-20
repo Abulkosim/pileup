@@ -118,8 +118,11 @@ export function factsOf(s: Snapshot, clusterId: string): PileFacts {
   return pileFacts(sigs);
 }
 
-/** A requester is their Jira account; the email, then the request, only when no account is stored. */
-export const requesterId = (t: repo.TicketRow) => (t.requester_account || t.requester_email || t.issue_key).toLowerCase();
+/**
+ * A requester is their Jira account; the email, then the request, only when no account is stored. A demo request's
+ * requester is its demo email (requester_key): one agent reported them all.
+ */
+export const requesterId = (t: repo.TicketRow) => (t.requester_key || t.requester_account || t.requester_email || t.issue_key).toLowerCase();
 
 /** Each requester once, in the language of their latest request in the pile. */
 function requesterLangs(s: Snapshot, keys: string[]): Map<string, Lang> {

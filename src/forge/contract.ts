@@ -3,11 +3,12 @@
 // from there and nowhere else, and the resolver definitions below are what `makeResolver<PileupDefs>` enforces, so
 // the resolver's return type and the page's type cannot drift. The page can use the same map with
 // `makeInvoke<PileupDefs>()` from @forge/bridge.
-import type { HEADLINE_MAX as FRONTEND_HEADLINE_MAX, Lang, OneOffView, PileView, QueueView } from '../../frontend/src/data/types';
+import type { DemoStatusView, HEADLINE_MAX as FRONTEND_HEADLINE_MAX, Lang, OneOffView, PileView, QueueView } from '../../frontend/src/data/types';
 
 export type {
   ArrivalView,
   BlastRadius,
+  DemoStatusView,
   Lang,
   MemberState,
   MemberView,
@@ -109,11 +110,23 @@ export type PileupDefs = {
   listProposals: (p: Record<string, never>) => PendingProposalView[];
   acceptProposal: (p: { proposalId: string }) => ActionResult<{ status: string }>;
   declineProposal: (p: { proposalId: string }) => ActionResult;
+  /** Demo load state for the current project (Dec 20). */
+  getDemoStatus: (p: Record<string, never>) => ActionResult<{ demo: DemoStatusView }>;
+  /**
+   * Create the next batch of demo requests in the current project, as the caller (an agent of the project), and
+   * return the new state. The page calls it repeatedly (about every 20 s) while it shows `loading`. Idempotent:
+   * a request already created is never created again, and concurrent calls are serialized.
+   */
+  loadDemoBatch: (p: Record<string, never>) => ActionResult<{ demo: DemoStatusView }>;
 };
 
 /** The customer portal action gets its own resolver function and sees only this. */
 export type PortalDefs = {
-  getRequestStatus: (p: Record<string, never>) => { grouped: boolean; updates: number; lastUpdateAt: string | null };
+  /**
+   * The caller's own request. `others`: how many other people (distinct requesters, by the identity that decides who
+   * was told) have a request in the same incident; 0 when the request is not grouped. A count only, never who.
+   */
+  getRequestStatus: (p: Record<string, never>) => { grouped: boolean; updates: number; lastUpdateAt: string | null; others: number };
   /**
    * The customer's own answer on their own request: "moving" (their orders move again) or "blocked". Recorded as
    * evidence for the request in its current incident, and posted as the customer's public comment.

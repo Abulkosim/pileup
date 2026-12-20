@@ -7,6 +7,11 @@
 // organizations. The `pileup.seed` issue property (demo replay metadata, editable by anyone who can edit the issue)
 // is read only in demo mode (PILEUP_DEMO=1), and only for what Jira cannot express: the original time, site and
 // channel, each validated.
+//
+// A request from the in-app demo load (its key is in demo_requests, which only the app writes) is read with the
+// demo row's time, site, channel and requester instead: the Jira reporter is the agent who loaded the demo. The
+// reporter stays the stored account (sending and the portal check it), and the demo email is the requester's
+// identity for grouping and counting (requester_key).
 import { addTicket, llmAdjudicator, llmSignatureExtractor, SIGNATURE_MODEL, TransientLlmError, type Llm, type Ticket } from '../core/index';
 import { now } from './clock';
 import { getRequest, getSeedMeta, organizationsOf, type JsmRequest } from './jira';
@@ -81,19 +86,26 @@ export async function ingestRequest(issueKey: string, projectKeyHint?: string, l
     if (!req) return 'not_jsm';
     // A request moved before this job ran answers under its new key (and maybe another project): not this one.
     if (req.issueKey && req.issueKey !== issueKey) return 'moved';
-    let seed: ValidSeed | null = null;
-    if (demoMode()) {
+    const young = Date.now() - req.createdDate.epochMillis < SEED_GRACE_MS;
+    // Read in this order: no create pending first, then no row, means this request is not a demo request (the
+    // load writes its intent before the POST and the key after it).
+    const pending = await repo.demoCreatePending(projectKey);
+    const demoRow = await repo.demoRequestByKey(issueKey);
+    const demo = demoRow && demoRow.project_key === projectKey ? demoRow : null;
+    let seed: ValidSeed | null = demo ? { id: demo.seed_id, created: demo.created, site: demo.site, channel: demo.channel === 'email' ? 'email' : 'portal' } : null;
+    if (!demo && pending && young) throw new RetryLater(`${issueKey}: waiting for the demo load to record it`);
+    if (!demo && demoMode()) {
       seed = validSeed(await getSeedMeta(issueKey));
-      if (!seed && Date.now() - req.createdDate.epochMillis < SEED_GRACE_MS) throw new RetryLater(`${issueKey}: waiting for its demo marker`);
+      if (!seed && young) throw new RetryLater(`${issueKey}: waiting for its demo marker`);
     }
     const accountId = req.reporter?.accountId ?? null;
-    const orgs = accountId ? (await organizationsOf(accountId)).sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id)) : [];
-    const email = (req.reporter?.emailAddress ?? '').toLowerCase();
+    const orgs = accountId && !demo ? (await organizationsOf(accountId)).sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id)) : [];
+    const email = demo ? demo.requester_email.toLowerCase() : (req.reporter?.emailAddress ?? '').toLowerCase();
     const created = seed?.created ?? normalizeIso(req.createdDate.iso8601);
     const ticket: Ticket = {
       id: issueKey,
       created,
-      requester: { name: req.reporter?.displayName ?? 'Unknown', email, org: orgs[0]?.name ?? '' },
+      requester: demo ? { name: demo.requester_name, email, org: demo.requester_org } : { name: req.reporter?.displayName ?? 'Unknown', email, org: orgs[0]?.name ?? '' },
       site: seed?.site ?? '',
       channel: seed?.channel ?? 'portal',
       summary: plainText(field(req, 'summary')).slice(0, 512),
@@ -108,8 +120,9 @@ export async function ingestRequest(issueKey: string, projectKeyHint?: string, l
       requester_name: ticket.requester.name,
       requester_email: email,
       requester_org: ticket.requester.org,
-      requester_org_ids: JSON.stringify(orgs.map((o) => o.id)),
+      requester_org_ids: demo ? null : JSON.stringify(orgs.map((o) => o.id)),
       requester_account: accountId,
+      requester_key: demo ? email : null,
       site: ticket.site,
       channel: ticket.channel,
       summary: ticket.summary,
@@ -180,12 +193,14 @@ export async function refreshRequest(issueKey: string, llm: Llm = forgeLlm): Pro
   const summary = plainText(field(req, 'summary')).slice(0, 512);
   const description = plainText(field(req, 'description'));
   const account = req.reporter?.accountId ?? null;
-  const orgs = account !== row.requester_account ? (account ? (await organizationsOf(account)).sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id)) : []) : null;
+  // A demo request keeps its demo requester (requester_key); only the reporter account follows Jira.
+  const demo = !!row.requester_key;
+  const orgs = !demo && account !== row.requester_account ? (account ? (await organizationsOf(account)).sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id)) : []) : null;
   await repo.refreshTicket(issueKey, {
     summary,
     description,
-    requester_name: req.reporter?.displayName ?? 'Unknown',
-    requester_email: (req.reporter?.emailAddress ?? '').toLowerCase(),
+    requester_name: demo ? row.requester_name : req.reporter?.displayName ?? 'Unknown',
+    requester_email: demo ? row.requester_email : (req.reporter?.emailAddress ?? '').toLowerCase(),
     requester_account: account,
     ...(orgs ? { requester_org: orgs[0]?.name ?? '', requester_org_ids: JSON.stringify(orgs.map((o) => o.id)) } : {}),
   });

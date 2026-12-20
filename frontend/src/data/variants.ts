@@ -16,6 +16,23 @@ export function emptyQueue(q: QueueView): QueueView {
 	};
 }
 
+/**
+ * Everyone in a pile has heard from us: only the piles whose requesters were all told stay. The rest of their
+ * requests are left out of the view, as if not read yet.
+ */
+export function toldQueue(q: QueueView): QueueView {
+	const piles = q.piles.filter((p) => p.state !== 'forming' && p.members.every((m) => m.told));
+	const gone = q.piles.filter((p) => !piles.includes(p)).reduce((a, p) => a + p.members.length, 0);
+	const kept = new Set(piles.map((p) => p.id));
+	return {
+		...q,
+		piles,
+		selectedPileId: piles[0]?.id ?? null,
+		readCount: q.readCount - gone,
+		arrivals: q.arrivals.filter((a) => a.pileId === null || kept.has(a.pileId)),
+	};
+}
+
 /** The reader failed on some requests: they leave the one-offs and get listed in the banner. */
 export function errorQueue(q: QueueView): QueueView {
 	const unread = new Set(q.unreadDemo.map((u) => u.id));

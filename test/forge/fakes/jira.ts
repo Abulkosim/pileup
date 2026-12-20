@@ -71,6 +71,14 @@ export class FakeJiraSite {
     '13': { name: 'Sub-task', subtask: true },
     '14': { name: 'Task', subtask: false },
   };
+  /** Per issue type id, fields an issue create requires beyond project, type and summary (createmeta). */
+  createRequires: Record<string, { fieldId: string; required: boolean; hasDefaultValue: boolean }[]> = {};
+  /** The desk's request types, in the desk's order, with their fields. */
+  requestTypes: { id: string; name: string; fields: { fieldId: string; required: boolean }[] }[] = [
+    { id: '11', name: 'Report a problem', fields: [{ fieldId: 'summary', required: true }, { fieldId: 'description', required: false }] },
+  ];
+  /** Bodies of POST /rest/servicedeskapi/request, in order. */
+  requestPosts: { body: any; as: 'app' | 'user' }[] = [];
   /** Async hook before every call (interleaving injection). */
   hook: ((method: string, path: string, as: 'app' | 'user') => Promise<void> | void) | null = null;
   private clock = Date.parse('2026-01-01T00:00:00Z');
@@ -172,9 +180,11 @@ export class FakeJiraSite {
 
     // ---- JSM service desk API
     if (method === 'GET' && path === '/rest/servicedeskapi/servicedesk') return res(200, { values: [{ id: this.deskId, projectKey: this.projectKey, projectName: 'Demo desk' }], isLastPage: true });
-    if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/(\w+)\/requesttype$/))) return res(200, { values: [{ id: '11', name: 'Report a problem' }], isLastPage: true });
-    if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/\w+\/requesttype\/\w+\/field$/)))
-      return res(200, { requestTypeFields: [{ fieldId: 'summary', required: true }, { fieldId: 'description', required: false }] });
+    if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/(\w+)\/requesttype$/))) return res(200, { values: this.requestTypes.map((t) => ({ id: t.id, name: t.name })), isLastPage: true });
+    if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/\w+\/requesttype\/(\w+)\/field$/))) {
+      const t = this.requestTypes.find((x) => x.id === r![1]);
+      return t ? res(200, { requestTypeFields: t.fields }) : res(404);
+    }
     if (method === 'GET' && (r = m(/^\/rest\/servicedeskapi\/servicedesk\/\w+\/customer$/))) {
       const query = (q.get('query') ?? '').toLowerCase();
       const values = [...this.customers.values()].filter((c) => this.deskCustomers.has(c.accountId) && c.emailAddress.toLowerCase().includes(query));
@@ -212,9 +222,12 @@ export class FakeJiraSite {
       return res(204);
     }
     if (method === 'POST' && path === '/rest/servicedeskapi/request') {
+      this.requestPosts.push({ body, as });
       if (String(body.serviceDeskId) !== this.deskId) return res(400);
-      const reporter = [...this.customers.values()].find((c) => c.accountId === body.raiseOnBehalfOf);
-      if (!reporter || !this.deskCustomers.has(reporter.accountId)) return res(400, { errorMessage: 'raiseOnBehalfOf is not a customer of this service desk' });
+      if (!this.requestTypes.some((t) => t.id === String(body.requestTypeId))) return res(400, { errorMessage: 'no such request type' });
+      // Without raiseOnBehalfOf, the calling user raises the request and is its reporter.
+      const reporter = body.raiseOnBehalfOf === undefined && as === 'user' ? { accountId: this.currentUser } : [...this.customers.values()].find((c) => c.accountId === body.raiseOnBehalfOf);
+      if (!reporter || (body.raiseOnBehalfOf !== undefined && !this.deskCustomers.has(reporter.accountId))) return res(400, { errorMessage: 'raiseOnBehalfOf is not a customer of this service desk' });
       const key = `${this.projectKey}-${++this.seq}`;
       const issue: FakeIssue = {
         key,
@@ -243,7 +256,7 @@ export class FakeJiraSite {
         issueKey: is.key,
         serviceDeskId: this.deskId,
         createdDate: this.date(is.createdMs),
-        reporter: { accountId: is.reporter, emailAddress: c?.emailAddress, displayName: c?.displayName },
+        reporter: c ? { accountId: is.reporter, emailAddress: c.emailAddress, displayName: c.displayName } : { accountId: is.reporter, emailAddress: `${is.reporter}@agents.example`, displayName: `Agent ${is.reporter}` },
         requestFieldValues: [
           { fieldId: 'summary', label: 'Summary', value: is.summary },
           { fieldId: 'description', label: 'Description', value: is.description },
@@ -366,9 +379,19 @@ export class FakeJiraSite {
       this.links.splice(i, 1);
       return res(204);
     }
+    if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/createmeta\/(\w+)\/issuetypes\/(\w+)$/))) {
+      if (!this.issueTypeNames[r[2]!]) return res(404);
+      const base = ['project', 'issuetype', 'summary'].map((fieldId) => ({ fieldId, key: fieldId, required: true, hasDefaultValue: false }));
+      const fields = [...base, { fieldId: 'reporter', key: 'reporter', required: true, hasDefaultValue: true }, ...(this.createRequires[r[2]!] ?? []).map((f) => ({ ...f, key: f.fieldId }))];
+      return res(200, { fields, maxResults: 200, startAt: 0, total: fields.length });
+    }
     if (method === 'GET' && (r = m(/^\/rest\/api\/3\/issue\/createmeta\/(\w+)\/issuetypes$/)))
       return res(200, { issueTypes: Object.entries(this.issueTypeNames).map(([id, t]) => ({ id, ...t })), total: Object.keys(this.issueTypeNames).length });
     if (method === 'POST' && path === '/rest/api/3/issue') {
+      const tid = String(body.fields.issuetype?.id);
+      if (!this.issueTypeNames[tid]) return res(400, { errors: { issuetype: 'valid issue type is required' } });
+      const missing = (this.createRequires[tid] ?? []).filter((f) => f.required && !f.hasDefaultValue && body.fields[f.fieldId] === undefined);
+      if (missing.length) return res(400, { errors: Object.fromEntries(missing.map((f) => [f.fieldId, 'required'])) });
       const key = `${body.fields.project.key}-${++this.seq}`;
       const props = new Map<string, unknown>((body.properties ?? []).map((p: { key: string; value: unknown }) => [p.key, p.value]));
       const desc = (body.fields.description?.content ?? []).map((p: { content?: { text?: string }[] }) => (p.content ?? []).map((x) => x.text ?? '').join('')).join('\n\n');
@@ -392,6 +415,7 @@ export class FakeJiraSite {
           key: i.key,
           fields: {
             summary: i.summary,
+            created: new Date(i.createdMs).toISOString(),
             reporter: { accountId: i.reporter },
             creator: { accountId: i.creator ?? i.reporter, accountType: (i.creator ?? i.reporter) === this.appAccount ? 'app' : 'atlassian' },
             project: { key: i.projectKey },

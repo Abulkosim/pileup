@@ -29,6 +29,8 @@ type Lang = 'en' | 'fr' | 'es';
  */
 const COPY: Record<Lang, {
 	knownTitle: string;
+	/** How many other customers reported the same problem: a count, never who. */
+	others: (n: number) => string;
 	known: (n: number, last: string | null) => string;
 	knownNoUpdate: string;
 	ownTitle: string;
@@ -51,9 +53,12 @@ const COPY: Record<Lang, {
 }> = {
 	en: {
 		knownTitle: 'Your request is part of a known problem',
-		known: (n, last) =>
-			`Other customers reported the same problem, and the team is working on it as one. You have ${n === 1 ? 'one update' : `${n} updates`} from us${last ? `, the latest on ${last}` : ''}.`,
-		knownNoUpdate: 'Other customers reported the same problem, and the team is working on it as one. News about it will appear in this request.',
+		others: (n) =>
+			n > 0
+				? `You’re not the only one: ${n === 1 ? '1 other customer' : `${n} other customers`} reported this. The team is working on it as one.`
+				: 'The team knows about this problem and is working on it.',
+		known: (n, last) => `You have ${n === 1 ? 'one update' : `${n} updates`} from us${last ? `, the latest on ${last}` : ''}.`,
+		knownNoUpdate: 'News about it will appear in this request.',
 		ownTitle: 'Your request is handled on its own',
 		own: 'The team is looking at it directly. Replies appear in this request.',
 		ask: 'Are your orders moving now?',
@@ -74,9 +79,12 @@ const COPY: Record<Lang, {
 	},
 	fr: {
 		knownTitle: 'Votre demande fait partie d’un problème connu',
-		known: (n, last) =>
-			`D’autres clients ont signalé le même problème, et l’équipe le traite en une seule fois. Vous avez reçu ${n === 1 ? 'une mise à jour' : `${n} mises à jour`} de notre part${last ? `, la dernière le ${last}` : ''}.`,
-		knownNoUpdate: 'D’autres clients ont signalé le même problème, et l’équipe le traite en une seule fois. Les nouvelles arriveront dans cette demande.',
+		others: (n) =>
+			n > 0
+				? `Ce n’est pas un cas isolé : ${n === 1 ? '1 autre client a signalé' : `${n} autres clients ont signalé`} ce problème. L’équipe le traite en une seule fois.`
+				: 'L’équipe connaît ce problème et s’en occupe.',
+		known: (n, last) => `Vous avez reçu ${n === 1 ? 'une mise à jour' : `${n} mises à jour`} de notre part${last ? `, la dernière le ${last}` : ''}.`,
+		knownNoUpdate: 'Les nouvelles arriveront dans cette demande.',
 		ownTitle: 'Votre demande est traitée à part',
 		own: 'L’équipe s’en occupe directement. Les réponses arrivent dans cette demande.',
 		ask: 'Vos commandes partent-elles maintenant ?',
@@ -97,9 +105,12 @@ const COPY: Record<Lang, {
 	},
 	es: {
 		knownTitle: 'Su solicitud forma parte de un problema conocido',
-		known: (n, last) =>
-			`Otros clientes informaron del mismo problema y el equipo lo trata como uno solo. Le hemos enviado ${n === 1 ? 'una actualización' : `${n} actualizaciones`}${last ? `, la última el ${last}` : ''}.`,
-		knownNoUpdate: 'Otros clientes informaron del mismo problema y el equipo lo trata como uno solo. Las novedades llegarán en esta solicitud.',
+		others: (n) =>
+			n > 0
+				? `No es un caso aislado: ${n === 1 ? 'otro cliente informó' : `otros ${n} clientes informaron`} del mismo problema. El equipo lo trata como uno solo.`
+				: 'El equipo conoce este problema y se está ocupando de él.',
+		known: (n, last) => `Le hemos enviado ${n === 1 ? 'una actualización' : `${n} actualizaciones`}${last ? `, la última el ${last}` : ''}.`,
+		knownNoUpdate: 'Las novedades llegarán en esta solicitud.',
 		ownTitle: 'Su solicitud se trata por separado',
 		own: 'El equipo se ocupa directamente. Las respuestas llegan en esta solicitud.',
 		ask: '¿Sus pedidos ya salen?',
@@ -206,7 +217,9 @@ export function PortalStatus({ portal, locale }: { portal: PortalSource; locale?
 					{status.grouped ? t.knownTitle : t.ownTitle}
 				</Heading>
 				<Text as="p" size="large">
-					{status.grouped ? (status.updates ? t.known(status.updates, status.lastUpdateAt ? day(status.lastUpdateAt) : null) : t.knownNoUpdate) : t.own}
+					{status.grouped
+						? `${t.others(status.others ?? 0)} ${status.updates ? t.known(status.updates, status.lastUpdateAt ? day(status.lastUpdateAt) : null) : t.knownNoUpdate}`
+						: t.own}
 				</Text>
 				{status.grouped &&
 					(sent ? (

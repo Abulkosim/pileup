@@ -6,8 +6,8 @@ import { token } from '@atlaskit/tokens';
 import VisuallyHidden from '@atlaskit/visually-hidden';
 
 import type { PileView, QueueView } from '../data/types';
-import { plural, type Format } from '../lib/format';
-import { INK, STATE_LABEL, STATE_TONE, pileInk } from '../lib/tone';
+import { duration, plural, untoldPeople, type Format } from '../lib/format';
+import { FORMING_FILL, INK, QUIET_OPACITY, STATE_LABEL, STATE_TONE, pileInk } from '../lib/tone';
 import { useElementWidth } from '../lib/useElementWidth';
 import { useWide } from '../lib/useWide';
 
@@ -79,27 +79,36 @@ const lineOne = xcss({ display: 'flex', alignItems: 'baseline', justifyContent: 
 const whole = xcss({ whiteSpace: 'nowrap', minWidth: '0', fontVariantNumeric: 'tabular-nums' });
 
 /** "6 min ago", "5 h ago", "2 d ago": short enough that a lane never truncates it. */
-function age(ms: number): string {
-	const m = Math.max(0, Math.round(ms / 60e3));
-	if (m < 60) return `${m} min ago`;
-	const h = Math.round(m / 60);
-	if (h < 36) return `${h} h ago`;
-	return `${Math.round(h / 24)} d ago`;
+const age = (ms: number) => `${duration(ms)} ago`;
+
+export interface LaneFact {
+	text: string;
+	long: string;
+	danger?: boolean;
+	/** Said to screen readers only: the lane has no room to show it. */
+	hidden?: boolean;
 }
 
 /**
  * What a lead needs from a lane without opening it, at most two facts so the lane never truncates:
- * who has heard nothing (or how many orders are verified), then whether it still grows.
+ * who has heard nothing and how long the longest of them has waited ("7 not told · waiting 3 d"), or else how many
+ * orders are verified and whether it still grows.
  */
-export function laneFacts(p: PileView, now: number, fmt: Format): { text: string; long: string; danger?: boolean }[] {
-	const out: { text: string; long: string; danger?: boolean }[] = [];
+export function laneFacts(p: PileView, now: number, fmt: Format): LaneFact[] {
+	const out: LaneFact[] = [];
 	const untold = Object.values(p.untold).reduce<number>((a, b) => a + (b ?? 0), 0);
-	if (untold > 0 && p.state !== 'forming') out.push({ text: `${untold} not told`, long: `${plural(untold, 'requester')} not told`, danger: true });
-	else if (p.state === 'verifying') out.push({ text: `${p.verified} verified`, long: `${p.verified} orders verified` });
-	if (p.state !== 'cleared') {
-		const a = age(now - Date.parse(p.last));
-		out.push({ text: a, long: `newest request ${a}` });
-	} else out.push({ text: fmt.day(p.last), long: `last request ${fmt.day(p.last)}` });
+	const { oldest } = untoldPeople([p]);
+	const newest = p.state !== 'cleared' ? age(now - Date.parse(p.last)) : null;
+	if (untold > 0 && p.state !== 'forming') {
+		out.push({ text: `${untold} not told`, long: `${plural(untold, 'requester')} not told`, danger: true });
+		if (oldest) {
+			out.push({ text: `waiting ${duration(now - Date.parse(oldest))}`, long: `the longest waiting ${duration(now - Date.parse(oldest), true)}` });
+			if (newest) out.push({ text: newest, long: `newest request ${newest}`, hidden: true });
+			return out;
+		}
+	} else if (p.state === 'verifying') out.push({ text: `${p.verified} verified`, long: `${p.verified} orders verified` });
+	if (newest) out.push({ text: newest, long: `newest request ${newest}` });
+	else out.push({ text: fmt.day(p.last), long: `last request ${fmt.day(p.last)}` });
 	return out;
 }
 
@@ -170,12 +179,14 @@ function ArrivalsStripImpl({ queue, piles, oneOffAts, selectedId, onSelect, win,
 									<Lozenge appearance={STATE_TONE[p.state]}>{STATE_LABEL[p.state]}</Lozenge>
 								</Box>
 								<Box xcss={whole}>
-									{laneFacts(p, end, fmt).map((f, j) => (
-										<Text key={j} size="small" color={f.danger ? 'color.text.danger' : 'color.text.subtle'} weight={f.danger ? 'semibold' : 'regular'}>
-											{j > 0 ? ' · ' : ''}
-											{f.text}
-										</Text>
-									))}
+									{laneFacts(p, end, fmt)
+										.filter((f) => !f.hidden)
+										.map((f, j) => (
+											<Text key={j} size="small" color={f.danger ? 'color.text.danger' : 'color.text.subtle'} weight={f.danger ? 'semibold' : 'regular'}>
+												{j > 0 ? ' · ' : ''}
+												{f.text}
+											</Text>
+										))}
 								</Box>
 							</Inline>
 						</Box>
@@ -300,16 +311,48 @@ const Band = memo(function Band({
 	// A pile that stopped growing more than a day ago keeps its size but fades after its last arrival.
 	const lastAt = ats.at(-1) ?? 0;
 	const quiet = pile.state !== 'cleared' && end - lastAt > 24 * HOUR;
-	const fade = (from: number) => (quiet && from >= lastAt ? 0.45 : 1);
+	const fade = (from: number) => (quiet && from >= lastAt ? QUIET_OPACITY : 1);
 	const ease = `${token('motion.duration.medium')} ${token('motion.easing.out.practical')}`;
 
 	const rects: React.ReactNode[] = [];
+	const steps: { a: number; b: number; h: number; o: number }[] = [];
 	for (let i = 0; i < ats.length; i++) {
 		const a = Math.max(ats[i], start);
 		const b = Math.min(i + 1 < ats.length ? ats[i + 1] : stop, splitFrom, stop);
 		if (b <= start || a >= end || b <= a) continue;
-		const h = thick(i + 1);
-		rects.push(<rect key={`s${i}`} x={x(a)} width={w(a, b)} y={mid - h / 2} height={h} fill={ink} opacity={fade(a)} />);
+		steps.push({ a, b, h: thick(i + 1), o: fade(a) });
+	}
+	if (pile.state === 'forming') {
+		// A proposal, not yet an incident: one outlined step shape around a pale fill. Drawn in a 0–100 viewBox
+		// stretched to the plot width, with a stroke that does not stretch.
+		const outline = (part: typeof steps) => {
+			if (!part.length) return '';
+			const top = part.map((p) => `${pct(p.a).toFixed(3)},${(LANE_H / 2 - p.h / 2).toFixed(2)} ${pct(p.b).toFixed(3)},${(LANE_H / 2 - p.h / 2).toFixed(2)}`);
+			const bottom = [...part].reverse().map((p) => `${pct(p.b).toFixed(3)},${(LANE_H / 2 + p.h / 2).toFixed(2)} ${pct(p.a).toFixed(3)},${(LANE_H / 2 + p.h / 2).toFixed(2)}`);
+			return [...top, ...bottom].join(' ');
+		};
+		const loud = steps.filter((p) => p.o === 1);
+		const soft = steps.filter((p) => p.o !== 1);
+		rects.push(
+			<svg key="forming" x="0" y={top} width="100%" height={LANE_H} viewBox={`0 0 100 ${LANE_H}`} preserveAspectRatio="none" overflow="visible">
+				{[loud, soft].map((part, j) =>
+					part.length ? (
+						<polygon
+							key={j}
+							points={outline(part)}
+							fill={FORMING_FILL}
+							stroke={ink}
+							strokeWidth="1.5"
+							strokeLinejoin="miter"
+							vectorEffect="non-scaling-stroke"
+							opacity={j ? QUIET_OPACITY : 1}
+						/>
+					) : null,
+				)}
+			</svg>,
+		);
+	} else {
+		for (const [i, p] of steps.entries()) rects.push(<rect key={`s${i}`} x={x(p.a)} width={w(p.a, p.b)} y={mid - p.h / 2} height={p.h} fill={ink} opacity={p.o} />);
 	}
 	if (splitFrom < stop && ats.length) {
 		const a = Math.max(splitFrom, start);

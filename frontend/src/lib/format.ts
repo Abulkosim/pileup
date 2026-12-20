@@ -1,4 +1,4 @@
-import type { Lang } from '../data/types';
+import type { Lang, PileView } from '../data/types';
 
 /** Formatters bound to the queue's time zone, so output never depends on the machine. */
 export function makeFormat(timeZone: string) {
@@ -65,4 +65,33 @@ export function jitter(key: string): number {
 		h = Math.imul(h, 16777619);
 	}
 	return ((h >>> 0) % 1000) / 1000;
+}
+
+/**
+ * How long, in the page's one duration style: "40 min", "5 h", "3 d" (short, for lanes) or "40 minutes", "5 hours",
+ * "3 days" (long, for sentences). Minutes under an hour, hours under a day and a half, then days.
+ */
+export function duration(ms: number, long = false): string {
+	const m = Math.max(0, Math.round(ms / 60e3));
+	if (m < 60) return long ? plural(m, 'minute') : `${m} min`;
+	const h = Math.round(m / 60);
+	if (h < 36) return long ? plural(h, 'hour') : `${h} h`;
+	const d = Math.round(h / 24);
+	return long ? plural(d, 'day') : `${d} d`;
+}
+
+/**
+ * People in these piles who have heard nothing from the team yet: each requester once (name and organization;
+ * the view has no email), and when the oldest of their requests arrived.
+ */
+export function untoldPeople(piles: PileView[]): { people: number; oldest: string | null } {
+	const who = new Set<string>();
+	let oldest: string | null = null;
+	for (const p of piles)
+		for (const m of p.members) {
+			if (m.told) continue;
+			who.add(`${m.requester.name}\u0000${m.requester.org}`);
+			if (oldest === null || Date.parse(m.at) < Date.parse(oldest)) oldest = m.at;
+		}
+	return { people: who.size, oldest };
 }

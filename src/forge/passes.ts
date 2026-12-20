@@ -29,6 +29,8 @@ import { commit, fingerprint, loadEngine, withEngineLock, type LoadedEngine } fr
 
 const DAY = 86_400_000;
 export const PASS_EVERY_TICKETS = 25;
+/** After a finished demo load, fewer new requests than PASS_EVERY_TICKETS still get a pass this long after the last one. */
+export const CATCH_UP_MS = 10 * 60_000;
 /** A requested pass that has not run after this long is requested again; a failed pass waits this long too. */
 const REQUEST_STALE_MS = 30 * 60_000;
 /** The reconcile prompt is bounded: past this, descriptions are dropped; past it again, the pass fails (and says so). */
@@ -38,7 +40,7 @@ export const MAX_PROMPT_CHARS = 600_000;
 export const ticketsSincePass = (meta: repo.MetaRow) => Math.max(0, Number(meta.ingest_seq ?? 0) - Number(meta.pass_watermark ?? 0));
 
 /** Due after 25 new tickets, or at the first sweep after 00:00 UTC when tickets came in since the last pass. */
-export function passDue(meta: repo.MetaRow, nowMs: number): boolean {
+export function passDue(meta: repo.MetaRow, nowMs: number, catchUp = false): boolean {
   const since = ticketsSincePass(meta);
   if (since <= 0) return false;
   const lastPass = meta.last_pass_ms === null ? null : Number(meta.last_pass_ms);
@@ -48,7 +50,11 @@ export function passDue(meta: repo.MetaRow, nowMs: number): boolean {
   if (failed !== null && nowMs - failed < REQUEST_STALE_MS) return false;
   if (since >= PASS_EVERY_TICKETS) return true;
   const ref = lastPass ?? (meta.first_ticket_ms === null ? null : Number(meta.first_ticket_ms));
-  return ref !== null && Math.floor(nowMs / DAY) > Math.floor(ref / DAY);
+  if (ref === null) return false;
+  // Catch-up (a finished demo load): the requests left after the last pass are read once the load is quiet, not the
+  // next day. A real desk keeps the evaluated cadence.
+  if (catchUp && nowMs - ref >= CATCH_UP_MS) return true;
+  return Math.floor(nowMs / DAY) > Math.floor(ref / DAY);
 }
 
 /** Clusters a proposal would change, in the state as it is now. */
@@ -82,6 +88,49 @@ export function staleness(exp: Expect, state: EngineState): string | null {
   for (const [t, c] of Object.entries(exp.tickets)) if (now.tickets[t] !== c) return `${t} is no longer in ${c ?? 'the pile it was in'}`;
   for (const [c, f] of Object.entries(exp.clusters)) if ((now.clusters[c] ?? null) !== f) return `${c} changed since this was proposed`;
   return null;
+}
+
+/** A proposal's identity, for spotting the same change proposed by two passes. */
+const sameChange = (p: Proposal) => JSON.stringify([p.op, [...p.cluster_ids].sort(), [...p.ticket_ids].sort(), p.to_cluster]);
+
+/**
+ * Pending proposals that can no longer apply as reviewed, with why: the piles they name changed since (moved,
+ * merged, already done), or a later pass proposed the same change (the later one is kept). Read from the stored
+ * memberships, a few queries for the whole list; no lock needed to read, and accept checks again under it.
+ */
+export async function staleProposals(projectKey: string, rows: repo.ProposalRow[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const exps = new Map(rows.filter((r) => r.expect).map((r) => [r.id, JSON.parse(r.expect!) as Expect]));
+  const keys = [...new Set([...exps.values()].flatMap((e) => Object.keys(e.tickets)))];
+  const ids = [...new Set([...exps.values()].flatMap((e) => Object.keys(e.clusters)))];
+  const clusterOf = new Map((keys.length ? await repo.membershipsByKeys(keys) : []).filter((m) => m.project_key === projectKey).map((m) => [m.issue_key, m.cluster_id]));
+  const members = new Map<string, string[]>();
+  for (const m of ids.length ? await repo.membershipsOfClusters(projectKey, ids) : []) (members.get(m.cluster_id) ?? members.set(m.cluster_id, []).get(m.cluster_id)!).push(m.issue_key);
+  for (const [id, e] of exps) {
+    const t = Object.entries(e.tickets).find(([k, c]) => (clusterOf.get(k) ?? null) !== c);
+    if (t) {
+      out.set(id, `${t[0]} is no longer in ${t[1] ?? 'the pile it was in'}`);
+      continue;
+    }
+    const c = Object.entries(e.clusters).find(([cid, f]) => (members.has(cid) ? fingerprint(members.get(cid)!) : null) !== f);
+    if (c) out.set(id, `${c[0]} changed since this was proposed`);
+  }
+  const newest = new Map<string, repo.ProposalRow>();
+  for (const r of rows) {
+    if (out.has(r.id)) continue;
+    const key = sameChange(JSON.parse(r.payload) as Proposal);
+    const prev = newest.get(key);
+    const later = !prev || Number(r.created_ms) > Number(prev.created_ms) || (Number(r.created_ms) === Number(prev.created_ms) && r.id > prev.id);
+    if (prev) out.set(later ? prev.id : r.id, 'the same change was proposed again later');
+    if (later) newest.set(key, r);
+  }
+  return out;
+}
+
+/** Under the engine lock: pending proposals that can no longer apply are closed as stale (never offered again). */
+async function retireStale(projectKey: string, t: number): Promise<void> {
+  const stale = await staleProposals(projectKey, await repo.proposalsByStatus(projectKey, 'pending'));
+  if (stale.size) await commit(projectKey, null, [...stale].map(([id, why]) => repo.decideProposalStmt(id, 'rejected', t, 'pileup', `stale: ${why}`)), t);
 }
 
 /** Piles an agent owns: folded, or with an incident or a send. Never merged away or emptied by a proposal. */
@@ -253,6 +302,7 @@ export async function runReconcile(projectKey: string, jobNow: number, opts: { a
       }
       stmts.push(repo.putPassStmt({ ...fresh, state: 'done', updated_ms: t }), repo.passDoneStmt(projectKey, Number(fresh.pass), Number(fresh.now_ms), Number(fresh.watermark)));
       await commit(projectKey, loaded, stmts, t);
+      await retireStale(projectKey, t);
       const count = (s: string) => r.filter((a) => a.status === s).length;
       return { pass: Number(fresh.pass), windowTickets: view.windowTickets, proposed: proposals.length, applied: count('applied'), pending: count('declined'), rejected: count('rejected') + problems.length };
     },
@@ -319,6 +369,8 @@ export async function acceptPending(projectKey: string, proposalId: string, acto
       }
       if (!res || res.status !== 'applied') return { status: 'rejected', detail: await reject(res?.detail ?? 'no longer applies') };
       await commit(projectKey, loaded, [repo.decideProposalStmt(proposalId, 'accepted', t, actorId)], t);
+      // Proposals this change overtook (the same merge from another pass, a move into a pile that is gone) go.
+      await retireStale(projectKey, t);
       return { status: 'accepted' };
     },
     { waitMs: 15_000 },

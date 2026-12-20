@@ -208,7 +208,7 @@ export async function ensureIncident(plan: repo.PlanRow, title: string): Promise
     const typeId = await jira.pickIncidentType(plan.project_key);
     if (!typeId) {
       await repo.releaseIncident(plan.project_key, plan.cluster_id, owner, null);
-      return { failed: `${plan.project_key} has no Incident, Problem or Task issue type for the parent incident.` };
+      return { failed: `${plan.project_key} has no issue type Pileup can create the parent incident with (it tries Incident, Problem, Task, Support, then any other type that needs no extra field).` };
     }
     // The intent is durable before the POST: if this run dies after Jira creates the issue, the next one searches
     // and waits for the index instead of creating a second incident.

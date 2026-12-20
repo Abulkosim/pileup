@@ -6,7 +6,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "eval": "tsx eval/run.ts"
+    "eval": "tsx eval/run.ts",
+    "demo:gen": "tsx src/forge/demo/generate.ts"
   },
   "dependencies": {
     "@forge/api": "8.6.0",

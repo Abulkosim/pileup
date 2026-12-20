@@ -139,6 +139,8 @@ try {
 
 	// 1. Send one update, in each requester's language.
 	const lozenge = `document.querySelector('#pile-title').parentElement.parentElement.textContent`;
+	const peopleNow = `Number(document.querySelector('[data-people-waiting]')?.textContent.match(/^(\\d+) people/)?.[1] ?? NaN)`;
+	const peopleBefore = await evaluate(peopleNow);
 	await clickText('Send to 7 requesters');
 	await check('send waits with an Undo first, shown on the pile itself', `(() => { const b = document.querySelector('[data-pending-send]'); return !!b && b.textContent.includes('Going out in') && [...b.querySelectorAll('button')].some(x => x.textContent.trim() === 'Undo'); })()`);
 	// r3: the text that goes out is locked during the countdown.
@@ -158,6 +160,7 @@ try {
 	await check('send finishes: posted on 9 of 9 requests (counted per request)', `document.body.textContent.includes('Update 1 posted on 9 of 9 requests')`);
 	await check('flag confirms the send', `document.body.textContent.includes('Update 1 posted on 9 requests')`);
 	await check('pile moves to Update sent once the send is done', `${lozenge}.includes('Update sent')`);
+	await check('people: the told requesters leave the count of people who haven’t heard from us', `${peopleNow} < ${peopleBefore} && !document.querySelector('[data-pile-id="G-colissimo-us-ddp"]').textContent.includes('not told')`);
 	await shot('1-sent');
 
 	// 2. Verify orders: tick two requests as moving; slivers turn green.
@@ -262,6 +265,8 @@ try {
 	await s('Page.navigate', { url: `http://127.0.0.1:${port}/preview.html?surface=portal&request=T-081` });
 	await wait(1500);
 	await check('portal: plain status with the updates received', `document.body.textContent.includes('part of a known problem') && document.body.textContent.includes('one update from us')`);
+	await check('portal: how many other customers reported it, as a count only', `document.body.textContent.includes('You’re not the only one: 10 other customers reported this. The team is working on it as one.')`);
+	await check('portal: no other requester’s name or organization is shown', `!/Fenoufle|Bocalume|Virepot|Loom Vetchlet|Pli Sélive|Nubrelia/.test(document.body.textContent)`);
 	await clickText('My orders are moving');
 	await wait(700);
 	await check('portal: "moving" is acknowledged', `document.body.textContent.includes('Thank you, the team knows your orders are moving.') && document.body.textContent.includes('It is on your request as a comment.')`);
@@ -421,12 +426,87 @@ try {
 	await clickText('Mis pedidos ya salen');
 	await wait(700);
 	await check('r3: portal right after install says to try again in a minute (ES)', `document.body.textContent.includes('aún se está preparando')`);
+	// How many other customers: plural in French, singular in each language, and none.
+	await go('surface=portal&request=T-081&lang=fr');
+	await check('portal: other customers counted (FR)', `document.body.textContent.includes('Ce n’est pas un cas isolé : 10 autres clients ont signalé ce problème.')`);
+	await go('surface=portal&request=T-090&others=1');
+	await check('portal: one other customer (EN singular)', `document.body.textContent.includes('You’re not the only one: 1 other customer reported this.')`);
+	await go('surface=portal&request=T-090&others=1&lang=fr');
+	await check('portal: one other customer (FR singular)', `document.body.textContent.includes('Ce n’est pas un cas isolé : 1 autre client a signalé ce problème.')`);
+	await go('surface=portal&request=T-090&others=1&lang=es');
+	await check('portal: one other customer (ES singular)', `document.body.textContent.includes('No es un caso aislado: otro cliente informó del mismo problema.')`);
+	await go('surface=portal&request=T-090&others=0');
+	await check('portal: no other customer, no claim that others reported it', `document.body.textContent.includes('The team knows about this problem and is working on it.') && !/other customer/.test(document.body.textContent)`);
 	await s('Emulation.setDeviceMetricsOverride', { width: 400, height: 640, deviceScaleFactor: 1, mobile: false });
 	await go('surface=panel&issue=T-090&setup=1');
 	await check('r3: panel right after install says it is getting ready', `!!document.querySelector('[data-state="setting-up"]')`);
 
+	// ---------------------------------------------------------------- Dec 20: first screen, demo load, AI budget
+	await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+	const headline = `document.querySelector('h1')?.textContent.trim()`;
+	await go('');
+	await check('first screen: one headline from the view ("62 of 92 requests come from 5 causes")', `${headline} === '62 of 92 requests come from 5 causes'`);
+	await check('first screen: no second "Pileup" title under Jira’s own', `![...document.querySelectorAll('h1, h2')].some(h => h.textContent.trim() === 'Pileup')`);
+	await check('first screen: the since-date meta stays, below the headline', `document.body.textContent.includes('92 requests since Tue 1 Dec · 5 piles · 30 one-offs')`);
+	const people = `document.querySelector('[data-people-waiting]')`;
+	await check('people: a second statement counts the people in piles not told yet, and the longest wait', `${people}?.textContent.trim() === '16 people haven’t heard from us yet. The longest has waited 3 days.'`);
+	await check('people: smaller than the headline, larger than the meta, between them', `(() => { const px = (el) => parseFloat(getComputedStyle(el).fontSize); const h = document.querySelector('h1'); const p = ${people}.querySelector('p'); const meta = [...document.querySelectorAll('span')].find(x => x.textContent.startsWith('92 requests since')); return px(h) > px(p) && px(p) > px(meta) && !!(h.compareDocumentPosition(p) & 4) && !!(p.compareDocumentPosition(meta) & 4); })()`);
+	await check('lane: "not told" comes with how long the oldest has waited', `(() => { const l = document.querySelector('[data-pile-id="G-colissimo-us-ddp"]'); return l.textContent.includes('7 not told · waiting 3 d') && l.getAttribute('aria-label').includes('7 requesters not told, the longest waiting 3 days, newest request 2 h ago'); })()`);
+	await check('detail: the blast radius says who waits and for how long', `document.querySelector('ul[aria-label="Blast radius"]').textContent.includes('7 not told, longest waiting 3 days')`);
+	await go('state=told');
+	await check('people: when everyone in a pile was told, the page says so', `${people}?.textContent.trim() === 'Everyone in a pile has heard from us.'`);
+	await go('state=empty');
+	await check('people: no statement without piles', `!${people}`);
+	await check('first screen: no demo offer on a project with requests', `!document.body.textContent.includes('Load demo requests')`);
+
+	await go('demo=offer');
+	await check('demo: an empty project offers one primary "Load demo requests"', `(() => { const o = document.querySelector('[data-state="demo-offer"]'); const b = o && [...o.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Load demo requests'); return !!b && b.length === 1; })()`);
+	await check('demo: the offer says what is created, where and as whom', `(() => { const t = document.querySelector('[data-state="demo-offer"]').textContent; return t.includes('92 invented requests from a logistics service desk') && t.includes('French, English and Spanish') && t.includes('created in this project as you') && t.includes('piles form here over a few minutes'); })()`);
+	await check('demo: no empty strip on a project with no requests', `!document.querySelector('#arrivals-title')`);
+	await shot('20-demo-offer');
+	// Click without waiting, to see the card the moment the load starts.
+	await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Load demo requests').click()`);
+	await wait(120);
+	await check('demo: the load starts with its progress in place of the offer', `!!document.querySelector('[data-state="demo-loading"] [data-demo-progress]') && document.body.textContent.includes('Creating demo requests: 0 of 92') && document.body.textContent.includes('Keep this page open')`);
+	await shot('21-demo-starting');
+	await wait(900);
+	const firstPiles = await evaluate(`document.querySelectorAll('[data-pile-id]').length`);
+	await check('demo: after the first batch the view refreshed: 20 of 92 created, piles forming, progress in the header', `document.body.textContent.includes('Creating demo requests: 20 of 92') && ${firstPiles} > 0 && !!document.querySelector('[data-demo-progress]') && !document.querySelector('[data-state="demo-loading"]')`);
+	await shot('22-demo-loading');
+	await wait(2600);
+	await check('demo: the next batch came about one interval later, and more piles or requests show', `document.body.textContent.includes('Creating demo requests: 40 of 92') && !${headline}.startsWith('Pileup')`);
+	await wait(8000);
+	await check('demo: stops on done, says so, and shows the whole set', `!document.querySelector('[data-demo-progress]') && document.body.textContent.includes('Demo requests created') && ${headline} === '62 of 92 requests come from 5 causes'`);
+	await check('demo: batch calls never overlapped and stopped at done (5 calls)', `window.__pileupDemo?.maxInFlight === 1 && window.__pileupDemo?.calls === 5`);
+	await wait(2500);
+	await check('demo: no batch call after done', `window.__pileupDemo?.calls === 5`);
+	await shot('23-demo-done');
+
+	await go('demo=fail');
+	await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Load demo requests').click()`);
+	await wait(6000);
+	await check('demo: an error stops the load, in the server’s words, with Try again', `document.body.textContent.includes('The demo load stopped at 40 of 92') && document.body.textContent.includes('Jira did not answer in time.') && [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Try again') && !document.querySelector('[data-demo-progress]')`);
+	const callsAtError = await evaluate(`window.__pileupDemo.calls`);
+	await wait(2600);
+	await check('demo: nothing is called while stopped on an error', `window.__pileupDemo.calls === ${callsAtError}`);
+	await shot('24-demo-error');
+	await clickText('Try again', 'button');
+	await wait(700);
+	await check('demo: Try again goes on from where it stopped', `document.body.textContent.includes('Creating demo requests: 60 of 92') && !document.body.textContent.includes('The demo load stopped')`);
+
+	await go('demo=loading');
+	await check('demo: a load found running when the page opens is resumed', `document.body.textContent.includes('Creating demo requests: 60 of 92')`);
+	await go('demo=blocked&state=empty');
+	await check('demo: not offered when the project holds other requests', `!document.body.textContent.includes('Load demo requests') && document.body.textContent.includes('No piles')`);
+
+	await go('budget=1');
+	await check('budget: a calm banner says new requests wait until tomorrow (UTC)', `document.querySelector('[data-state="budget-reached"]')?.textContent.includes('Today’s AI budget for this site is used. New requests wait unread until tomorrow (UTC).')`);
+	await shot('25-budget');
+	await go('');
+	await check('budget: no banner in a normal read', `!document.querySelector('[data-state="budget-reached"]')`);
+
 	// 6. Truncation class: every state, both sizes, light and dark.
-	const STATES = ['', 'theme=dark', 'state=empty', 'state=error', 'state=long', 'state=long&theme=dark', 'pile=G-dpd-parcel-count', 'pile=G-gls-it-events', 'pile=G-gls-de-labels', 'pile=G-shopify-orders'];
+	const STATES = ['', 'theme=dark', 'state=empty', 'state=error', 'state=long', 'state=long&theme=dark', 'pile=G-dpd-parcel-count', 'pile=G-gls-it-events', 'pile=G-gls-de-labels', 'pile=G-shopify-orders', 'demo=offer', 'demo=offer&theme=dark', 'demo=loading', 'budget=1', 'state=told'];
 	for (const [w, h] of [[1440, 900], [1024, 768]]) {
 		await s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
 		for (const q of STATES) {
@@ -443,6 +523,8 @@ try {
 		['surface=panel&issue=T-091', 400, 640],
 		['surface=portal&request=T-081&lang=fr', 600, 460],
 		['surface=portal&request=T-058&lang=es&theme=dark', 600, 460],
+		['surface=portal&request=T-090&others=1&lang=fr', 600, 460],
+		['surface=portal&request=T-090&others=1&lang=es', 600, 460],
 		['denied=1', 1024, 768],
 		['surface=panel&issue=T-090&denied=1', 400, 640],
 		['surface=portal&request=T-090&denied=1&lang=fr', 600, 460],

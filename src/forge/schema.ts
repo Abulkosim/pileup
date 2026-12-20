@@ -4,6 +4,7 @@
 // Migrations run only in background functions (install/upgrade consumer, sweep, worker); UI calls only check readiness.
 // Dialect: MySQL as served by TiDB. No foreign keys, no AUTO_INCREMENT (both advised against by the SQL docs);
 // ids are issue keys, engine cluster ids or random UUIDs. JSON is kept in MEDIUMTEXT so the console can show rows.
+import { isMissingTable } from './db';
 import { migrationRunner } from '@forge/sql';
 
 export const MIGRATIONS: ReadonlyArray<readonly [name: string, ddl: string]> = [
@@ -250,6 +251,52 @@ export const MIGRATIONS: ReadonlyArray<readonly [name: string, ddl: string]> = [
   // Round 3: the approved incident title on the plan; the id of the link Pileup made (removed on pull-out).
   ['v049_plans_title', 'ALTER TABLE send_plans ADD COLUMN IF NOT EXISTS title VARCHAR(255)'],
   ['v050_tickets_link_id', 'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS linked_link_id VARCHAR(32)'],
+  // Dec 20: the in-app demo load. One row per project that started it (time anchor, serializing lease, where it
+  // creates), and one row per demo request from the moment its create is attempted (src/forge/demo/load.ts).
+  [
+    'v051_demo_loads',
+    `CREATE TABLE IF NOT EXISTS demo_loads (
+      project_key VARCHAR(32) NOT NULL PRIMARY KEY,
+      anchor_ms BIGINT NOT NULL,
+      desk_id VARCHAR(32),
+      request_type_id VARCHAR(32),
+      lock_owner VARCHAR(64),
+      lock_until BIGINT,
+      started_by VARCHAR(128),
+      started_ms BIGINT NOT NULL
+    )`,
+  ],
+  [
+    'v052_demo_requests',
+    `CREATE TABLE IF NOT EXISTS demo_requests (
+      project_key VARCHAR(32) NOT NULL,
+      seed_id VARCHAR(64) NOT NULL,
+      issue_key VARCHAR(32),
+      created VARCHAR(40) NOT NULL,
+      site VARCHAR(255) NOT NULL,
+      channel VARCHAR(32) NOT NULL,
+      requester_name VARCHAR(255) NOT NULL,
+      requester_email VARCHAR(255) NOT NULL,
+      requester_org VARCHAR(255) NOT NULL,
+      actor_id VARCHAR(128),
+      attempt_ms BIGINT NOT NULL,
+      PRIMARY KEY (project_key, seed_id)
+    )`,
+  ],
+  ['v053_idx_demo_requests_issue', 'CREATE INDEX IF NOT EXISTS idx_demo_requests_issue ON demo_requests (issue_key)'],
+  // The requester's identity when it is not the Jira reporter (a demo request: the agent who loaded it reported it).
+  ['v054_tickets_requester_key', 'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS requester_key VARCHAR(255)'],
+  // The site's AI spend per UTC day (nano-dollars), for the daily budget (src/forge/budget.ts).
+  [
+    'v055_ai_spend',
+    `CREATE TABLE IF NOT EXISTS ai_spend (
+      day VARCHAR(10) NOT NULL PRIMARY KEY,
+      nano_usd BIGINT NOT NULL,
+      input_tokens BIGINT NOT NULL,
+      output_tokens BIGINT NOT NULL,
+      calls INT NOT NULL
+    )`,
+  ],
 ];
 
 for (const [name, ddl] of MIGRATIONS) migrationRunner.enqueue(name, ddl);
@@ -296,8 +343,11 @@ export async function schemaReady(): Promise<void> {
   let list: { name: string }[];
   try {
     list = await migrationRunner.list();
-  } catch {
-    throw new SchemaPending(MIGRATIONS.length); // a fresh install: not even the runner's table yet
+  } catch (e) {
+    // A fresh install: not even the runner's table yet. Anything else is a real error, not "setting up".
+    if (isMissingTable(e)) throw new SchemaPending(MIGRATIONS.length);
+    console.warn(`schemaReady: ${String((e as Error)?.message ?? e).slice(0, 300)}`);
+    throw e;
   }
   const done = new Set(list.map((m) => m.name));
   const missing = MIGRATIONS.filter(([n]) => !done.has(n)).length;

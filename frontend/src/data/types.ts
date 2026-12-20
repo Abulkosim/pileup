@@ -133,4 +133,24 @@ export interface QueueView {
 	 * not grouped. Empty in a normal read.
 	 */
 	unreadDemo: OneOffView[];
+	/**
+	 * Optional (Dec 20): the site's daily AI budget is used up. New requests wait, unread, until the next day
+	 * (UTC). Absent or false in a normal read.
+	 */
+	budgetReached?: boolean;
+}
+
+/**
+ * Optional demo load (Dec 20): replays Pileup's invented logistics requests into this service project as real
+ * requests raised by the calling agent, so a judge on an empty site sees piles form. `none`: never started;
+ * `loading`: some created, more to come; `done`: every request created.
+ */
+export interface DemoStatusView {
+	state: 'none' | 'loading' | 'done';
+	/** Requests created so far. */
+	loaded: number;
+	/** Requests in the demo set. */
+	total: number;
+	/** The project already holds requests that are not demo requests: the demo is not offered. */
+	blocked: boolean;
 }

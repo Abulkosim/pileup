@@ -76,11 +76,23 @@ export function pileFacts(sigs: Signature[]): PileFacts {
   };
 }
 
-/** At most HEADLINE_MAX characters, whole words, no ellipsis. */
+/** A word's stem for repetition checks: lower case, without a plural s ("Emails" and "email" are one word). */
+const stem = (w: string) => w.toLowerCase().replace(/(?<=\w{3})s$/, '');
+
+/** True when a word of `part` already appears in `phrase` ("Email" in "emails not sent"). */
+export const repeats = (part: string, phrase: string) => {
+  const have = new Set(phrase.split(/[\s-]+/).map(stem));
+  return part.split(/[\s-]+/).some((w) => have.has(stem(w)));
+};
+
+/** At most HEADLINE_MAX characters, whole words, no ellipsis, no word said twice. */
 export function headline(f: PileFacts): string {
-  const subject = f.carrier ?? (f.system ? SYSTEM_NAME[f.system] ?? null : null);
-  const country = f.country ? countryShort(f.country) : null;
   const phrase = HEADLINE_PHRASE[f.symptom];
+  const named = f.carrier ?? (f.system ? SYSTEM_NAME[f.system] ?? null : null);
+  // "Email emails not sent": a subject the phrase already names is left out.
+  const subject = named && !repeats(named, phrase) ? named : null;
+  const countryWord = f.country ? countryShort(f.country) : null;
+  const country = countryWord && !repeats(countryWord, phrase) && !(subject && repeats(countryWord, subject)) ? countryWord : null;
   const options = [
     [subject, country, phrase],
     [subject, phrase],
@@ -143,13 +155,16 @@ function what(f: PileFacts, lang: Lang): string {
  * what the workflow does: the request stays open. It does not promise another message (a requester told once is
  * not written to again by a later update).
  */
+/** Ends a sentence once: a phrase that already ends with a period ("EE. UU.") gets no second one. */
+export const sentence = (s: string) => (/[.!?…]$/.test(s) ? s : `${s}.`);
+
 const TEMPLATE: Record<Lang, (w: string, several: boolean) => string> = {
   EN: (w, several) =>
-    `Hello, we know about a problem with ${w}.${several ? ' It affects several customers, not only you, and our team' : ' Our team'} is working on it. You don't need to do anything for now. Your request stays open until your order is moving again.`,
+    `Hello, we know about a problem with ${sentence(w)}${several ? ' It affects several customers, not only you, and our team' : ' Our team'} is working on it. You don't need to do anything for now. Your request stays open until your order is moving again.`,
   FR: (w, several) =>
-    `Bonjour, nous connaissons un problème qui touche ${w}.${several ? ' Il concerne plusieurs clients, pas seulement vous, et notre équipe y travaille.' : ' Notre équipe y travaille.'} Vous n’avez rien à faire pour l’instant. Votre demande reste ouverte jusqu’à ce que votre commande reparte.`,
+    `Bonjour, nous connaissons un problème qui touche ${sentence(w)}${several ? ' Il concerne plusieurs clients, pas seulement vous, et notre équipe y travaille.' : ' Notre équipe y travaille.'} Vous n’avez rien à faire pour l’instant. Votre demande reste ouverte jusqu’à ce que votre commande reparte.`,
   ES: (w, several) =>
-    `Hola, conocemos un problema que afecta a ${w}.${several ? ' Afecta a varios clientes, no solo a usted, y nuestro equipo está trabajando en ello.' : ' Nuestro equipo está trabajando en ello.'} No tiene que hacer nada por ahora. Su solicitud sigue abierta hasta que su pedido vuelva a moverse.`.replace(/ a el /g, ' al '),
+    `Hola, conocemos un problema que afecta a ${sentence(w)}${several ? ' Afecta a varios clientes, no solo a usted, y nuestro equipo está trabajando en ello.' : ' Nuestro equipo está trabajando en ello.'} No tiene que hacer nada por ahora. Su solicitud sigue abierta hasta que su pedido vuelva a moverse.`.replace(/ a el /g, ' al '),
 };
 
 export const wordCount = (s: string) => s.trim().split(/\s+/).length;

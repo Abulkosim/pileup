@@ -4,9 +4,12 @@
 //
 // Retries: a transient failure (model rate limit or overload, Jira 429/5xx, the engine lock, a job that ran out of
 // its time budget) returns an InvocationError with exponential backoff and stores nothing. After MAX_RETRIES the job
-// is dropped with a log line; the sweep re-queues ingests and sends that never finished.
+// is dropped with a log line; the sweep re-queues ingests and sends that never finished. Model limits wait at least
+// a minute. The site's daily AI budget and Forge's hourly usage quota can last hours: the job is pushed again as a
+// new event (with the longest delay) instead, so the wait does not use up its retries.
 import { InvocationError, InvocationErrorCode, Queue, type AsyncEvent } from '@forge/events';
 import { isTransientLlmError, TransientLlmError, type Llm } from '../core/index';
+import { llmWait } from './budget';
 import { now } from './clock';
 import { forgetRequest } from './forget';
 import { ingestRequest, refreshRequest } from './ingest';
@@ -74,7 +77,7 @@ export async function worker(event: AsyncEvent): Promise<InvocationError | void>
     } else if (job.kind === 'reply') {
       if (!(await repo.getTicket(job.issueKey)) && retry < 3) {
         await repo.noteReply(job.issueKey, job.atMs); // kept; applied to the ticket row when it exists
-        return new InvocationError({ retryAfter: 120, retryReason: InvocationErrorCode.FUNCTION_RETRY_REQUEST });
+        return retryIn(120, InvocationErrorCode.FUNCTION_RETRY_REQUEST, job);
       }
       await repo.noteReply(job.issueKey, job.atMs);
     } else if (job.kind === 'reconcile') {
@@ -90,12 +93,30 @@ export async function worker(event: AsyncEvent): Promise<InvocationError | void>
     }
   } catch (e) {
     if (!transient(e)) throw e;
+    const wait = llmWait(e);
+    if (wait?.requeue) {
+      // Hours, not seconds: a new event, so this one's retry count does not run out. Nothing was stored.
+      console.warn(`${job.kind} waits ${wait.seconds} s: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+      await pushJob(job, wait.seconds + Math.floor(Math.random() * 30));
+      return;
+    }
     if (retry >= (job.kind === 'ingest' || job.kind === 'forget' ? MAX_RETRIES_UNRECOVERABLE : MAX_RETRIES)) {
       console.error(`${job.kind} gave up after ${retry} retries: ${String((e as Error)?.message ?? e).slice(0, 300)}`);
       return;
     }
-    const rate = (e as { status?: number })?.status === 429;
-    const retryAfter = Math.min(900, (e instanceof EngineBusy ? 30 : 30 * 2 ** retry) + Math.floor(Math.random() * 10));
-    return new InvocationError({ retryAfter, retryReason: rate ? InvocationErrorCode.FUNCTION_UPSTREAM_RATE_LIMITED : InvocationErrorCode.FUNCTION_RETRY_REQUEST });
+    const rate = !!wait || (e as { status?: number })?.status === 429;
+    const base = e instanceof EngineBusy ? 30 : 30 * 2 ** retry;
+    const retryAfter = Math.min(900, Math.max(base, wait?.seconds ?? 0) + Math.floor(Math.random() * 10));
+    return retryIn(retryAfter, rate ? InvocationErrorCode.FUNCTION_UPSTREAM_RATE_LIMITED : InvocationErrorCode.FUNCTION_RETRY_REQUEST, job);
   }
+}
+
+/**
+ * A retry request, always with `retryData`, as in Forge's own example. The platform hands retryData back in
+ * retryContext (where it is required) and limits it to 4 KB. Without it, Forge's wrapper logged
+ * `ERR_INVALID_ARG_TYPE ... Received undefined at Buffer.byteLength ... wipeResultIfAsyncAndNotRetryRequest` after
+ * each retry request: most likely the size check of JSON.stringify(undefined). Unconfirmed until the next deploy.
+ */
+export function retryIn(seconds: number, reason: InvocationErrorCode, job: Job): InvocationError {
+  return new InvocationError({ retryAfter: seconds, retryReason: reason, retryData: { kind: job.kind } });
 }

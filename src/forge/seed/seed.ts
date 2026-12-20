@@ -16,7 +16,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Ticket } from '../../core/index';
-import { SEED_PROPERTY, type SeedMeta } from './meta';
+import { anchorDelta, onlySummaryAndDescription, preferredRequestTypes, SEED_PROPERTY, shiftIso, type SeedMeta } from './meta';
+
+export { shiftIso };
 
 export type Http = (method: string, path: string, body?: unknown, headers?: Record<string, string>) => Promise<{ status: number; json: any }>;
 
@@ -51,14 +53,6 @@ const EXPERIMENTAL = { 'X-ExperimentalApi': 'opt-in' };
 function ok(r: { status: number; json: any }, what: string) {
   if (r.status < 200 || r.status >= 300) throw new Error(`${what}: HTTP ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
   return r.json;
-}
-
-/** Shift an ISO time with offset by `deltaMs`, keeping its offset: "2026-12-01T07:43:00+01:00". */
-export function shiftIso(iso: string, deltaMs: number): string {
-  const m = /([+-])(\d{2}):(\d{2})$/.exec(iso);
-  const offMin = m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
-  const local = new Date(Date.parse(iso) + deltaMs + offMin * 60_000).toISOString().slice(0, 19);
-  return `${local}${m ? m[0] : 'Z'}`;
 }
 
 async function paged<T>(http: Http, path: string, headers?: Record<string, string>): Promise<T[]> {
@@ -116,16 +110,31 @@ export async function seed(o: SeedOptions): Promise<SeedReport> {
   const desk = desks.find((d) => d.projectKey === o.projectKey);
   if (!desk) throw new Error(`${o.projectKey} is not a service project on this site`);
   const types = await paged<{ id: string; name: string }>(http, `/rest/servicedeskapi/servicedesk/${desk.id}/requesttype`);
-  const rt = (o.requestTypeName ? types.find((t) => t.name.toLowerCase() === o.requestTypeName!.toLowerCase()) : undefined) ?? types[0];
-  if (!rt) throw new Error(`no request type in ${o.projectKey}`);
-  const fields = ok(await http('GET', `/rest/servicedeskapi/servicedesk/${desk.id}/requesttype/${rt.id}/field`), 'request type fields');
-  const extraRequired = (fields.requestTypeFields ?? []).filter((f: { fieldId: string; required: boolean }) => f.required && !['summary', 'description'].includes(f.fieldId));
-  if (extraRequired.length) throw new Error(`request type "${rt.name}" requires ${extraRequired.map((f: { fieldId: string }) => f.fieldId).join(', ')}; pick another with --request-type`);
+  type Rt = { id: string; name: string };
+  const fieldsOf = async (rt: Rt) => (ok(await http('GET', `/rest/servicedeskapi/servicedesk/${desk.id}/requesttype/${rt.id}/field`), 'request type fields').requestTypeFields ?? []) as { fieldId: string; required: boolean }[];
+  let rt: Rt | undefined;
+  if (o.requestTypeName) {
+    rt = types.find((t) => t.name.toLowerCase() === o.requestTypeName!.toLowerCase());
+    if (!rt) throw new Error(`no request type "${o.requestTypeName}" in ${o.projectKey}`);
+    const fields = await fieldsOf(rt);
+    if (!onlySummaryAndDescription(fields)) {
+      const extraRequired = fields.filter((f) => f.required && !['summary', 'description'].includes(f.fieldId));
+      throw new Error(`request type "${rt.name}" requires ${extraRequired.map((f) => f.fieldId).join(', ')}; pick another with --request-type`);
+    }
+  } else {
+    // Support-like types first, billing and licensing last (meta.ts), and only one that needs nothing but the text.
+    for (const t of preferredRequestTypes(types)) {
+      if (onlySummaryAndDescription(await fieldsOf(t))) {
+        rt = t;
+        break;
+      }
+    }
+    if (!rt) throw new Error(`no request type in ${o.projectKey} needs only a summary and a description; pick one with --request-type`);
+  }
   log(`service desk ${desk.id}, request type "${rt.name}" (${rt.id})`);
 
   const sorted = [...o.tickets].sort((a, b) => Date.parse(a.created) - Date.parse(b.created) || a.id.localeCompare(b.id));
-  const last = Date.parse(sorted[sorted.length - 1]?.created ?? new Date().toISOString());
-  const delta = o.anchor === 'now' ? Math.floor(((o.nowMs ?? Date.now()) - last) / 60_000) * 60_000 : 0;
+  const delta = o.anchor === 'now' && sorted.length ? anchorDelta(sorted.map((t) => t.created), o.nowMs ?? Date.now()) : 0;
 
   const existing = await existingIssues(http, o.projectKey);
   // Only a request this seeder's account raised (on a customer's behalf) can be an orphan of an earlier run.

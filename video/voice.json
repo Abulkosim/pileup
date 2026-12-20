@@ -1,0 +1,15 @@
+{
+ "v01": "Behind every logistics request is something that isn't moving. Labels that won't print. Orders that won't leave the warehouse. A shop explaining the delay to its own customers.",
+ "v02": "The cost of a slow pile isn't the tickets. It's the people waiting, each one thinking they're alone.",
+ "v03": "Storm detectors catch a spike. A slow pile has none. One or two requests a day, in different words, in different languages.",
+ "v04": "Pile-up sits in the service desk queue. On an empty project, it loads an invented week of a logistics desk. A hundred and fifty requests, in three languages. And you watch it read them.",
+ "v05": "It doesn't count tickets first. It counts the people who haven't heard from us, and how long the longest has waited.",
+ "v06": "Here's one pile. Eight requests from six people at five clients, over two days. Pile-up says why they belong together, in logistics words. The carrier. The destination. The words a customer quoted. Not matching text. The same cause.",
+ "v07": "The agent stays in charge. Fold the pile, pull a request out, accept or decline what Pile-up proposes.",
+ "v08": "This is the part we wished we'd had. One answer, written once, sent to every one of them, in their own language. Nobody hears it on day three because they wrote on day three.",
+ "v09": "On the portal, the customer sees they're not alone, and what we know. When their orders move, they say so. Nothing closes on a guess.",
+ "v10": "A Rovo agent answers from the same piles, and can draft an update. It can't send one. That stays with a person.",
+ "v11": "Two layers. A small model places each request in seconds. A stronger one rereads the whole week, and proposes merges and splits, each with a reason. All on Forge. Nothing leaves Atlassian.",
+ "v12": "On test sets it never saw, it found every pile, with zero merges of different causes. And on a hundred real requests from our own desk, the same kind of review proposed nine piles. We checked every one. All nine were right.",
+ "v13": "Answer once. Nobody's the last to know."
+}

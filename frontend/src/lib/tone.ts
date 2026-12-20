@@ -11,8 +11,10 @@ import type { MemberState, PileState } from '../data/types';
  *   cleared = success.
  *
  * The drawn strip and stack say the orders, the thing customers feel:
- *   red (chart.danger) = orders still stuck in an open pile, yellow-orange (chart.warning.bold) = a pile
- *   still forming, green (chart.success.bold) = orders verified moving, grey (chart.neutral) = one-offs.
+ *   red (chart.danger) = orders still stuck in an open pile, green (chart.success.bold) = orders verified moving,
+ *   grey (chart.neutral) = one-offs. A pile still forming is only a proposal, so it is drawn as an outline
+ *   (chart.warning.bold) around a pale fill (background.warning), not as a solid mass: it differs from a red
+ *   incident by shape as well as hue, and a page of forming piles stays calm.
  * So a blue "Update sent" lozenge sits on a red band: the lead has spoken, the orders are still stuck.
  */
 export const STATE_LABEL: Record<PileState, string> = {
@@ -40,6 +42,12 @@ export const INK = {
 	verified: token('color.chart.success.bold'),
 	oneOff: token('color.chart.neutral'),
 } as const;
+
+/** The pale inside of a forming band (its outline is INK.forming). */
+export const FORMING_FILL = token('color.background.warning');
+
+/** Opacity of a band after its last request, once the pile has been quiet for a day: still there, no longer loud. */
+export const QUIET_OPACITY = 0.35;
 
 export function memberInk(state: MemberState): string {
 	if (state === 'proposed') return INK.forming;

@@ -17,12 +17,13 @@ import { isMissingTable } from './db';
 import { demoStatus, loadDemoBatch as loadDemo } from './demo/load';
 import * as jira from './jira';
 import { pushJob } from './jobs';
-import { acceptPending, declinePending } from './passes';
+import { acceptPending, declinePending, staleProposals } from './passes';
 import * as repo from './repo';
 import { schemaReady, SchemaPending } from './schema';
 import { commit, EngineBusy, loadEngine, withEngineLock } from './state';
 import { planSend, sendStatus, setDriftHandler } from './updates';
-import { emptyView, isPile, loadSnapshot, oneOffView, pileDetail, queueView } from './view';
+import { emptyView, factsOf, isPile, loadSnapshot, oneOffView, pileDetail, queueView } from './view';
+import { headline } from './words';
 
 export { Denied };
 export const AGENT_MODULES = new Set(['pileup-queue', 'pileup-request-panel']);
@@ -423,41 +424,79 @@ async function visibleProposals(projectKey: string, rows: repo.ProposalRow[]): P
   return rows.filter((r) => keysOf.get(r.id)!.every((k) => ok.has(k)));
 }
 
+const PILE_ID = /\bC\d{1,9}\b/g;
+
 /**
- * What a proposal does, in the code's words. The model's own reason is not shown: it is free text written from the
- * whole review window and may describe requests the agent cannot open.
+ * How piles are named to agents: by their headline in quotes, never by the internal id (with the request count when
+ * two piles share a headline). Built from what the caller may see; a pile they cannot see, or one that is gone, is
+ * "another pile".
  */
-export function describeProposal(p: Proposal, source: 'reconcile' | 'rovo'): string {
+async function pileNamer(projectKey: string, ids: string[]): Promise<(id: string | null) => string> {
+  const want = [...new Set(ids)].filter((id) => /^C\d{1,9}$/.test(id));
+  const s = want.length ? await loadSnapshot(projectKey, now(), callerVisibility, { clusters: want }) : null;
+  const named = new Map<string, { h: string; n: number }>();
+  for (const id of want) {
+    const n = s?.members.get(id)?.length ?? 0;
+    if (s && n) named.set(id, { h: headline(factsOf(s, id)), n });
+  }
+  const shared = (h: string) => [...named.values()].filter((x) => x.h === h).length > 1;
+  return (id) => {
+    const x = id ? named.get(id) : undefined;
+    if (!x) return 'another pile';
+    return shared(x.h) ? `“${x.h}” (${x.n} request${x.n === 1 ? '' : 's'})` : `“${x.h}”`;
+  };
+}
+
+/** Text with every internal pile id replaced by the pile's name. */
+const withPileNames = (text: string, name: (id: string) => string) => text.replace(PILE_ID, (id) => name(id));
+
+const andList = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+/**
+ * What a proposal does, in the code's words, naming piles by their headline. The model's own reason is not shown: it
+ * is free text written from the whole review window and may describe requests the agent cannot open.
+ */
+export function describeProposal(p: Proposal, source: 'reconcile' | 'rovo', name: (id: string | null) => string = (id) => id ?? 'a pile'): string {
   const ids = (xs: string[]) => xs.join(', ');
   const what =
     p.op === 'merge'
-      ? `Merge piles ${ids(p.cluster_ids)} into one`
+      ? `Merge ${andList(p.cluster_ids.map(name))} into one pile`
       : p.op === 'move'
-        ? `Move ${ids(p.ticket_ids)} into pile ${p.to_cluster}`
+        ? `Move ${ids(p.ticket_ids)} into ${name(p.to_cluster)}`
         : p.op === 'split'
           ? `Take ${ids(p.ticket_ids)} out of ${p.ticket_ids.length > 1 ? 'their piles' : 'its pile'}, each on its own`
           : `Group ${ids(p.ticket_ids)} in a new pile`;
   return source === 'rovo' ? `${what} (asked in Rovo)` : what;
 }
 
+/** Pending proposals the caller may see in full and that can still apply as proposed (passes.ts staleProposals). */
+async function offeredProposals(projectKey: string): Promise<repo.ProposalRow[]> {
+  const visible = await visibleProposals(projectKey, await repo.proposalsByStatus(projectKey, 'pending'));
+  const stale = await staleProposals(projectKey, visible);
+  return visible.filter((r) => !stale.has(r.id));
+}
+
 export async function listProposals({ context }: Request<Record<string, never>>): Promise<PendingProposalView[]> {
   const { projectKey } = await verifiedAgent(context);
   await schemaReady();
-  return (await visibleProposals(projectKey, await repo.proposalsByStatus(projectKey, 'pending'))).map((r) => {
-    const p = JSON.parse(r.payload) as Proposal;
-    return {
-      id: r.id,
-      pass: Number(r.pass),
-      source: r.source,
-      op: r.op,
-      reason: describeProposal(p, r.source),
-      ticketIds: p.ticket_ids,
-      clusterIds: p.cluster_ids,
-      toCluster: p.to_cluster,
-      warnings: JSON.parse(r.warnings) as string[],
-      createdAt: new Date(Number(r.created_ms)).toISOString(),
-    };
-  });
+  const rows = await offeredProposals(projectKey);
+  const parsed = rows.map((r) => ({ r, p: JSON.parse(r.payload) as Proposal, warnings: JSON.parse(r.warnings) as string[] }));
+  const name = await pileNamer(
+    projectKey,
+    parsed.flatMap(({ p, warnings }) => [...p.cluster_ids, ...(p.to_cluster ? [p.to_cluster] : []), ...warnings.flatMap((w) => w.match(PILE_ID) ?? [])]),
+  );
+  return parsed.map(({ r, p, warnings }) => ({
+    id: r.id,
+    pass: Number(r.pass),
+    source: r.source,
+    op: r.op,
+    reason: describeProposal(p, r.source, name),
+    ticketIds: p.ticket_ids,
+    clusterIds: p.cluster_ids,
+    toCluster: p.to_cluster,
+    warnings: warnings.map((w) => withPileNames(w, name)),
+    createdAt: new Date(Number(r.created_ms)).toISOString(),
+  }));
 }
 
 async function visibleProposal(projectKey: string, row: repo.ProposalRow): Promise<boolean> {
@@ -470,8 +509,11 @@ export async function acceptProposal({ payload, context }: Request<{ proposalId:
     if (!row || row.project_key !== projectKey || !(await visibleProposal(projectKey, row))) return { ok: false, error: 'unknown proposal' };
     const r = await acceptPending(projectKey, row.id, accountId);
     if (r.decidedBefore) return { ok: false, error: `The proposal was already ${r.status}.` };
-    if (r.status === 'stale') return { ok: false, error: `Not applied: the piles changed since it was proposed (${r.detail?.replace(/^stale: /, '') ?? ''}).` };
-    return r.status === 'accepted' ? { ok: true, status: r.status } : { ok: false, error: `Not applied: ${r.detail ?? 'it no longer fits the piles'}` };
+    if (r.status === 'accepted') return { ok: true, status: r.status };
+    const detail = r.detail ?? '';
+    const name = await pileNamer(projectKey, detail.match(PILE_ID) ?? []);
+    if (r.status === 'stale') return { ok: false, error: `Not applied: the piles changed since it was proposed (${withPileNames(detail.replace(/^stale: /, ''), name)}).` };
+    return { ok: false, error: `Not applied: ${detail ? withPileNames(detail, name) : 'it no longer fits the piles'}` };
   });
 }
 

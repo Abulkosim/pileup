@@ -173,6 +173,8 @@ describe('Forge LLM adapter', () => {
   beforeEach(() => resetAll());
   const req = { system: 's', user: 'u', tool: SIGNATURE_TOOL, model: 'claude-haiku-5-5' };
   it('the app adapter sends no temperature, so Forge accepts it for Haiku 5.5', async () => {
+    const { runMigrations } = await import('../../src/forge/schema.js');
+    await runMigrations(); // the app adapter keeps the daily AI spend in SQL
     fakeLlm.scripted = () => ({ ok: 1 });
     await expect(forgeLlm.callTool(req)).resolves.toMatchObject({ args: { ok: 1 } });
   });

@@ -285,6 +285,17 @@ export const MIGRATIONS: ReadonlyArray<readonly [name: string, ddl: string]> = [
   ['v053_idx_demo_requests_issue', 'CREATE INDEX IF NOT EXISTS idx_demo_requests_issue ON demo_requests (issue_key)'],
   // The requester's identity when it is not the Jira reporter (a demo request: the agent who loaded it reported it).
   ['v054_tickets_requester_key', 'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS requester_key VARCHAR(255)'],
+  // The site's AI spend per UTC day (nano-dollars), for the daily budget (src/forge/budget.ts).
+  [
+    'v055_ai_spend',
+    `CREATE TABLE IF NOT EXISTS ai_spend (
+      day VARCHAR(10) NOT NULL PRIMARY KEY,
+      nano_usd BIGINT NOT NULL,
+      input_tokens BIGINT NOT NULL,
+      output_tokens BIGINT NOT NULL,
+      calls INT NOT NULL
+    )`,
+  ],
 ];
 
 for (const [name, ddl] of MIGRATIONS) migrationRunner.enqueue(name, ddl);

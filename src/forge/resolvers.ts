@@ -12,6 +12,7 @@ import { applyProposals, type Proposal } from '../core/index';
 import { callerVisibility, Denied, permittedKeys, requireAgent } from './auth';
 import { now } from './clock';
 import type { ActionResult, DemoStatusView, OneOffView, PendingProposalView, PileView, PileupDefs, PortalDefs, QueueView, RequestDetailView, SendStatusView } from './contract';
+import { budgetReached } from './budget';
 import { isMissingTable } from './db';
 import { demoStatus, loadDemoBatch as loadDemo } from './demo/load';
 import * as jira from './jira';
@@ -84,7 +85,8 @@ export async function getQueueView({ payload, context }: Request<{ timeZone?: st
   const t = now();
   try {
     await schemaReady();
-    return queueView(await loadSnapshot(c.projectKey, t, callerVisibility), t, payload?.timeZone);
+    const view = queueView(await loadSnapshot(c.projectKey, t, callerVisibility), t, payload?.timeZone);
+    return (await budgetReached()) ? { ...view, budgetReached: true } : view;
   } catch (e) {
     if (isMissingTable(e) || e instanceof SchemaPending) return emptyView(t, 'Pileup is setting up its storage. Requests appear here a few minutes after they arrive.');
     throw e;

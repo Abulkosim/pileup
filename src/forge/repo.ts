@@ -955,3 +955,19 @@ export async function dropDemoIntent(projectKey: string, seedId: string): Promis
   await exec('DELETE FROM demo_requests WHERE project_key = ? AND seed_id = ? AND issue_key IS NULL', projectKey, seedId);
 }
 
+// ---------------------------------------------------------------- AI spend
+
+export async function spentNanoUsd(day: string): Promise<number> {
+  const r = await select<{ nano_usd: number }>('SELECT nano_usd FROM ai_spend WHERE day = ?', day);
+  return Number(r[0]?.nano_usd ?? 0);
+}
+
+export async function addSpend(day: string, nanoUsd: number, inputTokens: number, outputTokens: number): Promise<void> {
+  await exec(
+    'INSERT INTO ai_spend (day, nano_usd, input_tokens, output_tokens, calls) VALUES (?, ?, ?, ?, 1) ON DUPLICATE KEY UPDATE nano_usd = nano_usd + VALUES(nano_usd), input_tokens = input_tokens + VALUES(input_tokens), output_tokens = output_tokens + VALUES(output_tokens), calls = calls + 1',
+    day,
+    Math.ceil(nanoUsd),
+    inputTokens,
+    outputTokens,
+  );
+}

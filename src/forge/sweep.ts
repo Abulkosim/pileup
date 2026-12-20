@@ -1,6 +1,7 @@
 // The one scheduled trigger (fiveMinute). Applies pending migrations (minor versions do not fire the upgrade
 // event), finishes engine changes a crash cut short, requests a reconcile pass for each project that is due, and re-queues work that never finished: ingests
 // whose job was dropped, and sends that stopped. The work itself runs in the consumer.
+import { budgetReached } from './budget';
 import { now } from './clock';
 import { getRequest } from './jira';
 import { pushJob } from './jobs';
@@ -18,6 +19,8 @@ export async function sweep(): Promise<{ requested: string[]; requeued: number }
   const t = now();
   const requested: string[] = [];
   let requeued = 0;
+  // While the day's AI budget is used up, model work already waits in the queue (jobs.ts): nothing more is added.
+  const spent = await budgetReached(t);
   for (const m of await repo.listMeta()) {
     // A change committed but cut short (a crash) is finished here even if no other writer comes along.
     if ((await repo.openJournals(m.project_key)).length) {
@@ -25,12 +28,12 @@ export async function sweep(): Promise<{ requested: string[]; requeued: number }
         if (!(e instanceof EngineBusy)) throw e;
       });
     }
-    if (passDue(m, t)) {
+    if (!spent && passDue(m, t)) {
       await repo.notePassRequested(m.project_key, t);
       await pushJob({ kind: 'reconcile', projectKey: m.project_key, now: t, after: Number(m.pass_count ?? 0) });
       requested.push(m.project_key);
     }
-    for (const s of await repo.stuckIngests(m.project_key, t - 86_400_000, t - STUCK_AFTER_MS, MAX_INGEST_TRIES, 20)) {
+    for (const s of spent ? [] : await repo.stuckIngests(m.project_key, t - 86_400_000, t - STUCK_AFTER_MS, MAX_INGEST_TRIES, 20)) {
       await repo.noteIngestTry(s.issue_key);
       await pushJob({ kind: 'ingest', issueKey: s.issue_key, projectKey: m.project_key });
       requeued++;

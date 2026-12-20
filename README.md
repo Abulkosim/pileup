@@ -2,6 +2,8 @@
 
 **Answer once. Nobody's the last to know.**
 
+[Watch the 3-minute demo](https://youtu.be/YCmL-ucMWbc)
+
 I lead the support team at a company that makes warehouse and shipping software. On October 27 we shipped a release. Over the next three days, nine customers wrote to us about it, in French and in English, each in their own words. It was one cause. We answered them one by one. By the third day we knew the cause, and the last of them were still waiting to hear it.
 
 Behind every logistics request is something that isn't moving: labels that won't print, orders that won't leave the warehouse, a shop that has to explain the delay to its own customers. The cost of a slow pile isn't the tickets. It's the people waiting.

@@ -6,7 +6,7 @@ import { token } from '@atlaskit/tokens';
 import VisuallyHidden from '@atlaskit/visually-hidden';
 
 import type { PileView, QueueView } from '../data/types';
-import { plural, type Format } from '../lib/format';
+import { duration, plural, untoldPeople, type Format } from '../lib/format';
 import { FORMING_FILL, INK, QUIET_OPACITY, STATE_LABEL, STATE_TONE, pileInk } from '../lib/tone';
 import { useElementWidth } from '../lib/useElementWidth';
 import { useWide } from '../lib/useWide';
@@ -79,27 +79,36 @@ const lineOne = xcss({ display: 'flex', alignItems: 'baseline', justifyContent: 
 const whole = xcss({ whiteSpace: 'nowrap', minWidth: '0', fontVariantNumeric: 'tabular-nums' });
 
 /** "6 min ago", "5 h ago", "2 d ago": short enough that a lane never truncates it. */
-function age(ms: number): string {
-	const m = Math.max(0, Math.round(ms / 60e3));
-	if (m < 60) return `${m} min ago`;
-	const h = Math.round(m / 60);
-	if (h < 36) return `${h} h ago`;
-	return `${Math.round(h / 24)} d ago`;
+const age = (ms: number) => `${duration(ms)} ago`;
+
+export interface LaneFact {
+	text: string;
+	long: string;
+	danger?: boolean;
+	/** Said to screen readers only: the lane has no room to show it. */
+	hidden?: boolean;
 }
 
 /**
  * What a lead needs from a lane without opening it, at most two facts so the lane never truncates:
- * who has heard nothing (or how many orders are verified), then whether it still grows.
+ * who has heard nothing and how long the longest of them has waited ("7 not told · waiting 3 d"), or else how many
+ * orders are verified and whether it still grows.
  */
-export function laneFacts(p: PileView, now: number, fmt: Format): { text: string; long: string; danger?: boolean }[] {
-	const out: { text: string; long: string; danger?: boolean }[] = [];
+export function laneFacts(p: PileView, now: number, fmt: Format): LaneFact[] {
+	const out: LaneFact[] = [];
 	const untold = Object.values(p.untold).reduce<number>((a, b) => a + (b ?? 0), 0);
-	if (untold > 0 && p.state !== 'forming') out.push({ text: `${untold} not told`, long: `${plural(untold, 'requester')} not told`, danger: true });
-	else if (p.state === 'verifying') out.push({ text: `${p.verified} verified`, long: `${p.verified} orders verified` });
-	if (p.state !== 'cleared') {
-		const a = age(now - Date.parse(p.last));
-		out.push({ text: a, long: `newest request ${a}` });
-	} else out.push({ text: fmt.day(p.last), long: `last request ${fmt.day(p.last)}` });
+	const { oldest } = untoldPeople([p]);
+	const newest = p.state !== 'cleared' ? age(now - Date.parse(p.last)) : null;
+	if (untold > 0 && p.state !== 'forming') {
+		out.push({ text: `${untold} not told`, long: `${plural(untold, 'requester')} not told`, danger: true });
+		if (oldest) {
+			out.push({ text: `waiting ${duration(now - Date.parse(oldest))}`, long: `the longest waiting ${duration(now - Date.parse(oldest), true)}` });
+			if (newest) out.push({ text: newest, long: `newest request ${newest}`, hidden: true });
+			return out;
+		}
+	} else if (p.state === 'verifying') out.push({ text: `${p.verified} verified`, long: `${p.verified} orders verified` });
+	if (newest) out.push({ text: newest, long: `newest request ${newest}` });
+	else out.push({ text: fmt.day(p.last), long: `last request ${fmt.day(p.last)}` });
 	return out;
 }
 
@@ -170,12 +179,14 @@ function ArrivalsStripImpl({ queue, piles, oneOffAts, selectedId, onSelect, win,
 									<Lozenge appearance={STATE_TONE[p.state]}>{STATE_LABEL[p.state]}</Lozenge>
 								</Box>
 								<Box xcss={whole}>
-									{laneFacts(p, end, fmt).map((f, j) => (
-										<Text key={j} size="small" color={f.danger ? 'color.text.danger' : 'color.text.subtle'} weight={f.danger ? 'semibold' : 'regular'}>
-											{j > 0 ? ' · ' : ''}
-											{f.text}
-										</Text>
-									))}
+									{laneFacts(p, end, fmt)
+										.filter((f) => !f.hidden)
+										.map((f, j) => (
+											<Text key={j} size="small" color={f.danger ? 'color.text.danger' : 'color.text.subtle'} weight={f.danger ? 'semibold' : 'regular'}>
+												{j > 0 ? ' · ' : ''}
+												{f.text}
+											</Text>
+										))}
 								</Box>
 							</Inline>
 						</Box>

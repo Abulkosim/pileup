@@ -27,7 +27,7 @@ import { openRequest } from './lib/openRequest';
 import { CORE_NOTE, isUnknown, type DemoStatusView, type PendingProposalView, type QueueSource } from './data/source';
 import { sendActive, type SendStatus } from './data/send';
 import type { Lang, PileView, QueueView } from './data/types';
-import { langCounts, makeFormat, plural, sumCounts } from './lib/format';
+import { duration, langCounts, makeFormat, plural, sumCounts, untoldPeople } from './lib/format';
 import { FORMING_FILL, INK } from './lib/tone';
 import { useDemoLoad } from './lib/useDemoLoad';
 import { useWide } from './lib/useWide';
@@ -40,6 +40,7 @@ const pageStyles = xcss({
 	maxWidth: '1600px',
 });
 const titleRow = xcss({ display: 'flex', alignItems: 'center', gap: 'space.200', minHeight: '32px' });
+const peopleRow = xcss({ marginBlockStart: 'space.050' });
 const metaRow = xcss({ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 'space.200', rowGap: 'space.050', marginBlockStart: 'space.050' });
 const reviewLink = xcss({
 	font: 'font.body',
@@ -637,6 +638,7 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 	const nothingRead = queue.readCount === 0 && piles.length === 0 && oneOffAts.length === 0;
 	const inPiles = piles.reduce((a, p) => a + p.blast.requests, 0);
 	const headline = statement(inPiles, Math.max(queue.readCount, inPiles + oneOffAts.length), piles.length);
+	const waiting = piles.length ? peopleStatement(untoldPeople(piles), Date.parse(queue.now)) : null;
 
 	const winLabel = win === '72h' ? 'last 72 hours' : win === '7d' ? 'last 7 days' : `since ${fmt.day(queue.readSince)}`;
 	const cap = 10;
@@ -691,6 +693,13 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 					</Box>
 				)}
 			</Box>
+			{waiting && (
+				<Box xcss={peopleRow} data-people-waiting>
+					<Text as="p" size="large">
+						{waiting}
+					</Text>
+				</Box>
+			)}
 			{!nothingRead && (
 				<Box xcss={metaRow}>
 					<Text color="color.text.subtle" as="span">
@@ -854,6 +863,7 @@ export function QueuePage({ queue, source, reload, refreshError, unread = [] }: 
 					<PileDetail
 						pile={selected}
 						fmt={fmt}
+						now={queue.now}
 						cap={cap}
 						expanded={expanded}
 						onExpand={expand}
@@ -937,6 +947,17 @@ function statement(inPiles: number, total: number, piles: number): string {
 	const causes = piles === 1 ? 'one cause' : `${piles} causes`;
 	if (inPiles >= total) return `All ${plural(total, 'request')} come from ${causes}`;
 	return `${inPiles} of ${plural(total, 'request')} come from ${causes}`;
+}
+
+/**
+ * The page's second statement: the people in piles who have heard nothing yet, and how long the longest of them has
+ * waited since their request. "21 people haven’t heard from us yet. The longest has waited 3 days."
+ */
+function peopleStatement({ people, oldest }: { people: number; oldest: string | null }, now: number): string {
+	if (people === 0 || !oldest) return 'Everyone in a pile has heard from us.';
+	const waited = duration(now - Date.parse(oldest), true);
+	if (people === 1) return `1 person hasn’t heard from us yet. They have waited ${waited}.`;
+	return `${people} people haven’t heard from us yet. The longest has waited ${waited}.`;
 }
 
 function countLangs(members: PileView['members']): Partial<Record<Lang, number>> {

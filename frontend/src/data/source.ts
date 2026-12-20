@@ -2,7 +2,7 @@ import type { ActionResult, PendingProposalView, PortalDefs, RequestDetailView }
 import { DeniedError } from './denied';
 import fixture from './fixture.json';
 import fixtureProposals from './fixture-proposals.json';
-import type { DemoStatusView, Lang, OneOffView, PileView, QueueView } from './types';
+import type { DemoStatusView, Lang, MemberView, OneOffView, PileView, QueueView } from './types';
 
 export type { ActionResult, DemoStatusView, PendingProposalView, RequestDetailView };
 
@@ -329,12 +329,22 @@ export function fixturePortalSource(
 		unposted = false,
 		lost = false,
 		setup = false,
-	}: { fail?: boolean; denied?: boolean; unposted?: boolean; lost?: boolean; setup?: boolean } = {},
+		others,
+	}: {
+		fail?: boolean;
+		denied?: boolean;
+		unposted?: boolean;
+		lost?: boolean;
+		setup?: boolean;
+		/** Preview only: replace the fixture's count of other customers (to show 0 and 1, which the fixture lacks). */
+		others?: number;
+	} = {},
 ): PortalSource {
 	return {
 		status: async () => {
 			if (denied) throw new DeniedError('This status is only for the person who raised the request.');
-			return fixtureRequestStatus(requestKey);
+			const st = fixtureRequestStatus(requestKey);
+			return others === undefined || !st.grouped ? st : { ...st, others };
 		},
 		answer: (_answer, _comment, submissionId) =>
 			new Promise((ok) => {
@@ -361,9 +371,12 @@ export function fixturePortalSource(
 export function fixtureRequestStatus(key: string): RequestStatus {
 	const pile = FIXTURE.piles.find((p) => p.members.some((m) => m.id === key));
 	const member = pile?.members.find((m) => m.id === key);
-	if (!pile || !member || pile.state === 'forming') return { grouped: false, updates: 0, lastUpdateAt: null };
+	if (!pile || !member || pile.state === 'forming') return { grouped: false, updates: 0, lastUpdateAt: null, others: 0 };
 	// Updates the requester received: those sent after their request arrived, or all of them if they were told.
 	const got = pile.updates.filter((u) => Date.parse(u.sentAt) >= Date.parse(member.at));
 	const updates = got.length || (member.told ? pile.updates.length : 0);
-	return { grouped: true, updates, lastUpdateAt: updates ? (pile.updates.at(-1)?.sentAt ?? null) : null };
+	// Other people in the pile, each once. The fixture has no accounts, so a person is a name and an organization.
+	const who = (m: MemberView) => `${m.requester.name}\u0000${m.requester.org}`;
+	const others = new Set(pile.members.map(who).filter((w) => w !== who(member))).size;
+	return { grouped: true, updates, lastUpdateAt: updates ? (pile.updates.at(-1)?.sentAt ?? null) : null, others };
 }

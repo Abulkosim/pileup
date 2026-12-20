@@ -6,7 +6,7 @@ import { Box, Stack, Text, media, xcss } from '@atlaskit/primitives';
 import Tooltip from '@atlaskit/tooltip';
 
 import type { Lang, PileView } from '../data/types';
-import { type Format } from '../lib/format';
+import { duration, sumCounts, untoldPeople, type Format } from '../lib/format';
 import { STATE_LABEL, STATE_TONE } from '../lib/tone';
 import type { PendingProposalView } from '../data/source';
 import { MemberFan } from './MemberFan';
@@ -56,6 +56,8 @@ const bodyStyles = xcss({
 interface Props {
 	pile: PileView;
 	fmt: Format;
+	/** The view's "now" (ISO), for how long people have waited. */
+	now: string;
 	cap: number;
 	expanded: boolean;
 	onExpand: () => void;
@@ -93,6 +95,7 @@ export function PileDetail(p: Props) {
 	const { pile, fmt } = p;
 	const span = spanText(pile, fmt);
 	const b = pile.blast;
+	const waiting = waitingText(pile, Date.parse(p.now));
 
 	return (
 		<Box as="section" aria-labelledby="pile-title">
@@ -127,7 +130,7 @@ export function PileDetail(p: Props) {
 				<Box as="dd" xcss={ddStyles}>
 					<Box as="ul" xcss={itemsStyles} aria-label="Blast radius">
 						<Stat title="Requests" value={String(b.requests)} note={span} />
-						<Stat title="Requesters" value={String(b.requesters)} />
+						<Stat title="Requesters" value={String(b.requesters)} note={waiting} tone={waiting ? 'danger' : undefined} />
 						<Stat title="Clients" value={String(b.clients.length)} detail={b.clients.join(', ')} />
 						<Stat title="Sites" value={String(b.sites.length)} detail={b.sites.join(', ')} />
 						<Stat title="Orders named" value={String(b.orders.length)} detail={b.orders.join(', ')} />
@@ -185,7 +188,7 @@ export function PileDetail(p: Props) {
 }
 
 /** One blast-radius number. Names behind a count are a tooltip away, so the line never truncates. */
-function Stat({ title, value, note, detail }: { title: string; value: string; note?: string; detail?: string }) {
+function Stat({ title, value, note, detail, tone }: { title: string; value: string; note?: string; detail?: string; tone?: 'danger' }) {
 	const body = (
 		<>
 			<Text size="small" color="color.text.subtlest">
@@ -193,7 +196,7 @@ function Stat({ title, value, note, detail }: { title: string; value: string; no
 			</Text>
 			<Text weight="semibold">{value}</Text>
 			{note && (
-				<Text size="small" color="color.text.subtle">
+				<Text size="small" color={tone === 'danger' ? 'color.text.danger' : 'color.text.subtle'}>
 					{note}
 				</Text>
 			)}
@@ -222,4 +225,15 @@ function spanText(pile: PileView, fmt: Format): string {
 	if (ats.length < 2) return ats.length ? fmt.day(new Date(ats[0]).toISOString()) : '';
 	const h = (Math.max(...ats) - Math.min(...ats)) / 3600e3;
 	return h < 36 ? `in ${Math.max(1, Math.round(h))} h` : `over ${Math.round(h / 24)} days`;
+}
+
+/**
+ * "7 not told, longest waiting 3 days": the requesters who have heard nothing and how long the longest of them has
+ * waited. Once folded, the count is the server's recipient count (the one Send uses); before, every requester.
+ */
+function waitingText(pile: PileView, now: number): string | undefined {
+	const { people, oldest } = untoldPeople([pile]);
+	const n = pile.state === 'forming' ? people : sumCounts(pile.untold);
+	if (!n || !oldest) return undefined;
+	return `${n} not told, longest waiting ${duration(now - Date.parse(oldest), true)}`;
 }

@@ -57,5 +57,5 @@ Storm detectors catch the spike. A slow pile has none: one or two requests a day
 forge, forge-llm, forge-sql, rovo, rovo-mcp, jira-service-management, atlaskit, react, typescript
 
 ## Links
-- Install link: (after production deploy)
+- Install link: see `submission/INSTALL_LINK.txt` (paste the full link).
 - Video: (after upload)

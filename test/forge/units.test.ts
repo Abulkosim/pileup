@@ -120,6 +120,18 @@ describe('words', () => {
     expect(draftBody(f, 'ES')).toContain('con GLS a Alemania');
     expect(draftBody(f, 'EN')).toContain('with GLS to Germany');
   });
+  it('ends a sentence once after an abbreviation ("a EE. UU.. Afecta", seen live)', () => {
+    const f = pileFacts([sig({ carrier: 'Colissimo', carrier_country: 'US' })]);
+    expect(draftBody(f, 'ES')).toContain('con Colissimo a EE. UU. Afecta');
+    for (const symptom of SYMPTOMS)
+      for (const carrier of [...CARRIERS, null])
+        for (const country of ['DE', 'US', 'NL', 'GB', 'XX', null])
+          for (const l of ['FR', 'EN', 'ES'] as const) {
+            const body = draftBody(pileFacts([sig({ symptom, carrier, carrier_country: country })]), l, { requesters: 1 });
+            expect(body, body).not.toMatch(/\.\.|\. ?\./);
+            expect(draftBody(pileFacts([sig({ symptom, carrier, carrier_country: country })]), l)).not.toMatch(/\.\./);
+          }
+  });
   it('never says a word twice in a headline ("Email emails not sent", seen live)', () => {
     expect(headline(pileFacts([sig({ symptom: 'notification_missing', system: 'email' })]))).toBe('Emails not sent');
     const stem = (w: string) => w.toLowerCase().replace(/(?<=\w{3})s$/, '');

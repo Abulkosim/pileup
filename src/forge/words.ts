@@ -155,13 +155,16 @@ function what(f: PileFacts, lang: Lang): string {
  * what the workflow does: the request stays open. It does not promise another message (a requester told once is
  * not written to again by a later update).
  */
+/** Ends a sentence once: a phrase that already ends with a period ("EE. UU.") gets no second one. */
+export const sentence = (s: string) => (/[.!?…]$/.test(s) ? s : `${s}.`);
+
 const TEMPLATE: Record<Lang, (w: string, several: boolean) => string> = {
   EN: (w, several) =>
-    `Hello, we know about a problem with ${w}.${several ? ' It affects several customers, not only you, and our team' : ' Our team'} is working on it. You don't need to do anything for now. Your request stays open until your order is moving again.`,
+    `Hello, we know about a problem with ${sentence(w)}${several ? ' It affects several customers, not only you, and our team' : ' Our team'} is working on it. You don't need to do anything for now. Your request stays open until your order is moving again.`,
   FR: (w, several) =>
-    `Bonjour, nous connaissons un problème qui touche ${w}.${several ? ' Il concerne plusieurs clients, pas seulement vous, et notre équipe y travaille.' : ' Notre équipe y travaille.'} Vous n’avez rien à faire pour l’instant. Votre demande reste ouverte jusqu’à ce que votre commande reparte.`,
+    `Bonjour, nous connaissons un problème qui touche ${sentence(w)}${several ? ' Il concerne plusieurs clients, pas seulement vous, et notre équipe y travaille.' : ' Notre équipe y travaille.'} Vous n’avez rien à faire pour l’instant. Votre demande reste ouverte jusqu’à ce que votre commande reparte.`,
   ES: (w, several) =>
-    `Hola, conocemos un problema que afecta a ${w}.${several ? ' Afecta a varios clientes, no solo a usted, y nuestro equipo está trabajando en ello.' : ' Nuestro equipo está trabajando en ello.'} No tiene que hacer nada por ahora. Su solicitud sigue abierta hasta que su pedido vuelva a moverse.`.replace(/ a el /g, ' al '),
+    `Hola, conocemos un problema que afecta a ${sentence(w)}${several ? ' Afecta a varios clientes, no solo a usted, y nuestro equipo está trabajando en ello.' : ' Nuestro equipo está trabajando en ello.'} No tiene que hacer nada por ahora. Su solicitud sigue abierta hasta que su pedido vuelva a moverse.`.replace(/ a el /g, ' al '),
 };
 
 export const wordCount = (s: string) => s.trim().split(/\s+/).length;

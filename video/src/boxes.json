@@ -1,0 +1,158 @@
+{
+ "pile-top": {
+  "lane": {
+   "x": 385,
+   "y": 554,
+   "width": 178.9375,
+   "height": 16
+  }
+ },
+ "queue": {
+  "keys": [
+   "FUL-90",
+   "FUL-83",
+   "FUL-71",
+   "FUL-66",
+   "FUL-61",
+   "FUL-55",
+   "FUL-45",
+   "FUL-38"
+  ]
+ },
+ "verified-top": {
+  "lane": {
+   "x": 385,
+   "y": 650,
+   "width": 178.9375,
+   "height": 16
+  }
+ },
+ "rovo-ask": {},
+ "pull-flag": {},
+ "draft-1": {
+  "draft": {
+   "x": 1436,
+   "y": 832,
+   "width": 420,
+   "height": 154
+  },
+  "send": {
+   "x": 1436,
+   "y": 994,
+   "width": 153.984375,
+   "height": 32
+  }
+ },
+ "pile-detail": {
+  "why": {
+   "x": 384,
+   "y": 702,
+   "width": 28,
+   "height": 16
+  },
+  "blast": {
+   "x": 384,
+   "y": 726,
+   "width": 73.15625,
+   "height": 16
+  },
+  "fold": {
+   "x": 1436,
+   "y": 884,
+   "width": 157.09375,
+   "height": 32
+  }
+ },
+ "pull-hover": {
+  "x": {
+   "x": 1364,
+   "y": 858,
+   "width": 24,
+   "height": 24
+  }
+ },
+ "pull-undone": {},
+ "sent": {
+  "posted": {
+   "x": 1436,
+   "y": 664,
+   "width": 420,
+   "height": 16
+  }
+ },
+ "portal": {
+  "panel": {
+   "x": 684,
+   "y": 62,
+   "width": 552,
+   "height": 338
+  }
+ },
+ "draft-0": {
+  "draft": {
+   "x": 1436,
+   "y": 832,
+   "width": 420,
+   "height": 154
+  },
+  "send": {
+   "x": 1436,
+   "y": 994,
+   "width": 153.984375,
+   "height": 32
+  }
+ },
+ "verified": {
+  "state": {
+   "x": 390,
+   "y": 382,
+   "width": 46.03125,
+   "height": 16
+  }
+ },
+ "main": {
+  "headline": {
+   "x": 384,
+   "y": 150,
+   "width": 446.890625,
+   "height": 28
+  },
+  "people": {
+   "x": 384,
+   "y": 184,
+   "width": 1472,
+   "height": 24
+  },
+  "lanes": {
+   "x": 384,
+   "y": 255,
+   "width": 150.3125,
+   "height": 20
+  }
+ },
+ "send-undo": {
+  "undo": {
+   "x": 1449,
+   "y": 1059,
+   "width": 57.46875,
+   "height": 32
+  }
+ },
+ "rovo-answer": {},
+ "rovo-mid": {},
+ "draft-2": {
+  "draft": {
+   "x": 1436,
+   "y": 832,
+   "width": 420,
+   "height": 154
+  },
+  "send": {
+   "x": 1436,
+   "y": 994,
+   "width": 153.984375,
+   "height": 32
+  }
+ },
+ "portal-answered": {}
+}

@@ -32,7 +32,7 @@ export const Still: React.FC<{ src: string; keys: CamKey[]; children?: React.Rea
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{ opacity: fadeIn ? ramp(f, 0, fadeIn) : 1, background: C.bg }}>
-      <PageCam src={`shots/${src}.png`} pageH={1080} keys={clampKeys(keys)}>{children}</PageCam>
+      <PageCam src={`shots/${src}.jpg`} pageH={1080} keys={clampKeys(keys)}>{children}</PageCam>
     </AbsoluteFill>
   );
 };
@@ -40,13 +40,19 @@ export const Still: React.FC<{ src: string; keys: CamKey[]; children?: React.Rea
 /** Several stills of one screen in sequence, cross-faded, under one camera. */
 export const Flip: React.FC<{ srcs: { src: string; at: number; dy?: number }[]; keys: CamKey[]; children?: React.ReactNode; xfade?: number; dir?: string }> = ({ srcs, keys, children, xfade = 8, dir = 'shots' }) => {
   const f = useCurrentFrame();
+  // Only two images are ever mounted: the last one fully in, and the one fading in over it.
+  let cur = 0;
+  for (let i = 1; i < srcs.length; i++) if (f >= srcs[i].at) cur = i;
+  const o = cur > 0 ? ramp(f, srcs[cur].at, xfade) : 1;
+  const base = o < 1 && cur > 0 ? cur - 1 : cur;
+  const img = (i: number, opacity: number) => (
+    <Img key={srcs[i].src} src={staticFile(`${dir}/${srcs[i].src}.jpg`)} style={{ position: 'absolute', left: 0, top: srcs[i].dy ?? 0, width: 1920, height: 1080, opacity }} />
+  );
   return (
     <AbsoluteFill style={{ background: C.bg }}>
-      <PageCam src={`${dir}/${srcs[0].src}.png`} pageH={1080} keys={clampKeys(keys)}>
-        {srcs.slice(1).map((s) => {
-          const o = ramp(f, s.at, xfade);
-          return o > 0 ? <Img key={s.src} src={staticFile(`${dir}/${s.src}.png`)} style={{ position: 'absolute', left: 0, top: s.dy ?? 0, width: 1920, height: 1080, opacity: o }} /> : null;
-        })}
+      <PageCam src={null} pageH={1080} keys={clampKeys(keys)}>
+        {img(base, 1)}
+        {base !== cur && img(cur, o)}
         {children}
       </PageCam>
     </AbsoluteFill>

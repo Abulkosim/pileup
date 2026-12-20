@@ -47,6 +47,7 @@ export const Close: React.FC = () => {
             <div style={{ font: `700 128px ${FONT}`, color: C.text, letterSpacing: -3 }}>Pileup</div>
             <div style={{ font: `500 50px ${FONT}`, color: C.subtle, marginTop: 18, letterSpacing: -0.5 }}>Answer once. Nobody's the last to know.</div>
             <div style={{ font: `500 28px ${FONT}`, color: C.subtlest, marginTop: 56 }}>For Jira Service Management · Built on Forge</div>
+            <div style={{ font: `500 28px ${FONT}`, color: C.subtle, marginTop: 14 }}>Try it on any empty service project: Queues, Pileup, Load demo requests.</div>
           </div>
         </AbsoluteFill>
       )}

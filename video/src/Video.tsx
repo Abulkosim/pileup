@@ -15,7 +15,7 @@ const G = 14; // gap between voice lines
 // ---- the single source of timing: each shot's length and its voice lines (offset in the shot)
 type Shot = { id: string; dur: number; voice: [Parameters<typeof vf>[0], number][] };
 const s1a = 15, s1b = s1a + vf('v01') + G;
-const s2a = 75, s2b = s2a + vf('v04') + 70;
+const s2a = 30, s2b = s2a + vf('v04') + 70;
 const SHOTS_RAW: Shot[] = [
   { id: 'cold', dur: COLD_OPEN_LEN, voice: [] },
   { id: 'queue', dur: s1b + vf('v02') + 16, voice: [['v01', s1a], ['v02', s1b]] },
@@ -35,20 +35,20 @@ export const TOTAL = SHOTS.reduce((a, s) => a + s.dur, 0);
 
 // ---- shots
 const QueueShot: React.FC<{ d: number }> = ({ d }) => (
-  <Still src="queue" keys={[{ frame: 0, cx: 960, cy: 540, zoom: 1 }, { frame: d, cx: 1100, cy: 600, zoom: 1.22 }]} />
+  <Still src="queue" keys={[{ frame: 0, cx: 760, cy: 480, zoom: 2.0 }, { frame: d, cx: 760, cy: 760, zoom: 2.1 }]} />
 );
 
 const LoadShot: React.FC<{ d: number }> = ({ d }) => {
   const f = useCurrentFrame();
-  const t0 = 60, t1 = s2b - 20;                 // time-lapse window
+  const t0 = 50, t1 = s2b - 20;                 // time-lapse window
   const frames = LOAD as string[];
   const step = (t1 - t0) / Math.max(1, frames.length - 1);
-  const srcs = [{ src: 'offer', at: 0 }, { src: 'hover', at: 40 }, ...frames.map((n, i) => ({ src: n, at: Math.round(t0 + i * step) })), { src: 'main', at: t1 + 5 }];
+  const srcs = [{ src: 'offer', at: 0 }, { src: 'hover', at: 34 }, ...frames.map((n, i) => ({ src: n, at: Math.round(t0 + i * step) })), { src: 'main', at: t1 + 5 }];
   const head = bx('main', 'headline'), people = bx('main', 'people');
   return (
     <>
-      <Flip dir="load" srcs={srcs} xfade={Math.min(10, Math.max(3, Math.floor(step)))}
-        keys={[{ frame: 0, cx: 1200, cy: 520, zoom: 1.25 }, { frame: t0, cx: 1200, cy: 520, zoom: 1.25 }, { frame: t0 + 40, cx: 1085, cy: 540, zoom: 1.15 }, { frame: s2b - 10, cx: 1085, cy: 540, zoom: 1.15 }, head ? on(s2b + 30, [head.x + 520, (head.y + (people?.y ?? head.y)) / 2 + 20], 1.7) : FULL(s2b + 30), head ? on(d, [head.x + 520, (head.y + (people?.y ?? head.y)) / 2 + 20], 1.75) : FULL(d)]}>
+      <Flip dir="load" srcs={srcs} xfade={3}
+        keys={[{ frame: 0, cx: 900, cy: 420, zoom: 1.45 }, { frame: t0, cx: 900, cy: 420, zoom: 1.45 }, { frame: t0 + 30, cx: 960, cy: 430, zoom: 1.4 }, { frame: s2b - 10, cx: 960, cy: 430, zoom: 1.4 }, head ? on(s2b + 30, [head.x + 520, (head.y + (people?.y ?? head.y)) / 2 + 20], 1.7) : FULL(s2b + 30), head ? on(d, [head.x + 520, (head.y + (people?.y ?? head.y)) / 2 + 20], 1.75) : FULL(d)]}>
         <Ring b={people ? { ...people, width: 790 } : undefined} at={s2b + 40} pad={6} />
       </Flip>
       <Tag text="Time-lapse · 15 minutes" at={t0} until={t1} />
@@ -61,7 +61,7 @@ const PileShot: React.FC<{ d: number }> = ({ d }) => {
   const sw = 130;
   return (
     <Flip srcs={[{ src: 'pile-top', at: 0 }, { src: 'pile-detail', at: sw }]}
-      keys={[lane ? on(0, [1250, lane.y + 20], 1.15) : FULL(0), lane ? on(sw - 10, [1250, lane.y + 20], 1.15) : FULL(sw), why ? on(sw + 30, [why.x + 560, why.y + 20], 1.6) : FULL(sw + 30), why ? on(sw + 250, [why.x + 560, why.y + 20], 1.6) : FULL(sw + 250), blast ? on(sw + 300, [blast.x + 560, blast.y + 120], 1.3) : FULL(d), blast ? on(d, [blast.x + 560, blast.y + 120], 1.3) : FULL(d)]}>
+      keys={[lane ? on(0, [1080, Math.max(lane.y + 20, 600)], 1.38) : FULL(0), lane ? on(sw - 10, [1080, Math.max(lane.y + 20, 600)], 1.38) : FULL(sw), on(sw + 30, [1110, 760], 1.28), on(d, [1110, 800], 1.3)]}>
       <Ring b={lane} at={20} until={sw - 10} pad={4} />
       <Ring b={why ? { ...why, width: 1200, height: 34 } : undefined} at={sw + 50} until={sw + 270} pad={6} />
     </Flip>
@@ -83,7 +83,7 @@ const SendShot: React.FC<{ d: number }> = ({ d }) => {
   const c: [number, number] = draft ? [draft.x + draft.width / 2, draft.y + 30] : [1500, 800];
   return (
     <Flip srcs={[{ src: 'draft-0', at: 0 }, { src: 'draft-1', at: 95 }, { src: 'draft-2', at: 150 }, { src: 'send-undo', at: 205 }, { src: 'sent', at: 280 }]}
-      keys={[on(0, c, 1.45), on(200, c, 1.5), undo ? on(230, [undo.x, undo.y], 1.45) : on(230, c, 1.45), posted ? on(300, [posted.x + 200, posted.y], 1.45) : on(300, c, 1.45), posted ? on(d, [posted.x + 200, posted.y], 1.5) : on(d, c, 1.5)]}>
+      keys={[on(0, [1120, 700], 1.25), on(200, [1120, 720], 1.28), on(240, [1120, 760], 1.25), posted ? on(300, [1120, posted.y + 80], 1.3) : on(300, c, 1.3), posted ? on(d, [1120, posted.y + 90], 1.33) : on(d, c, 1.33)]}>
       <Ring b={undo} at={215} until={275} pad={4} />
       <Ring b={posted} at={295} pad={6} />
     </Flip>
@@ -103,7 +103,7 @@ const PortalShot: React.FC<{ d: number }> = ({ d }) => {
 };
 
 const RovoShot: React.FC<{ d: number }> = ({ d }) => (
-  <Flip srcs={[{ src: 'rovo-ask', at: 0 }, { src: 'rovo-answer', at: 70 }]} keys={[{ frame: 0, cx: 1700, cy: 330, zoom: 1.6 }, { frame: 60, cx: 1700, cy: 330, zoom: 1.6 }, { frame: d, cx: 1700, cy: 640, zoom: 1.6 }]} />
+  <Flip srcs={[{ src: 'rovo-ask', at: 0 }, { src: 'rovo-answer', at: 75 }]} keys={[{ frame: 0, cx: 1700, cy: 760, zoom: 1.6 }, { frame: 70, cx: 1700, cy: 760, zoom: 1.6 }, { frame: 95, cx: 1700, cy: 330, zoom: 1.6 }, { frame: d, cx: 1700, cy: 600, zoom: 1.6 }]} />
 );
 
 const BODY: Record<string, React.FC<{ d: number }>> = {

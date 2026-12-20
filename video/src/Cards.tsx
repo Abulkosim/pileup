@@ -53,12 +53,12 @@ export const ProofCard: React.FC = () => {
     <AbsoluteFill style={{ background: C.bg, fontFamily: FONT, padding: '130px 140px' }}>
       <div style={{ font: `600 52px ${FONT}`, color: C.text, letterSpacing: -0.8, ...rise(f, 0) }}>How we know it works</div>
       <div style={{ display: 'flex', gap: 90, marginTop: 110 }}>
-        <Stat f={f} at={20} n="19 of 19" label="piles found on two test sets it never saw (F1 100 and 98.9)" />
+        <Stat f={f} at={20} n="19 of 19" label="piles found on two test sets it never saw" />
         <Stat f={f} at={95} n="0" label="merges of different causes" />
         <Stat f={f} at={230} n="9 of 9" label="piles proposed on 100 real requests from our desk, checked by our team" color={C.brand} />
       </div>
       <div style={{ position: 'absolute', left: 140, bottom: 150, width: 1640, font: `400 24px/1.45 ${FONT}`, color: C.subtlest, ...rise(f, 300) }}>
-        Test sets: 436 invented requests written by a different model, scored with B-cubed. Real-desk check: a whole-week review with a larger model; data never shared.
+        Test sets: 436 invented requests written by a different model, scored with B-cubed (F1 100 and 98.9). Real-desk check: a whole-week review with a larger model, run offline on our own data and never shared.
       </div>
     </AbsoluteFill>
   );

@@ -34,9 +34,9 @@ const ROW0 = 560, ROW = 42;
 const DAYS = ['Mon 27 Oct', 'Tue 28 Oct', 'Wed 29 Oct'];
 
 const Chip: React.FC<{ lang: string; dim: number }> = ({ lang, dim }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 8px', background: C.bg, border: `1.5px solid ${C.border}`, borderRadius: 6, boxShadow: '0 1px 2px rgba(9,30,66,.12)', opacity: 1 - dim * 0.55 }}>
-    <span style={{ font: `600 13px ${FONT}`, color: C.subtle, background: C.sunken, borderRadius: 3, padding: '1px 5px' }}>{lang}</span>
-    <span style={{ width: 22, height: 6, borderRadius: 3, background: C.border }} />
+  <div style={{ display: 'flex', alignItems: 'center', gap: 7, height: 34, padding: '0 10px', background: C.bg, border: `1.5px solid ${C.border}`, borderRadius: 6, boxShadow: '0 1px 2px rgba(9,30,66,.12)', opacity: 1 - dim * 0.55 }}>
+    <span style={{ font: `600 17px ${FONT}`, color: C.subtle, background: C.sunken, borderRadius: 3, padding: '1px 5px' }}>{lang}</span>
+    <span style={{ width: 24, height: 7, borderRadius: 3, background: C.border }} />
   </div>
 );
 
@@ -99,14 +99,14 @@ export const ColdOpen: React.FC = () => {
               {/* answered: a thin line from request to reply */}
               {rp > 0 && (
                 <>
-                  <div style={{ position: 'absolute', left: xh(r.h) + 60, top: y + 13, width: (xh(r.reply!) - xh(r.h) - 60) * rp, height: 2, background: C.brand, opacity: 0.55 * (1 - dim * 0.6) }} />
-                  <div style={{ position: 'absolute', left: xh(r.reply!) - 6, top: y + 8, width: 12, height: 12, borderRadius: 6, background: C.brand, opacity: rp * (1 - dim * 0.6) }} />
+                  <div style={{ position: 'absolute', left: xh(r.h) + 84, top: y + 15, width: (xh(r.reply!) - xh(r.h) - 84) * rp, height: 2, background: C.brand, opacity: 0.55 * (1 - dim * 0.6) }} />
+                  <div style={{ position: 'absolute', left: xh(r.reply!) - 6, top: y + 10, width: 12, height: 12, borderRadius: 6, background: C.brand, opacity: rp * (1 - dim * 0.6) }} />
                 </>
               )}
               {/* still waiting: an amber band from the request to the moment the cause was known, and on */}
               {waiting && wGrow > 0 && (
                 <>
-                  <div style={{ position: 'absolute', left: xh(r.h) + 60, top: y + 6, width: (xh(HOURS) - xh(r.h) - 60) * wGrow, height: 16, background: C.formingFill, border: `1.5px solid ${C.forming}`, borderRadius: 3 }} />
+                  <div style={{ position: 'absolute', left: xh(r.h) + 84, top: y + 9, width: (xh(HOURS) - xh(r.h) - 84) * wGrow, height: 16, background: C.formingFill, border: `1.5px solid ${C.forming}`, borderRadius: 3 }} />
                   <div style={{ position: 'absolute', left: xh(HOURS) + 14, top: y + 3, font: `600 18px ${FONT}`, color: C.forming, opacity: ramp(f, 680, 16) }}>waiting</div>
                 </>
               )}

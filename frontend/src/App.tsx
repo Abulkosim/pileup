@@ -40,11 +40,20 @@ function QueueSurface({ source, loading, prepare }: { source: QueueSource; loadi
 	const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 	// Every read gets a number; only the newest one may replace the view, so an older snapshot never lands last.
 	const seq = useRef(0);
+	// Once a real view has been shown, a later "setting up" answer is a passing failure (a busy backend), not a fresh
+	// install: the page stays mounted, so a running demo load keeps going, and says the refresh failed.
+	const hadView = useRef(false);
 	const reload = useCallback(async (): Promise<boolean> => {
 		const mine = ++seq.current;
 		try {
 			const q = await source.load(tz);
 			if (mine !== seq.current) return false;
+			const stub = isSettingUp(q.source.note) && !q.piles.length && !q.readCount;
+			if (stub && hadView.current) {
+				setError(q.source.note);
+				return false;
+			}
+			if (!stub) hadView.current = true;
 			setQueue(q);
 			setError(null);
 			return true;

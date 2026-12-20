@@ -4,6 +4,7 @@
 // Migrations run only in background functions (install/upgrade consumer, sweep, worker); UI calls only check readiness.
 // Dialect: MySQL as served by TiDB. No foreign keys, no AUTO_INCREMENT (both advised against by the SQL docs);
 // ids are issue keys, engine cluster ids or random UUIDs. JSON is kept in MEDIUMTEXT so the console can show rows.
+import { isMissingTable } from './db';
 import { migrationRunner } from '@forge/sql';
 
 export const MIGRATIONS: ReadonlyArray<readonly [name: string, ddl: string]> = [
@@ -342,8 +343,11 @@ export async function schemaReady(): Promise<void> {
   let list: { name: string }[];
   try {
     list = await migrationRunner.list();
-  } catch {
-    throw new SchemaPending(MIGRATIONS.length); // a fresh install: not even the runner's table yet
+  } catch (e) {
+    // A fresh install: not even the runner's table yet. Anything else is a real error, not "setting up".
+    if (isMissingTable(e)) throw new SchemaPending(MIGRATIONS.length);
+    console.warn(`schemaReady: ${String((e as Error)?.message ?? e).slice(0, 300)}`);
+    throw e;
   }
   const done = new Set(list.map((m) => m.name));
   const missing = MIGRATIONS.filter(([n]) => !done.has(n)).length;

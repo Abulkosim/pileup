@@ -45,7 +45,9 @@ npm run eval -- --set dev --method tiered
 cd frontend && npm install && npx vite build && node scripts/drive.mjs
 ```
 
-Deploy: `forge deploy`, `forge install`, then seed a demo site with `src/forge/seed/seed.ts`. Forge LLM needs billing on the developer space.
+Deploy: `forge deploy`, `forge install`. On an empty service project, the Pileup queue page offers **Load demo requests**: it creates the 150 invented requests of the dev set (no labels) as the calling agent, in batches, and piles form within minutes. `src/forge/seed/seed.ts` does the same from the CLI with one portal customer per requester.
+
+Forge LLM is billed to the developer space from the first token. Each site has a daily AI budget, `PILEUP_DAILY_BUDGET_USD` (default 3); past it, new requests wait unread until the next UTC day and the page says so.
 
 ## Status
 

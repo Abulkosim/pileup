@@ -3,6 +3,16 @@
 Left open after hardening rounds 1–3 (review/r1-resolution.md, review/r2-resolution.md, review/r3-resolution.md). Each item gives its
 trigger, its impact and why it is acceptable for now.
 
+## Confirmed live (Dec 19–20, Forge demo site, development environment)
+
+- **1. Public comments:** an update posted through the platform comment API shows as public in JSM (`public: true` from the servicedesk comment API), in each requester's language.
+- **2. Permission keys:** the agent check and the batched permission check work; agents see their queue.
+- **3. asUser in the portal:** a licensed user answering on their own request posts their public comment ("My orders are moving again."). Not tried as an unlicensed portal-only customer. A user who is not the requester is refused.
+- **4b. Idempotent DDL:** all 55 migrations ran on install and on upgrade, with no error.
+- **Parent incident:** created on a customer-service project with no Incident, Problem or Task type (type Support), linked to every request.
+- **Demo load:** 150 requests created as the agent; their created events never arrive (the trigger's `ignoreSelf` drops events of requests the app raised, even as the user), so the load queues each ingest itself and the sweep re-queues stragglers.
+- **Model limits:** a 150-request burst hit Forge LLM's 500k tokens/minute per site; retries recovered every request.
+
 ## To verify on the first live deploy
 
 1. **Public comments go through the platform comment API.** Updates are posted with `POST /rest/api/3/issue/{key}/comment`, with `sd.public.comment {internal: false}` set explicitly and the delivery reference as a second property. JSM is then asked whether the customer sees the comment. A comment JSM shows as internal fails its delivery with a reason, so it is never counted as told. Not yet confirmed on a live site. Check the first send in the portal.

@@ -1,6 +1,6 @@
 # Testing Pileup (for judges)
 
-Pileup runs inside Jira Service Management. Plan about 30 minutes: creating the demo takes 6, and Pileup reads its 150 requests over about 20 more, so piles grow while you look around.
+Pileup runs inside Jira Service Management. Plan about 40 minutes: creating the demo takes 6, Pileup reads its 150 requests over about 20 more, and a final review comes 10 minutes later. Piles grow while you look around.
 
 ## 1. Install
 1. Open the installation link: (INSTALL LINK) and install Pileup on your Jira site. The site needs Jira Service Management. Rovo is needed only for step 6.
@@ -9,7 +9,7 @@ Pileup runs inside Jira Service Management. Plan about 30 minutes: creating the 
 ## 2. Load the demo
 1. In the new project's sidebar, open **Queues → Pileup**.
 2. Click **Load demo requests**. Pileup creates 150 invented requests from a logistics service desk, written over several days in French, English and Spanish, as you. **Keep the page open** while it shows "Creating demo requests: N of 150". If you leave, it continues when you come back.
-3. Watch the piles form on the timeline as Pileup reads the requests, oldest first (about 7 a minute). About 30 minutes after the last one is read, Pileup's review pass may propose merges ("N proposals to review"). Accept or decline them: nothing is merged without an agent.
+3. Watch the piles form on the timeline as Pileup reads the requests, oldest first (about 7 a minute). About 10 minutes after the last one is read, Pileup's review pass may propose merges ("N proposals to review"). Accept or decline them: nothing is merged without an agent.
 
 ## 3. Read a pile
 - Click a pile, for example **Colissimo US labels failing**, a slow pile: 9 requests from 6 clients over 3 days, with no spike.

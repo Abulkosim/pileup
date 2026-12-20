@@ -30,7 +30,7 @@ import { commit, fingerprint, loadEngine, withEngineLock, type LoadedEngine } fr
 const DAY = 86_400_000;
 export const PASS_EVERY_TICKETS = 25;
 /** After a finished demo load, fewer new requests than PASS_EVERY_TICKETS still get a pass this long after the last one. */
-export const CATCH_UP_MS = 30 * 60_000;
+export const CATCH_UP_MS = 10 * 60_000;
 /** A requested pass that has not run after this long is requested again; a failed pass waits this long too. */
 const REQUEST_STALE_MS = 30 * 60_000;
 /** The reconcile prompt is bounded: past this, descriptions are dropped; past it again, the pass fails (and says so). */

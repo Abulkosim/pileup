@@ -39,6 +39,11 @@ export async function sweep(): Promise<{ requested: string[]; requeued: number }
       requeued++;
     }
   }
+  // Demo requests whose queued ingest was lost (no created event comes for them: the app raised them).
+  for (const d of spent ? [] : await repo.demoNotIngested(Date.now() - STUCK_AFTER_MS, 40)) {
+    await pushJob({ kind: 'ingest', issueKey: d.issue_key, projectKey: d.project_key });
+    requeued++;
+  }
   // Upgrade backfill, a few per sweep: rows stored before issue ids were kept get theirs (visibility needs them).
   for (const r of await repo.ticketsWithoutIssueId(20)) {
     const req = await getRequest(r.issue_key).catch(() => null);

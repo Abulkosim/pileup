@@ -950,6 +950,14 @@ export async function setDemoKey(projectKey: string, seedId: string, issueKey: s
   await exec('UPDATE demo_requests SET issue_key = ? WHERE project_key = ? AND seed_id = ? AND issue_key IS NULL', issueKey, projectKey, seedId);
 }
 
+/** Demo requests created before `beforeMs` that ingest has not stored yet (their queued ingest was lost). */
+export async function demoNotIngested(beforeMs: number, limit: number): Promise<{ project_key: string; issue_key: string }[]> {
+  return select<{ project_key: string; issue_key: string }>(
+    `SELECT d.project_key, d.issue_key FROM demo_requests d LEFT JOIN tickets t ON t.issue_key = d.issue_key WHERE d.issue_key IS NOT NULL AND t.issue_key IS NULL AND d.attempt_ms < ? ORDER BY d.attempt_ms LIMIT ${Math.max(1, Math.floor(limit))}`,
+    beforeMs,
+  );
+}
+
 /** An attempt Jira refused outright (nothing was created): its intent goes. */
 export async function dropDemoIntent(projectKey: string, seedId: string): Promise<void> {
   await exec('DELETE FROM demo_requests WHERE project_key = ? AND seed_id = ? AND issue_key IS NULL', projectKey, seedId);

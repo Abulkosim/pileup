@@ -17,6 +17,7 @@ import type { Ticket } from '../../core/index';
 import { now } from '../clock';
 import type { ActionResult, DemoStatusView } from '../contract';
 import * as jira from '../jira';
+import { pushJob } from '../jobs';
 import * as repo from '../repo';
 import { anchorDelta, shiftIso } from '../seed/meta';
 import { DEMO_TICKETS } from './tickets';
@@ -82,6 +83,7 @@ export async function loadDemoBatch(projectKey: string, accountId: string | null
         const hit = t && recent.find((i) => !taken.has(i.key) && norm(i.summary) === norm(t.summary) && i.reporter === r.actor_id && (i.createdMs === null || i.createdMs >= Number(r.attempt_ms) - SKEW_MS));
         if (hit) {
           await repo.setDemoKey(projectKey, r.seed_id, hit.key);
+          await queueIngest(projectKey, hit.key, 0);
           taken.add(hit.key);
         } else if (t && Date.now() - Number(r.attempt_ms) >= RECOVER_AFTER_MS) skip.delete(r.seed_id);
       }
@@ -118,10 +120,20 @@ export async function loadDemoBatch(projectKey: string, accountId: string | null
         break;
       }
       await repo.setDemoKey(projectKey, t.id, key);
+      await queueIngest(projectKey, key, posted);
       posted++;
     }
   } finally {
     await repo.releaseDemoLock(projectKey, owner);
   }
   return { ok: true, demo: await demoStatus(projectKey) };
+}
+
+/**
+ * Jira does not send the app the created event of a request the app itself raised (the trigger ignores the app's own
+ * actions, even as the user), so the load queues each request's ingest. Spread a few seconds apart, so one batch
+ * does not hit the model's per-minute token limit at once. The sweep re-queues any that were lost.
+ */
+async function queueIngest(projectKey: string, issueKey: string, n: number): Promise<void> {
+  await pushJob({ kind: 'ingest', issueKey, projectKey }, 5 + n * 6);
 }

@@ -28,6 +28,7 @@ import { at, deliverEvents, drain, invoke, resetAll } from './harness.js';
 import { site, userHttp } from './fakes/jira.js';
 import { fakeLlm } from './fakes/llm.js';
 import { fakeSql } from './fakes/sql.js';
+import { pushed } from './fakes/events.js';
 
 const ROOT = process.cwd();
 const raw = JSON.parse(readFileSync(join(ROOT, 'data/dev/raw.json'), 'utf8')) as { tickets: Ticket[]; labels: unknown; groups: unknown };
@@ -87,6 +88,13 @@ describe('demo load, end to end on an empty site', () => {
     // Done: another call creates nothing.
     await batch();
     expect(requestCreates()).toHaveLength(150);
+    // Jira sends no created event for a request the app raised (ignoreSelf), so the load queues each ingest itself,
+    // a few seconds apart within a batch.
+    const ingests = pushed.filter((e) => e.body.kind === 'ingest');
+    expect(ingests.map((e) => e.body.issueKey).sort()).toEqual([...site.issues.keys()].sort());
+    expect(ingests.slice(0, 10).map((e) => e.delayInSeconds)).toEqual([5, 11, 17, 23, 29, 35, 41, 47, 53, 59]);
+    // This test replays the set on its own timeline below (as events), so the queued ingests are set aside here.
+    pushed.length = 0;
     expect(site.requestPosts.every((p) => p.as === 'user' && p.body.raiseOnBehalfOf === undefined && p.body.requestTypeId === '22')).toBe(true);
     // No customer, organization or property is written: only requests.
     expect(site.writes().filter((w) => !(w.method === 'POST' && w.path === '/rest/servicedeskapi/request'))).toEqual([]);
@@ -235,5 +243,35 @@ describe('demo load, guards and recovery', () => {
     fakeLlm.scripted = (req) => (req.tool.name === 'record_signature' ? { lang: 'fr', gist_en: 'x', symptom: 'label_failure', carrier: 'GLS', carrier_country: 'DE', system: null, error_signature: null, error_text: null, order_refs: [], sites: [], scope: 'single_order', is_followup: false, individual_cause_likely: false } : undefined);
     expect(await ingestRequest(key)).toBe('ingested');
     expect(fakeSql.rows('tickets').find((r) => r.issue_key === key)).toMatchObject({ requester_email: 'c@example.com', requester_account: 'cust-1', requester_key: null });
+  });
+});
+
+describe('demo requests without a created event', () => {
+  it('are ingested from the jobs the load queued, and the sweep re-queues any that were lost', async () => {
+    await freshSite();
+    site.requestTypes = [{ id: '22', name: 'Report a problem', fields: [{ fieldId: 'summary', required: true }] }];
+    await batch();
+    const keys = [...site.issues.keys()];
+    expect(keys).toHaveLength(10);
+    // Lose two queued ingests; deliver the rest. No Jira event is delivered at all.
+    const lost = pushed.filter((e) => e.body.kind === 'ingest').slice(0, 2).map((e) => e.body.issueKey as string);
+    for (let i = pushed.length - 1; i >= 0; i--) if (lost.includes(pushed[i]!.body.issueKey as string)) pushed.splice(i, 1);
+    await drain();
+    const stored = () => new Set(fakeSql.rows('tickets').map((r) => String(r.issue_key)));
+    expect(keys.filter((k) => !stored().has(k)).sort()).toEqual([...lost].sort());
+    // Too young: the sweep leaves them (their job may still be waiting).
+    await app.sweep();
+    expect(pushed.filter((e) => e.body.kind === 'ingest')).toHaveLength(0);
+    // Ten minutes on, it queues exactly the lost ones.
+    const real = Date.now;
+    Date.now = () => real() + 11 * 60_000;
+    try {
+      await app.sweep();
+    } finally {
+      Date.now = real;
+    }
+    expect(pushed.filter((e) => e.body.kind === 'ingest').map((e) => e.body.issueKey).sort()).toEqual([...lost].sort());
+    await drain();
+    expect(keys.every((k) => stored().has(k))).toBe(true);
   });
 });

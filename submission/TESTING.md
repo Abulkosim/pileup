@@ -27,7 +27,7 @@ Pileup runs inside Jira Service Management. Plan about 40 minutes: creating the 
 - On that request, click **View request in portal**, then **Is your order moving?**. You raised the demo requests, so you can answer as the customer: **My orders are moving**. Back on the Pileup page, the pile moves to **Verifying** and that request counts as verified. A pile clears only when every order is confirmed moving.
 
 ## 6. Ask the Rovo agent
-Open **Ask Rovo**, type `@Pileup`, pick the Pileup agent, and ask: "Which piles in project KEY are hurting the most orders right now?" (use your project key). It can also explain why a request is in a pile and draft an update. It never sends or moves anything itself. The same four actions are exposed over MCP (`rovo:mcp`).
+Open **Ask Rovo**, type `@Pileup`, pick the Pileup agent, and ask: "Which piles in project KEY are hurting the most orders right now?" (use your project key). It can also explain why a request is in a pile and draft an update. It never sends or moves anything itself.
 
 ## Notes
 - All data in the demo is invented: clients, sites, orders and people. Carrier names appear only as text written by the fictional customers.

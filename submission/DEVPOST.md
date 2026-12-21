@@ -41,7 +41,7 @@ Storm detectors catch the spike. A slow pile has none: one or two requests a day
 - Three invented ticket sets (436 tickets) written by a different model, with true groups labelled. Scored with B-cubed, recomputed by an independent script.
 - On the two sets never used for tuning: F1 100.0 (196 tickets, 13 of 13 groups) and 98.9 (90 tickets, 6 of 6 groups). Zero merges of different causes.
 - Without the second layer the holdout set drops to 95.2 and finds 4 of 6 groups. A rule-based baseline scores 67.9.
-- Live on a Forge demo site (Jira Service Management with Rovo): the in-app demo load created the 150 dev-set requests, and Pileup found 9 causes, the true number, with zero merges of different causes; a few late requests waited as proposals for an agent.
+- Live on a Forge demo site (Jira Service Management with Rovo), the in-app demo load created the 150 dev-set requests. One run found all 9 true causes. The run in our video and screenshots shows 8. Late or uncertain requests wait as proposals for an agent.
 - On our own desk: the same kind of whole-week review, run with a larger model outside the app on 100 real requests (read only, never shared), proposed 9 piles. Our team checked them: all 9 were right. The largest was the October 27 release, nine requests.
 
 ## Challenges we ran into

@@ -21,6 +21,11 @@ const manifest = YAML.parse(text);
 const schemaPath = join(ROOT, 'node_modules/@forge/manifest/out/schema/manifest-schema.json');
 const require = createRequire(import.meta.url);
 
+// The published schema (still true in @forge/manifest 13.11.0) has no app.rovo, although `forge lint` in CLI 16.2.0
+// requires it for rovo:mcp. Leave it out of the schema check and check it against the documented limits instead.
+const { rovo, ...appWithoutRovo } = manifest.app;
+const schemaManifest = { ...manifest, app: appWithoutRovo };
+
 function validator() {
   const ajv = new Ajv({ strict: false, allErrors: true });
   addFormats(ajv);
@@ -34,7 +39,7 @@ describe('manifest.yml', () => {
 
   it('passes the Forge CLI manifest JSON schema', () => {
     const validate = validator();
-    const ok = validate(manifest);
+    const ok = validate(schemaManifest);
     expect(validate.errors ?? []).toEqual([]);
     expect(ok).toBe(true);
   });
@@ -42,17 +47,25 @@ describe('manifest.yml', () => {
   it('the schema check catches mistakes (negative controls)', () => {
     const validate = validator();
     const bad = (mutate: (m: any) => void) => {
-      const m = structuredClone(manifest);
+      const m = structuredClone(schemaManifest);
       mutate(m);
       return validate(m);
     };
     // Gap: the JSON schema does not reject an unknown module key such as the tutorial's typo. The full-manifest
     // linter (last test below, and test/forge/tools/forge-lint.cjs) does: "invalid value ... in modules".
     expect(bad((m) => (m.modules['jiraServiceMangement:queuePage'] = m.modules['jiraServiceManagement:queuePage']))).toBe(true);
-    expect(bad((m) => (m.app.rovo = { tag: 'pileup', description: 'x', keywords: ['a'] }))).toBe(false); // recipe 6.6
     expect(bad((m) => (m.modules.scheduledTrigger[0].interval = 'minute'))).toBe(false);
     expect(bad((m) => delete m.modules.consumer[0].queue)).toBe(false);
     expect(bad((m) => (m.modules['rovo:agent'][0].name = 'x'.repeat(31)))).toBe(false);
+  });
+
+  it('describes the app to Rovo within the documented limits', () => {
+    expect(Object.keys(rovo).sort()).toEqual(['description', 'keywords', 'tag']);
+    expect(rovo.tag).toMatch(/^[a-z]{1,8}$/);
+    expect(rovo.description.length).toBeGreaterThan(0);
+    expect(rovo.description.length).toBeLessThanOrEqual(100);
+    expect(rovo.keywords.length).toBeGreaterThan(0);
+    expect(rovo.keywords.join('').length).toBeLessThanOrEqual(50);
   });
 
   it('has the modules the build asks for', () => {

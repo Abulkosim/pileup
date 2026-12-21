@@ -8,7 +8,11 @@ app:
   id: ari:cloud:ecosystem::app/0167eed5-10fb-4152-bb1c-fe438eb550ac
   runtime:
     name: nodejs24.x # nodejs26.x needs CLI >= 16.1.0; 24 works with every current CLI
-  # app.rovo is deliberately absent: CLI 16.1.0's schema rejects it (recipe 6.6). Add it before 2027-01-05.
+  # Required for rovo:mcp from 2027-01-05. Limits: tag 8 characters, description 100, keywords 50 combined.
+  rovo:
+    tag: pileup
+    description: Groups JSM requests that share a root cause into piles
+    keywords: [triage, duplicates, incidents]
 
 permissions:
   scopes:

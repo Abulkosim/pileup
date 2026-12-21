@@ -730,6 +730,8 @@ allowed-tools: list-piles explain-pile draft-update propose-fold
 - **Per-agent action limit: UNVERIFIED.** No doc states one.
 
 ### 6.6 `app.rovo` metadata: required soon, rejected today
+> Update 2026-12-22: `forge lint` in CLI 16.2.0 accepts `app.rovo` and warns without it, so manifest.yml now has it. The JSON schema in `@forge/manifest` 13.11.0 still lacks the field. A real deploy with it has not been tried yet.
+
 - The docs say `app.rovo` (`tag` up to 8 characters, `description` up to 100, `keywords` up to 50 characters combined) is required when the app has `rovo:skill` or `rovo:mcp`. From **2027-01-05**, deploys without it are blocked, and skill names must be 55 characters or fewer.
 - **But `@forge/manifest@13.10.0` (pinned by CLI 16.1.0, latest) and `13.11.0-next.4` do not have `rovo` in `AppSchema`, which sets `additionalProperties: false`.** Validating a manifest with `app.rovo` fails: `"/app" must NOT have additional properties (additionalProperty: "rovo")`. I ran this with ajv against the package's own schema.
 - Ship without `app.rovo` now. Run `npm view @forge/manifest dist-tags` before 2027-01-05 and add it once a CLI release accepts it:

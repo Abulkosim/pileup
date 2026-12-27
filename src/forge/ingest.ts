@@ -196,6 +196,8 @@ export async function refreshRequest(issueKey: string, llm: Llm = forgeLlm): Pro
   // A demo request keeps its demo requester (requester_key); only the reporter account follows Jira.
   const demo = !!row.requester_key;
   const orgs = !demo && account !== row.requester_account ? (account ? (await organizationsOf(account)).sort((a, b) => Number(a.id) - Number(b.id) || a.id.localeCompare(b.id)) : []) : null;
+  const textChanged = summary !== row.summary || description !== row.description;
+  if (textChanged) await repo.deleteSignature(issueKey);
   await repo.refreshTicket(issueKey, {
     summary,
     description,
@@ -205,8 +207,7 @@ export async function refreshRequest(issueKey: string, llm: Llm = forgeLlm): Pro
     ...(orgs ? { requester_org: orgs[0]?.name ?? '', requester_org_ids: JSON.stringify(orgs.map((o) => o.id)) } : {}),
   });
   if (!row.issue_id && req.issueId) await repo.setIssueId(issueKey, String(req.issueId));
-  if (summary !== row.summary || description !== row.description) {
-    await repo.deleteSignature(issueKey);
+  if (textChanged || !(await repo.signaturesByKeys([issueKey])).length) {
     const fresh = (await repo.getTicket(issueKey))!;
     const signed = await llmSignatureExtractor(llm)(signedFromRows(fresh, undefined).ticket);
     await repo.upsertSignature({

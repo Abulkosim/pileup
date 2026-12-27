@@ -899,6 +899,23 @@ async function setupMore(tickets: Ticket[]) {
 }
 
 describe('r2 #18 #19 the stored copy follows Jira', () => {
+  it.each(['rate limit', 'failed signature deletion'])('rebuilds the edited request’s signature after a %s', async (failure) => {
+    const key = k('S-1');
+    site.editIssue(key, { summary: 'S-1 {{DPD|IT|label_limit_exceeded|label_failure|}}' });
+    if (failure === 'rate limit') {
+      let fails = 2;
+      sigScript = (req) => {
+        if (fails-- > 0) throw Object.assign(new Error('429'), { status: 429 });
+        return sigOf(req.user);
+      };
+    } else {
+      fakeSql.failNext = { re: /^DELETE FROM signatures/, error: 'connection lost' };
+    }
+    await deliverEvents();
+    expect((await drain()).retried).toBe(1);
+    const sig = fakeSql.rows('signatures').find((s) => s.issue_key === key);
+    expect(JSON.parse(String(sig?.sig ?? 'null'))).toMatchObject({ carrier: 'DPD', carrier_country: 'IT' });
+  });
   it('an edited description is refreshed; a request moved before its ingest is not stored', async () => {
     site.editIssue(k('S-1'), { description: 'redacted' });
     await deliverEvents();
@@ -1100,6 +1117,17 @@ describe('r3 #8 the send is bound to what the agent reviewed', () => {
 
 describe('r3 #9 #10 portal answers', () => {
   const ctx = (acc: string, key: string) => ({ moduleKey: 'pileup-portal-status', accountType: 'customer', accountId: acc, extension: { request: { key } } });
+  it('posts the portal answer with the note and keeps a second note on the same answer', async () => {
+    const key = k('S-1');
+    await invoke('fold', { pileId: clusterOf('S-1') });
+    const issue = site.issues.get(key)!;
+    const answer = (comment: string, submissionId: string) => invokePortal('answerRequestStatus', { answer: 'blocked', comment, submissionId }, ctx(issue.reporter, key));
+    expect(await answer('Order 123', 'first')).toMatchObject({ recorded: true, posted: true });
+    await answer('Order 123', 'first');
+    await answer('Order 123', 'repeat');
+    expect(await answer('Order 456 too', 'second')).toMatchObject({ recorded: true, posted: true });
+    expect(issue.comments.map((c) => c.body)).toEqual(['My orders are still blocked.\n\nOrder 123', 'My orders are still blocked.\n\nOrder 456 too']);
+  });
   it('a former reporter cannot answer, even before Pileup’s copy is refreshed', async () => {
     const p = clusterOf('S-1');
     await invoke('fold', { pileId: p });

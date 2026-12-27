@@ -151,7 +151,7 @@ export function PortalStatus({ portal, locale }: { portal: PortalSource; locale?
 	const [busy, setBusy] = useState<PortalAnswer | null>(null);
 	const [failed, setFailed] = useState<'refused' | 'unconfirmed' | 'setup' | null>(null);
 	// One id per answer, reused when the same answer is retried after an unconfirmed send, so it is never posted twice.
-	const submission = useRef<{ answer: PortalAnswer; id: string } | null>(null);
+	const submission = useRef<{ answer: PortalAnswer; note: string; id: string } | null>(null);
 	const [note, setNote] = useState('');
 	useEffect(() => {
 		portal
@@ -165,8 +165,8 @@ export function PortalStatus({ portal, locale }: { portal: PortalSource; locale?
 
 	const say = async (which: PortalAnswer) => {
 		setBusy(which);
-		const retrying = failed === 'unconfirmed' && submission.current?.answer === which;
-		if (!retrying) submission.current = { answer: which, id: newId() };
+		const retrying = failed === 'unconfirmed' && submission.current?.answer === which && submission.current.note === note.trim();
+		if (!retrying) submission.current = { answer: which, note: note.trim(), id: newId() };
 		setFailed(null);
 		const r = await portal.answer(which, note, submission.current!.id).catch(() => ({ ok: false as const, error: '', unknown: true as const }));
 		setBusy(null);

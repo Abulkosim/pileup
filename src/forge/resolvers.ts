@@ -7,7 +7,7 @@
 // planning) runs under the project's engine lock and commits through the journal, so they are serialized with each
 // other and with ingest and reconcile passes.
 import { makeResolver, type Request } from '@forge/resolver';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { applyProposals, type Proposal } from '../core/index';
 import { callerVisibility, Denied, permittedKeys, requireAgent } from './auth';
 import { now } from './clock';
@@ -609,7 +609,10 @@ export async function answerRequestStatus({ payload, context }: Request<{ answer
     // Jira decides, not Pileup's copy (which may lag a reporter change): the same issue, reported by this person now.
     const live = await jira.issueAsApp(key);
     if (!live || (row.issue_id && live.id !== row.issue_id) || live.reporter !== accountId) return { ok: false, error: 'Only the person who raised this request can answer for it.' };
-    const submission = typeof payload?.submissionId === 'string' ? payload.submissionId.slice(0, 64) : null;
+    const id = typeof payload?.submissionId === 'string' ? payload.submissionId : '';
+    const submission = id && !/^[\w-]{1,64}$/.test(id) ? createHash('sha256').update(id).digest('base64url') : id || null;
+    const note = typeof payload?.comment === 'string' ? payload.comment.trim().slice(0, 2000) : '';
+    const noteHash = note ? createHash('sha256').update(note).digest('base64url') : undefined;
     // One answer at a time per project (the engine lock). Every answer, in an incident or not, leaves a record of its
     // submission and whether its comment was posted: a retry of a posted answer (same submission id, or the same
     // answer within DEDUPE_MS) is not posted again; a retry of an answer whose comment failed is.
@@ -618,12 +621,12 @@ export async function answerRequestStatus({ payload, context }: Request<{ answer
       async () => {
         const t = now();
         const lastRaw = await repo.getKv(`answer:${key}`);
-        const last = lastRaw ? (JSON.parse(lastRaw) as { answer: string; at: number; posted: boolean; recorded: boolean; submission: string | null }) : null;
-        if (last?.posted && ((submission && last.submission === submission) || (last.answer === answer && t - last.at < DEDUPE_MS))) return { recorded: last.recorded, posted: true };
+        const last = lastRaw ? (JSON.parse(lastRaw) as { answer: string; at: number; posted: boolean; recorded: boolean; submission: string | null; noteHash?: string }) : null;
+        if (last?.posted && ((submission && last.submission === submission) || (last.answer === answer && last.noteHash === noteHash && t - last.at < DEDUPE_MS))) return { recorded: last.recorded, posted: true };
         const m = await repo.membershipOf(key);
         const c = m ? await repo.getCluster(row.project_key, m.cluster_id) : undefined;
         const inIncident = !!m && !!c && c.folded_ms !== null;
-        const text = typeof payload?.comment === 'string' && payload.comment.trim() ? payload.comment.trim().slice(0, 2000) : ANSWER_TEXT[answer];
+        const text = note ? `${ANSWER_TEXT[answer]}\n\n${note}` : ANSWER_TEXT[answer];
         const posted = await jira.postCommentAsUser(key, text).catch(() => false);
         const stmts: repo.Stmt[] = [];
         if (inIncident) {
@@ -632,7 +635,7 @@ export async function answerRequestStatus({ payload, context }: Request<{ answer
           // "Still blocked" reopens a cleared incident: it is not done for this customer.
           if (!want && c!.cleared_ms !== null && c!.cleared_ms !== undefined) stmts.push(repo.setClearedStmt(row.project_key, m!.cluster_id, null));
         }
-        stmts.push(repo.putKvStmt(`answer:${key}`, JSON.stringify({ answer, at: t, posted, recorded: inIncident, submission })));
+        stmts.push(repo.putKvStmt(`answer:${key}`, JSON.stringify({ answer, at: t, posted, recorded: inIncident, submission, noteHash })));
         await commit(row.project_key, null, stmts, t);
         return { recorded: inIncident, posted };
       },

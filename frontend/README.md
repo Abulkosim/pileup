@@ -6,13 +6,15 @@ Built with Atlassian's own components and tokens (Atlaskit), so it looks like to
 
 ## Run it
 
+Set `CHROME` to the path of your Chromium executable for the screenshot and drive scripts. Both write to `shots/`.
+
 ```sh
 cd frontend
 npm install
 npm run fixture          # rebuild src/data/fixture.json from data/dev/raw.json
-npx vite build           # dist/index.html (Forge) + dist/preview.html (local preview)
-node scripts/shots.mjs   # screenshot every state into shots/ (1440x900 and 1024x768)
-node scripts/drive.mjs   # drive the story, proposals, panel and portal; check every state for clipped text
+npm run build            # dist/index.html (Forge) + dist/preview.html (local preview)
+node scripts/shots.mjs   # capture the queue at both sizes, the panel and the portal
+node scripts/drive.mjs   # drive the story, proposals, panel and portal; check for clipped text
 npm run dev              # live preview at /preview.html
 ```
 
@@ -38,9 +40,8 @@ One bundle, three Forge modules (manifest.yml), picked by `moduleKey` in `src/ma
 | `pileup-request-panel` | `jira:issueContext` (about 400 px) | "This request is in a pile", the pile's size and why, this request's state, **Open Pileup** (router → module `pileup-queue`) |
 | `pileup-portal-status` | `jiraServiceManagement:portalRequestViewAction` (about 600 px) | the customer's plain status in EN, FR or ES (from the user's locale), how many other customers reported the same problem (a count only: `others` from `getRequestStatus`), and **My orders are moving** / **Still blocked** |
 
-- `src/data/forgeSource.ts` is the only file that names resolvers or builds their payloads (`RESOLVERS`). Agent calls go to the `resolver` function, typed by `PileupDefs` from `src/forge/contract.ts`; the portal calls only `getRequestStatus` on `portal-resolver`.
-- The local preview (`preview.html`) uses `fixtureSource()` in `src/data/source.ts`: the same interface, with the fixture and local-only actions, so shots and `drive.mjs` work offline. The fixture is never in the Forge bundle.
-- Every action changes the page at once, then calls its resolver. A refusal (`{ ok: false, error }`) puts the page back and shows the error in a flag. After a successful call in Jira, the page reloads `getQueueView`.
+- `src/data/forgeSource.ts` is the only file that names resolvers or builds their payloads (`RESOLVERS`). Agent calls go to the `resolver` function, typed by `PileupDefs` from `src/forge/contract.ts`; the portal calls `getRequestStatus` and `answerRequestStatus` on `portal-resolver`.
+- The local preview (`preview.html`) uses `fixtureSource()` in `src/data/source.ts`: the same interface, with the fixture and local-only actions, so shots and `drive.mjs` work offline. The Forge entry page reads from the Forge resolvers.
 - **Sending:** Send starts a 10 s countdown shown on the pile ("Going out in 7 seconds to FR 5 · EN 1 · ES 1") with **Undo** and **Send now**; the text is locked meanwhile and leaving the page cancels it. When it ends, the page re-reads who would receive it; if that changed, nothing is sent and the agent approves again. Then `sendUpdate` gets the bodies and `audience` (the request ids shown as recipients); a "joined since" refusal shows on the draft. A lost response is asked again (idempotent per pile and number), and if it stays unconfirmed the panel says so with **Check again**. Progress comes from `getSendStatus`, read again only after the last read settles (backoff on lost reads), counted per request (posted, failed, cancelled). Nothing is shown as sent until the send is done. Running send ids survive a reload of the tab.
 - **Actions** in Jira change the page at once only where it is safe (fold, pull-out, ticks), then reload the view from the server; a refusal reloads instead of restoring an old snapshot. Undo applies only after the server agrees. Reloads are numbered so an older view never lands last, and a failed reload shows "This view may be out of date" with Retry.
 - **Unfold** calls `unfold({ pileId })`, so it works for folds from any session. The flag's Undo right after a fold uses `undo({ decisionId })`.
@@ -48,11 +49,11 @@ One bundle, three Forge modules (manifest.yml), picked by `moduleKey` in `src/ma
 - **Clear the pile** calls `clearPile({ pileId })`. It is enabled once every request is verified; if the server still refuses (e.g. "Update 2 is still being sent."), its words show under the button and the pile stays in Verifying. Clearing claims no Jira request was closed.
 - **Request text:** the queue view cuts descriptions at 600 characters. A member's summary is a reveal: it shows the description under the row and loads the full text with `getRequest` when the view cut it.
 - **Request panel** loads only its request with `getRequestPile({ issueKey })`, not the whole queue.
-- **Portal** answers go through `answerRequestStatus({ answer, comment?, submissionId })` on the portal resolver. The form says the note becomes a comment the customer and team can see. Recorded-and-posted, recorded-not-posted (the note stays on screen) and unconfirmed read differently; a retried answer reuses its submission id.
+- **Portal** answers go through `answerRequestStatus({ answer, comment?, submissionId })` on the portal resolver. The comment includes the answer and any note. If posting fails after the answer is recorded, the note stays on screen. After a lost response, a retry reuses its submission id if the answer and note are unchanged.
 - **First screen:** Jira already shows the module title "Pileup" above the frame, so the page has no title of its own. It opens on one statement from the view, e.g. "62 of 92 requests come from 5 causes" (requests in piles / requests read / piles; "N requests, no shared cause yet" with no piles; a one-line pitch when nothing was read). Under it, one plain second statement counts people, not tickets: the distinct requesters (name and organization) in piles who have not been told yet, and how long the oldest of their requests has waited since it arrived ("16 people haven’t heard from us yet. The longest has waited 3 days."; "Everyone in a pile has heard from us." when all were told; nothing without piles). It is body large: below the headline, above the small meta line ("92 requests since Tue 1 Dec · 5 piles · 30 one-offs", proposals link).
-- **Demo load:** on a project with no requests, when `getDemoStatus` says `none` and not `blocked`, the empty state offers one primary **Load demo requests**. While the state is `loading`, the page calls `loadDemoBatch` about every 20 s (`source.demoBatchMs`, counted from the end of the last call, so calls never overlap) and reloads `getQueueView` after each batch, so piles form on screen. Progress ("Creating demo requests: 40 of 150") shows in the empty card, or under the headline once piles exist. It stops on `done` (a flag; the view keeps refreshing for 5 minutes while Pileup reads the new requests) or on an error (its words, with **Try again**; a lost response is asked again twice first). A load found `loading` when the page opens is resumed. If `getDemoStatus` fails twice, nothing is offered. Logic in `src/lib/useDemoLoad.ts`.
+- **Demo load:** on a project with no issues, when `getDemoStatus` says `none` and not `blocked`, the empty state offers one primary **Load demo requests**. While the state is `loading`, the page calls `loadDemoBatch` about every 20 s (`source.demoBatchMs`, counted from the end of the last call, so calls never overlap) and reloads `getQueueView` after each batch, so piles form on screen. Progress ("Creating demo requests: 40 of 150") shows in the empty card, or under the headline once piles exist. It stops on `done` (a flag; the view keeps refreshing for 5 minutes while Pileup reads the new requests) or on an error (its words, with **Try again**; a lost response is asked again twice first). A load found `loading` when the page opens is resumed. If `getDemoStatus` fails twice, nothing is offered. Logic in `src/lib/useDemoLoad.ts`.
 - **AI budget:** when `QueueView.budgetReached` is true, an information SectionMessage says "Today’s AI budget for this site is used. New requests wait unread until tomorrow (UTC)."
-- **Right after install** ("setting up its storage"), the queue page and panel show "Pileup is getting ready" with **Check again**; the portal says to try again in a minute.
+- **Right after install** ("setting up its storage"), the queue page and panel show "Pileup is getting ready" with **Check again**; the portal asks anyone trying to answer during setup to try again in a minute.
 - **Proposals** that touch no pile on screen (e.g. a new pile from one-offs) get their own list; a failed proposals read says so with Retry.
 - **Not an agent:** when the backend refuses ("Only agents of SUP can use Pileup here."), the queue page and the panel show a designed "Pileup is for SUP agents" state with the backend's words and what to do; the portal shows a customer-worded "This status is for the person who raised the request" in EN, FR or ES. Never a stack trace. Preview: `?denied=1`.
 - **Proposals** held for an agent (`listProposals`) appear on the pile they would change, as a quiet note: what would change, Pileup's reason, why it was held ("Held for you: countries differ (DE vs GB)"), and Accept / Decline. The title row says "1 proposal to review" and opens that pile. The preview's demo proposal (`src/data/fixture-proposals.json`) is the dev set's hard case: a one-off naming GLS that is an address typo.
@@ -64,7 +65,7 @@ More preview parameters: `?surface=panel&issue=T-090`, `?surface=portal&request=
 
 ## Stack and versions
 
-React **18.3.1**. Every Atlaskit package accepts React 18 or 19 at the top level, but their shared dependencies (`@atlaskit/analytics-next`, `interaction-context`, `portal`, `browser-apis`) still declare `react ^18.2.0` only. With React 19, npm nested a second react-dom 18 under them and the page crashed at load. React 18 is the version the whole tree supports.
+React **18.3.1**. Every Atlaskit package accepts React 18 or 19 at the top level, but their shared dependencies (`@atlaskit/analytics-next`, `interaction-context`, `portal`, `browser-apis`) still declare `react ^18.2.0` only. With React 19, npm nested a second react-dom 18 under them and the page crashed at load. The locked build uses React 18. npm warns that `@atlaskit/analytics-next-stable-react-context` still expects React 16.
 
 | Package | Version | Used for |
 |---|---|---|
@@ -92,7 +93,7 @@ React **18.3.1**. Every Atlaskit package accepts React 18 or 19 at the top level
 ## Data
 
 - `src/data/types.ts` is the view contract: `QueueView`, `PileView`, `MemberView`, `ArrivalView`, `WhyFact`, `BlastRadius`, `UpdateDraft`. Pile states are `forming | incident | update_sent | verifying | cleared`.
-- `scripts/make-fixture.mjs` builds `src/data/fixture.json` from `data/dev/raw.json`. **It comes from the labels, not from the core:** piles are the dev set's ground-truth groups. The core's real output will fill the same contract later (`src/data/source.ts` is the one place to swap). The page shows a "Demo data" lozenge while `source.kind` is `labels`.
+- `scripts/make-fixture.mjs` builds `src/data/fixture.json` from `data/dev/raw.json`. **It comes from the labels, not from the core:** piles are the dev set's ground-truth groups. In Jira, `src/data/forgeSource.ts` loads the core's output through `getQueueView`. The page shows a "Demo data" lozenge while `source.kind` is `labels`.
 - Every number is computed by the script or by the page from the fixture: counts, spans, clients, sites, orders named, languages, verified and waiting. Why-facts carry the ids of the requests that support them, so their "n of N" counts stay true when a request is pulled out.
 - Hand-written, and marked as such in the script: headline and signature wording per pile, the patterns that test each why-fact, each pile's demo lifecycle state, and the three drafts.
 
@@ -116,7 +117,7 @@ Demo rules, all in the script: a pile is folded when its 3rd request lands; an u
 
 ### Drafts
 
-Colissimo (the selected pile) has FR, EN and ES drafts, each under 60 words (the script checks). They say what is known (Colissimo now asks for the sender's customs ID; our customs template doesn't send it yet), that we are fixing the template, that nothing changes for the client, and to reply with the order reference if one stays blocked. They promise no time and no closure rule. Other piles show an empty draft per language after folding; the real drafts come from Forge LLM in the product.
+Colissimo (the selected pile) has FR, EN and ES drafts, each under 60 words (the script checks). They say what is known (Colissimo now asks for the sender's customs ID; our customs template doesn't send it yet), that we are fixing the template, that nothing changes for the client, and to reply with the order reference if one stays blocked. They promise no time and no closure rule. Other preview piles show an empty draft per language after folding. The live app uses templates in `src/forge/words.ts` at the repo root.
 
 ## Colour: two systems, one meaning each
 
@@ -128,7 +129,7 @@ Lozenges say the **lifecycle step**, so no two states look alike:
 | Incident | `danger` (removed) | folded, nobody told yet |
 | Update sent | `information` (inprogress) | requesters told, waiting on the fix |
 | Verifying | `discovery` (new) | checking each order |
-| Cleared | `success` | every order moving, requests closed |
+| Cleared | `success` | every request verified, pile cleared |
 | One-off | `neutral` | not grouped |
 
 The drawn strip and sliver stack say the **orders**, the thing customers feel: red (`color.chart.danger`) = orders still stuck in an open pile, green (`color.chart.success.bold`) = orders verified moving, grey (`color.chart.neutral`) = one-offs. A pile still **forming** is only a proposal, so its band is an outline (`color.chart.warning.bold`) around a pale fill (`color.background.warning`), not a solid mass: in light mode that burnt orange sits close to the red, so the outline makes forming and incident differ by shape, not only hue, and a page of forming piles (a fresh demo) stays calm. A band fades to 35% after its last request once the pile has been quiet for a day. So a blue "Update sent" lozenge sits on a red band: the lead has spoken, the orders are still stuck. The strip header carries the legend. The mapping lives in `src/lib/tone.ts`.
@@ -137,11 +138,11 @@ The drawn strip and sliver stack say the **orders**, the thing customers feel: r
 
 Nothing on the page ends in "…" at 1440 or 1024, in any state. Text is whole or not shown:
 
-- Headlines are capped at the source: `HEADLINE_MAX` = 28 characters (`src/data/types.ts`, asserted in `make-fixture.mjs`). The core must respect it. The `long` state tests five headlines at that limit.
+- Headlines are capped at the source: `HEADLINE_MAX` = 28 characters (`src/data/types.ts`, asserted in `make-fixture.mjs`). The core must respect it. The `long` state tests five long headlines within that limit.
 - Lanes show at most two short facts, with the request count on the headline line: "7 not told · waiting 3 d" (requesters not told, and how long the oldest of their requests has waited) or "8 verified · 2 d ago". When a lane has no room for the newest request's age, screen readers still get it in the lane's label. The blast radius says the same for the selected pile ("Requesters 7  7 not told, longest waiting 3 days").
 - Member rows and one-off rows grow to fit their summary and client name; the fan measures each row's centre, so curves still meet wrapped rows.
 - The why line and blast radius are short titled items ("Carrier Colissimo 9 of 9"); names behind a count (clients, sites, orders) sit in a tooltip.
-- `scripts/drive.mjs` walks every visible text node in 14 states × 2 sizes and fails on "…", ellipsis, line clamp or clipped nowrap text. A self-test proves the check catches a clipped line.
+- `scripts/drive.mjs` checks 15 queue states at two sizes, plus the panel and portal. It fails on "…", ellipsis, line clamp or clipped nowrap text. A self-test proves the check catches a clipped line.
 
 ## Drafts and links
 
@@ -151,7 +152,7 @@ Nothing on the page ends in "…" at 1440 or 1024, in any state. Text is whole o
 
 ## Theme and font
 
-- `src/main.tsx` (Forge): `view.theme.enable()` follows the Jira user's light or dark setting. If the bridge isn't there, it falls back to `setGlobalTheme` with light, dark, typography, spacing and shape.
+- `src/main.tsx` (Forge): `view.theme.enable()` follows the Jira user's light or dark setting. If the theme call fails, it falls back to `setGlobalTheme` with light, dark, typography, spacing and shape.
 - `src/preview.tsx` (local only): `setGlobalTheme({ light, dark, typography, spacing, shape })`, colour mode from `?theme=`, plus Atlassian Sans from `frontend/.local-fonts/AtlassianSans-latin.woff2`, added at runtime with `FontFace` so it is never bundled into `dist/`. Download it once:
 
   ```sh

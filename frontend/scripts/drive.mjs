@@ -422,6 +422,10 @@ try {
 	await clickText('Still blocked');
 	await wait(700);
 	await check('r3: one submission id per answer, reused when the same answer is retried', `(() => { const s = window.__pileupSubmissions ?? []; return s.length === 3 && s[0] === s[1] && s[2] !== s[1]; })()`);
+	await evaluate(`(() => { const t = document.querySelector('textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'Order 456 too'); t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+	await clickText('Still blocked');
+	await wait(700);
+	await check('portal: changing the note after a lost response starts a new submission', `(() => { const s = window.__pileupSubmissions ?? []; return s.length === 4 && s[3] !== s[2]; })()`);
 	await go('surface=portal&request=T-081&setup=1&lang=es');
 	await clickText('Mis pedidos ya salen');
 	await wait(700);
